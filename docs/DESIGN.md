@@ -1,0 +1,55 @@
+# Design rules
+
+The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEovvGiHCRMQAmWx (Start, Documents, Admin and account, Style pages). Build to it. If the canvas and this file disagree, ask B (Risa).
+
+## Type
+- Poppins (Latin) + Prompt (Thai), from Google Fonts. Weights 400, 500, 600.
+- Page title 30 / 600 / forest 900. Section title 16 / 600. Body 14-15. Labels 13 / 500. Hints 12, muted.
+
+## Colours
+| Token | Hex | Use |
+| --- | --- | --- |
+| forest-900 | #12352B | headings, selected nav (gradient end), toasts |
+| forest-700 | #22604D | selected nav (gradient start), Approve button |
+| lime-500 / lime-300 | #86D02A / #B4EA5C | primary button (Submit), selected filter chip. Text on lime is forest-900 |
+| lime-50 | #F1F9E4 | light card tint |
+| backdrop / surface / card | #E9ECEF / #F6F7F5 / #FFFFFF | page / app shell / cards |
+| text / muted | #16201C / #6B7570 | body / secondary text and placeholders |
+| lavender-500 / 600 | #7B6CF0 / #5B4AD6 | accent: progress bars, chart bars, unread dot, focus ring, avatars |
+| lavender-text | #5243C9 | links and accent text (6.0:1 on white) |
+| lavender-50 / line | #EEECFE / #D7D2FB | secondary button (+ Add line), info banners |
+
+## Status colours (fixed meaning, never decoration)
+| Status | Text | Background | Dot |
+| --- | --- | --- | --- |
+| Draft | #4E5A63 | #EEF1F3 | #C9CFCB |
+| Submitted | #9A5B00 | #FFEFCC | #F2A81B |
+| Approved | #1D6B33 | #E1F4E3 | #2E9E4F |
+| Rejected / delete / error | #B3261E | #FDE6E4 | #D93A2F |
+
+- The accent (lavender) is never a status. Lime is never a status: Approved green is darker so it never reads as a button.
+- Badges: sentence case ("Submitted"), 13 / 600, fully rounded.
+
+## Buttons (height 44, radius 12)
+- Primary (Submit, Record payment): lime gradient, forest text. One per screen.
+- Approve: forest gradient, white text.
+- Secondary (Cancel, Download PDF): white, 1px #E4E8E5 border.
+- Reject: white, 2px #C2261D outline, #B3261E text, no fill. Opens a dialog that needs a reason.
+- Delete: solid red gradient (#E5493E to #C2261D), white text. Always confirms. Only for Draft or Rejected.
+
+## Layout
+- Desktop: white sidebar. The selected item is a forest gradient with white icon and text. Admin items sit under an "ADMIN" label.
+- Mobile (390 wide): bottom tab bar (Home, Quotations, Invoices, Receipts, More). The selected tab is a forest pill with a white icon. No company block on mobile screens.
+- Every list has an Actions column. Long lists on the dashboard show up to 5 rows; with more, a "Show all N" button expands the list in place (there is no "all documents" screen).
+- Contrast: text at least 4.5:1. Touch targets at least 44px.
+
+## Words
+- Notifications (in-app, email, LINE) and toasts: `[Type] NUMBER action by Name`, for example `[Invoice] INV-20261210-0001 approved by Somchai K.`
+- Error messages say what happened, then what to do. The copy is on the "Dialogs, empty and error states" board.
+- Company block on document screens: label "Issued by · your company", then name, address, Tel · Email, Tax ID. Invoices add "Pay to [Bank] [Account number] · [Finance email]". Hint for admins: "Printed on every document. Edit in Company settings" (link). For users: "Printed on every document. Only an admin can change it."
+- Links on dark forest surfaces (toasts): white and underlined.
+
+## Printing (UI)
+- "Download PDF" (secondary button; icon button on mobile) sits on each document's detail screen.
+- Who: a User for their own documents, an Admin for any document (D5).
+- Draft, Submitted or Rejected print with a DRAFT watermark and a blank "Approved by" (templates.md). Approved prints clean.
