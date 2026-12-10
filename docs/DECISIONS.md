@@ -15,12 +15,12 @@ Roles: A = Dear (lead), B = Risa, C = P.
 | D5 | created_by on every document; users see only their own; activity_logs carry doc_type and doc_id. | A |
 | D6 | invoices.quotation_id nullable and unique (one invoice per quotation). | B |
 | D7 | DRAFT and REJECTED can be edited, deleted and (re)submitted; APPROVED is locked. | A |
-| D8 | An Admin may approve their own documents. activity_logs record both creator and approver. | A |
+| D8 | An Admin may approve their own documents. activity_logs record both creator and approver: the creator is `created_by`, the approver is the `actor_id` of the APPROVE row in activity_logs. | A |
 | D9 | Several receipts per invoice; non-rejected receipts cannot exceed the invoice total. | B |
 | D10 | Realtime sends ids and status only; the frontend refetches through the API. | B |
 | D11 | Notification failures are logged and never fail the request; no job queue. How sends run is set by D17. | A, B |
 | D12 | Tokens: access token kept in memory in the frontend; refresh token in an httpOnly, Secure, SameSite=Lax cookie set by the backend. The frontend rewrites `/api/*` to the backend, so the browser sees one site (cookie is first-party, no CORS). | A |
-| D13 | LINE linking: one-time code sent to the LINE account; the webhook stores the LINE user id. | A |
+| D13 | LINE linking: the app shows the user a one-time code, the user sends it to our LINE OA, and the webhook saves their LINE user id. | A |
 | D14 | Two Vercel projects (frontend, backend), region sin1; Supabase Postgres in Singapore; Dockerfile still a deliverable. | A |
 | D15 | Receipts: lock the invoice row (SELECT ... FOR UPDATE) in the transaction, then re-sum non-rejected receipts. Runs on receipt create, edit, and resubmit from REJECTED. | B |
 | D16 | Timestamps stored in UTC. Business dates (number prefix, counter day, default document dates) computed in Asia/Bangkok with one shared helper. | A |

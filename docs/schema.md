@@ -1,4 +1,4 @@
-# Database schema (draft, review on 10 Dec)
+# Database schema
 
 Postgres on Supabase, managed with Prisma. All ids are UUID. All tables have `created_at` and `updated_at` unless noted. Money is `numeric(12,2)`.
 Changes go through A only.
@@ -20,6 +20,7 @@ Changes go through A only.
 | is_active | bool | default true; inactive users cannot log in |
 | line_user_id | text | nullable, set after LINE linking |
 | line_link_code | text | nullable, one-time code shown in profile |
+| line_link_expires_at | timestamptz | nullable, code expiry (15 min after issue) |
 
 ## refresh_tokens
 | column | type | notes |
