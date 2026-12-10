@@ -21,7 +21,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] Scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin (also the RLS migration)
   - [x] Both apps deployed on Vercel, frontend calls backend `/health` (fms-backend, fms-frontend, sin1)
   - [x] Decide D12, D17, D18, D20, D21
-  - [ ] Supabase: check JWT Keys for a usable shared secret (D18), note it for Sat
+  - [x] Supabase: check JWT Keys for a usable shared secret (D18), note it for Sat (legacy shared secret exists, saved privately)
 - Fri 11
   - [x] Login, refresh cookie, logout, roles, guards, `/api` rewrite (D12) (by noon) (done Thu 10)
   - [ ] Stub `notify()` writing in-app rows only (D20) (morning)
