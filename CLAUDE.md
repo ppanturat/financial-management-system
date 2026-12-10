@@ -35,7 +35,7 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - Build: `npm run build` (both)
 - Lint: backend `npm run lint` (oxlint); frontend `npm run lint` (eslint)
 - Test: backend `npm test` (vitest) and `npm run test:e2e`
-- Migrate, seed: (add with Prisma)
+- Prisma (in `backend/`, Prisma 7; URLs in `prisma.config.ts`, client generated to `src/generated/prisma` on install): `npm run prisma:generate`; apply migrations `npm run db:migrate` (deploy, uses `DIRECT_URL`); new migration `npm run db:migrate:dev -- --name <name>`; seed `npm run db:seed`
 
 ## Business rules
 - Roles: ADMIN and USER. Users see and edit only their own documents. Admin sees everything, manages users, and approves or rejects.
