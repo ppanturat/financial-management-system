@@ -1,57 +1,75 @@
-# Plan and checklist
+# Plan: who does what, and when
 
 Goal: every required feature works on the live site by the night of 13 Dec. 14 Dec is the buffer. 15 Dec is the hard deadline.
-Tick items as they are merged into `main` and work online.
+Tick items when they are merged into `main` and work online. Decision IDs (D#) are in docs/DECISIONS.md.
 
-## Thu 10 Dec: setup (all together)
-- [ ] A: repo created, B and C invited, starter files pushed
-- [ ] All: review docs/schema.md and docs/api.md, agree changes
-- [ ] A: Supabase project (Singapore), Vercel account
-- [ ] A: scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin
-- [ ] A: both apps deployed on Vercel, frontend calls backend `/health`
-- [ ] B: test a deploy from your own commit
-- [ ] B: sketch invoice and receipt screens
-- [ ] C: LINE Official Account + Messaging API channel, test message to own phone
-- [ ] C: email sender (Gmail app password) and test email
-- [ ] C: draft quotation PDF from docs/templates.md
+## Team milestones
+| When | Done means |
+| --- | --- |
+| Thu 10, night | Both apps deployed; the frontend calls backend `/health` |
+| Fri 11, night | A real quotation goes from screen to database to approval on the live site |
+| Sat 12, night | Quotation -> invoice -> receipt works end to end online |
+| Sun 13, night | All required features online. Stop adding features. |
+| Mon 14 | Buffer: fix bugs, demo video, live link. Dashboard only if everything else is done. |
+| Tue 15 | Hard deadline |
 
-## Fri 11 Dec
-- [ ] A: login, refresh, logout, roles, guards (by noon)
-- [ ] A: app layout and navigation (by noon)
-- [ ] A: admin user management
-- [ ] A: quotation create, edit, delete, submit, approve, reject, lock
-- [ ] A: activity logs written for every action
-- [ ] B: invoice API and screens, direct and from quotation
-- [ ] B: company settings and logo upload
-- [ ] C: quotation PDF with company settings
-- Tonight: a real quotation goes from screen to database to approval on the live site
+## A: Dear (lead)
+Owns: setup, schema and migrations, auth, users, approval flow, activity logs, quotations, app layout, LINE linking and sending, Swagger, Dockerfile, `.env.example`, deployment, and all shared files (CLAUDE.md).
+- Thu 10
+  - [ ] Repo created, B and C invited, starter files pushed
+  - [ ] Supabase project (Singapore), Vercel account
+  - [ ] Scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin
+  - [ ] Both apps deployed on Vercel, frontend calls backend `/health`
+  - [ ] Decide D12, D17, D18 rollout and D20, before building auth (new)
+- Fri 11
+  - [ ] Login, refresh, logout, roles, guards (by noon)
+  - [ ] App layout and navigation (by noon)
+  - [ ] Admin user management
+  - [ ] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies)
+  - [ ] Activity logs written for every action
+- Sat 12
+  - [ ] LINE linking and LINE send on submit, approve, reject
+  - [ ] Activity log page for admin, request logging middleware
+- Sun 13
+  - [ ] Permission and input validation check, response time check (<300 ms)
+  - [ ] Swagger at `/docs`, Dockerfile, `.env.example`
 
-## Sat 12 Dec
-- [ ] A: LINE linking and LINE send on submit, approve, reject
-- [ ] A: activity log page for admin, request logging middleware
-- [ ] B: receipt API and screens, payment rules
-- [ ] B: email sending on submit, approve, reject (document summary)
-- [ ] B: in-app notifications list
-- [ ] C: invoice and receipt PDFs
-- Tonight: quotation -> invoice -> receipt works end to end online
+## B: Risa
+Owns: invoices, receipts, company settings and logo upload, email sending, in-app notifications, realtime, responsive UI.
+- Thu 10
+  - [ ] Test a deploy from your own commit
+  - [ ] Sketch invoice and receipt screens
+  - [ ] Test that an email sent with waitUntil arrives after the response (proves D17) (new)
+- Fri 11
+  - [ ] Invoice API and screens, direct and from quotation
+  - [ ] Company settings and logo upload
+- Sat 12
+  - [ ] Receipt API and screens, payment rules (D9, D15)
+  - [ ] Email sending on submit, approve, reject (document summary)
+  - [ ] In-app notifications list
+- Sun 13
+  - [ ] Realtime updates (D18)
+  - [ ] Responsive layout and clear error messages
 
-## Sun 13 Dec
-- [ ] B: realtime updates
-- [ ] B: responsive layout and clear error messages
-- [ ] A: permission and input validation check, response time check (<300 ms)
-- [ ] A: Swagger at `/docs`, Dockerfile, `.env.example`
-- [ ] C: sample data seed, setup guide (README), test as User and as Admin
-- Tonight: all required features online. Stop adding features.
-
-## Mon 14 Dec: buffer
-- [ ] Fix bugs found on 13 Dec
-- [ ] Demo video and live link
-- [ ] Optional, only if everything else is done: dashboard
+## C: P
+Owns: PDF templates, LINE and email account setup, sample data, setup guide (README), testing, demo video. Works without Claude Code (docs/TEAM-WORKFLOW.md).
+- Thu 10
+  - [ ] LINE Official Account + Messaging API channel, test message to own phone
+  - [ ] Email sender (Gmail app password) and test email
+  - [ ] Draft quotation PDF from docs/templates.md
+- Fri 11
+  - [ ] Quotation PDF with company settings
+- Sat 12
+  - [ ] Invoice and receipt PDFs
+- Sun 13
+  - [ ] Sample data seed, setup guide (README), test as User and as Admin
+- Mon 14
+  - [ ] Demo video and live link (with everyone)
 
 ## Not doing unless everything is finished
 Multi-language, per-company template editor, payment gateway.
 
-## Deliverables (from spec)
+## Deliverables (spec section 10)
 - [ ] Source code, database schema
 - [ ] Swagger / OpenAPI docs
 - [ ] Setup guide, Dockerfile, `.env.example`

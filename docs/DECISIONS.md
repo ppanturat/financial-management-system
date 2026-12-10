@@ -46,4 +46,4 @@ Roles: A = Dear (lead), B = Risa, C = P.
 - Changes: api.md realtime section, the new endpoint, Supabase settings.
 
 ## Open
-None.
+- D20 Notifications module owner. A's approval flow (Fri) must notify, but email and the in-app list are B's (Sat) and LINE is A's (Sat). Proposal: B owns the backend notifications module (dispatch, in-app rows, email); A calls notify(event) from the approval flow and adds the LINE sender inside it. On Fri, notify() only writes the in-app row.

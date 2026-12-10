@@ -9,4 +9,6 @@ What happened and why, so anyone can catch up. Newest first. One short entry per
   - Decided: D8 (Admin may approve own documents), D15 (lock the invoice row for receipts), D16 (Bangkok business dates), D18 (private realtime channel).
   - Proposed, waiting for A: D12 (refresh token in an httpOnly cookie), D17 (LINE and email after the response; changes D11), D18 rollout.
 - Added docs/DECISIONS.md and docs/LOG.md (B).
+- PR #1 (decisions, log) merged by B.
+- PLAN.md reorganized by person; CLAUDE.md Ownership now points to it. Original assignment moved to docs/assignment/. Open: D20 (notifications module owner) (B).
 - Next: A scaffolds frontend/ and backend/ and deploys; B tests a deploy and sketches invoice and receipt screens; C sets up the LINE OA and email sender.

@@ -4,11 +4,11 @@ Test project for our cooperative senior project. All required features must work
 Web app for Quotations, Invoices and Receipts with approvals, notifications, roles and A4 PDF printing.
 
 ## Docs (read only the one you need)
-- docs/spec.md: original requirements
+- docs/assignment/spec.md: original requirements (given to us; do not edit)
 - docs/schema.md: database tables (source of truth)
 - docs/api.md: API contract between frontend and backend (source of truth)
 - docs/templates.md: print layouts
-- docs/PLAN.md: checklist and owners
+- docs/PLAN.md: each person's responsibilities and timeline
 - docs/TEAM-WORKFLOW.md: git workflow
 - docs/DECISIONS.md: decisions and their status (Confirmed / Proposed / Open)
 - docs/LOG.md: project log, newest first
@@ -53,9 +53,7 @@ Web app for Quotations, Invoices and Receipts with approvals, notifications, rol
 - Frontend: all API calls go through `frontend/lib/api.ts`, with types that match docs/api.md.
 
 ## Ownership
-- A (lead): setup, schema and migrations, auth, users, approval flow, activity logs, quotations, app layout, LINE linking and sending, Swagger, Dockerfile, `.env.example`, deployment
-- B: invoices, receipts, company settings and logo upload, email sending, realtime, responsive UI
-- C (no Claude Code): PDF templates, LINE and email account setup, sample data, setup guide, testing, demo video
+Who owns what, and when it is due: docs/PLAN.md. A = Dear (lead), B = Risa, C = P (no Claude Code).
 
 Only A changes shared files: `backend/prisma/schema.prisma`, auth, the app layout, the base of `frontend/lib/api.ts`, docs/schema.md and docs/api.md. Everyone else asks A.
 
