@@ -60,6 +60,13 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - Never commit `.env`. Add every new variable to `.env.example`.
 - Frontend: all API calls go through `frontend/lib/api.ts`, with types that match docs/api.md.
 
+## For B and C: auth helpers
+- Backend: every route needs a login by default (global guards). Import from `src/auth/index.js`:
+  - `@Public()` on a route or controller that needs no login (e.g. the LINE webhook).
+  - `@Roles('ADMIN')` for admin-only routes (403 otherwise). No decorator = any logged-in user.
+  - `@CurrentUser() user: AuthUser` gives `{ id, role }`. Use `user.id` for ownership checks in the service.
+- Frontend: call `api<T>(path, { method, body })` from `@/lib/api`, with the backend path (e.g. `api<Quotation>('/quotation/' + id)`). It adds the token, refreshes once on a 401 and retries, and throws `ApiError` (`.status`, `.message`). Never use `fetch` directly. `useAuth()` from `@/components/auth-provider` gives `user`; wrap pages in `<RequireAuth>`.
+
 ## Ownership
 Who owns what, and when it is due: docs/PLAN.md. A = Dear (lead), B = Risa, C = P (no Claude Code).
 

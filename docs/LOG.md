@@ -13,3 +13,18 @@ What happened and why, so anyone can catch up. Newest first. One short entry per
 - PLAN.md reorganized by person; CLAUDE.md Ownership now points to it. Original assignment moved to docs/assignment/. Open: D20 (notifications module owner) (B).
 - A confirmed D12 (refresh token cookie, `/api` rewrite), D17 (sends after the response with waitUntil), D18 (private realtime from the start; A sets up, B builds UI), D20 (B owns notifications, A writes the stub) and new D21 (API paths follow the spec: singular, PUT). api.md updated to match. Nothing proposed or open (A).
 - Next: A scaffolds frontend/ and backend/ and deploys; B tests a deploy and sketches invoice and receipt screens; C sets up the LINE OA and email sender.
+- Evening (A):
+  - Docs: clarified D8, D13, the LINE link expiry and the refresh cookie path.
+  - Supabase project in Singapore. Scaffolded `frontend/` (Next.js) and `backend/` (NestJS).
+  - Prisma 7 chosen: client generated to `backend/src/generated/prisma`, pg driver adapter (`PrismaPg`), URLs in `prisma.config.ts`. Init and RLS migrations applied, one admin seeded.
+  - Deployed two Vercel projects, both in sin1:
+    - fms-frontend: https://fms-frontend-bbtea.vercel.app
+    - fms-backend: https://fms-backend-bbtea.vercel.app
+  - Fixes for Vercel:
+    - bcrypt replaced by bcryptjs (no native build).
+    - `prisma generate` added to the build script.
+    - `main.ts` no longer awaits `bootstrap()`. Awaiting it made every request fail with FUNCTION_INVOCATION_FAILED.
+  - `?pgbouncer=true&connection_limit=1` removed from `DATABASE_URL`: Prisma 7 with `PrismaPg` does not use them. `PrismaPg` now times out after 5 s instead of hanging.
+  - Auth (D12) merged (PR #7) and verified on the live site: login, refresh with rotation, logout, `/auth/me`. Guards are global, so every route needs a login unless it is marked `@Public()`.
+  - Note: eduroam blocks Postgres (the connection opens, then nothing comes back). Use a phone hotspot for local DB work.
+  - `/health` is on the backend URL. The frontend's path is `/api/health`; the frontend's own `/health` is a 404.
