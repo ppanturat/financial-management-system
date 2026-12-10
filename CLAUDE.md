@@ -10,6 +10,8 @@ Web app for Quotations, Invoices and Receipts with approvals, notifications, rol
 - docs/templates.md: print layouts
 - docs/PLAN.md: checklist and owners
 - docs/TEAM-WORKFLOW.md: git workflow
+- docs/DECISIONS.md: decisions and their status (Confirmed / Proposed / Open)
+- docs/LOG.md: project log, newest first
 
 ## Stack
 - Monorepo: `frontend/` (Next.js App Router, TypeScript, Tailwind) and `backend/` (NestJS, TypeScript)
