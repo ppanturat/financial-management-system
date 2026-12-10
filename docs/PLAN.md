@@ -57,8 +57,8 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
 ## C: P
 Owns: PDF templates, LINE and email account setup, sample data, setup guide (README), testing, demo video. Works without Claude Code (docs/TEAM-WORKFLOW.md).
 - Thu 10
-  - [ ] LINE Official Account + Messaging API channel, test message to own phone
-  - [ ] Email sender (Gmail app password) and test email
+  - [x] LINE Official Account + Messaging API channel, test message to own phone
+  - [x] Email sender (Gmail app password) and test email
   - [ ] Draft quotation PDF from docs/templates.md
 - Fri 11
   - [ ] Quotation PDF with company settings
