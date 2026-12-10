@@ -1,0 +1,6 @@
+{
+  "to": "YOUR_USER_ID",
+  "messages": [
+    { "type": "text", "text": "Test from the FMS project" }
+  ]
+}
