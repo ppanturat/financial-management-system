@@ -2,7 +2,7 @@
 // Run with: npm run db:seed (uses DIRECT_URL, falls back to DATABASE_URL).
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const BCRYPT_ROUNDS = 12;
