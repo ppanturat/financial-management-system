@@ -1,5 +1,5 @@
 import { Prisma } from '../generated/prisma/client.js';
-import { calcTotals } from './totals.js';
+import { calcTotals, fitsMoney, MAX_MONEY } from './totals.js';
 
 const money = (d: Prisma.Decimal) => d.toFixed(2);
 
@@ -114,5 +114,49 @@ describe('calcTotals', () => {
     expect(() =>
       calcTotals([{ quantity: '1', unitPrice: '1' }], 'x'),
     ).toThrow();
+  });
+});
+
+describe('fitsMoney', () => {
+  it('accepts normal totals and the largest storable subtotal without VAT', () => {
+    expect(
+      fitsMoney(calcTotals([{ quantity: '1', unitPrice: '10000.00' }], '7')),
+    ).toBe(true);
+    expect(
+      fitsMoney(
+        calcTotals([{ quantity: '1', unitPrice: '9999999999.99' }], '0'),
+      ),
+    ).toBe(true);
+    expect(MAX_MONEY.toFixed(2)).toBe('9999999999.99');
+  });
+
+  it('rejects a line that overflows although both inputs are in range', () => {
+    expect(
+      fitsMoney(
+        calcTotals([{ quantity: '9999999999.99', unitPrice: '2' }], '0'),
+      ),
+    ).toBe(false);
+  });
+
+  it('rejects a subtotal that overflows although every line fits', () => {
+    expect(
+      fitsMoney(
+        calcTotals(
+          [
+            { quantity: '1', unitPrice: '9999999999.99' },
+            { quantity: '1', unitPrice: '9999999999.99' },
+          ],
+          '0',
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it('rejects a total that overflows only because of the VAT', () => {
+    expect(
+      fitsMoney(
+        calcTotals([{ quantity: '1', unitPrice: '9999999999.99' }], '7'),
+      ),
+    ).toBe(false);
   });
 });

@@ -70,3 +70,26 @@ export function calcTotals(
     total: subtotal.plus(vatAmount),
   };
 }
+
+/** numeric(12,2) holds 10 digits before the point. */
+export const MONEY_INT_DIGITS = 10;
+
+/** Largest value a numeric(12,2) money column can store: 9999999999.99. */
+export const MAX_MONEY = new Prisma.Decimal(
+  `${'9'.repeat(MONEY_INT_DIGITS)}.99`,
+);
+
+/**
+ * False when any computed amount (a line total, the subtotal, the VAT or the
+ * total) would overflow a numeric(12,2) column, which the database reports as
+ * a bare 500. Each input can be in range while their product is not, so check
+ * the results, not just the inputs.
+ */
+export function fitsMoney(totals: Totals): boolean {
+  return [
+    ...totals.lines.map((line) => line.lineTotal),
+    totals.subtotal,
+    totals.vatAmount,
+    totals.total,
+  ].every((amount) => amount.lte(MAX_MONEY));
+}
