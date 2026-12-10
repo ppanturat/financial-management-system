@@ -16,14 +16,14 @@ Tick items when they are merged into `main` and work online. Decision IDs (D#) a
 ## A: Dear (lead)
 Owns: setup, schema and migrations, auth, users, approval flow, activity logs, quotations, app layout, LINE linking and sending, Swagger, Dockerfile, `.env.example`, deployment, and all shared files (CLAUDE.md).
 - Thu 10
-  - [ ] Repo created, B and C invited, starter files pushed
-  - [ ] Supabase project (Singapore), Vercel account
-  - [ ] Scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin
-  - [ ] Both apps deployed on Vercel, frontend calls backend `/health`
+  - [x] Repo created, B and C invited, starter files pushed
+  - [x] Supabase project (Singapore), Vercel account
+  - [x] Scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin (also the RLS migration)
+  - [x] Both apps deployed on Vercel, frontend calls backend `/health` (fms-backend, fms-frontend, sin1)
   - [x] Decide D12, D17, D18, D20, D21
-  - [ ] Supabase: check JWT Keys for a usable shared secret (D18), note it for Sat
+  - [x] Supabase: check JWT Keys for a usable shared secret (D18), note it for Sat (legacy shared secret exists, saved privately)
 - Fri 11
-  - [ ] Login, refresh cookie, logout, roles, guards, `/api` rewrite (D12) (by noon)
+  - [x] Login, refresh cookie, logout, roles, guards, `/api` rewrite (D12) (by noon) (done Thu 10)
   - [ ] Stub `notify()` writing in-app rows only (D20) (morning)
   - [ ] App layout and navigation (by noon)
   - [ ] Admin user management
