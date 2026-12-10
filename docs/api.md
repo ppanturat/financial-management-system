@@ -1,10 +1,16 @@
-# API contract (draft, review on 10 Dec)
+# API contract
 
-Base URL: `NEXT_PUBLIC_API_URL`. JSON only. Auth header: `Authorization: Bearer <accessToken>`.
-Changes go through A only. Swagger at `/docs` must match this file.
+Changes go through A only. Swagger at `/docs` must match this file. Decision IDs are in docs/DECISIONS.md.
+
+## Base URL and auth (D12)
+- The frontend calls `/api/...`. A Next.js rewrite forwards `/api/:path*` to the backend (`BACKEND_URL`). The browser only ever talks to the frontend's domain, so there is no CORS.
+- Paths below are backend paths. Example: the frontend calls `/api/quotation/123`, the backend receives `/quotation/123`.
+- Access token: returned in the JSON body, kept in memory (a variable, not localStorage), sent as `Authorization: Bearer <accessToken>`.
+- Refresh token: set by the backend as a cookie `refresh_token` (httpOnly, Secure, SameSite=Lax, Path=/api/auth, 7 days). Never readable by JavaScript.
+- On page load or a 401, the frontend calls `POST /auth/refresh` once, then retries the request. If refresh fails, go to the login page.
 
 ## Conventions
-- Money is sent as a string with 2 decimals, e.g. `"1070.00"`. Dates are `YYYY-MM-DD`.
+- JSON only. Money is a string with 2 decimals, e.g. `"1070.00"`. Dates are `YYYY-MM-DD`.
 - Lists accept `?page=1&pageSize=20&status=&search=` and return `{ "data": [], "total": 0, "page": 1, "pageSize": 20 }`.
 - Errors return `{ "statusCode": 400, "message": "text or list", "error": "Bad Request" }`.
 - 401 = not logged in, 403 = wrong role or not owner, 404 = not found, 409 = wrong status for this action.
@@ -13,9 +19,9 @@ Changes go through A only. Swagger at `/docs` must match this file.
 ## Auth
 | Method | Path | Role | Body / notes |
 | --- | --- | --- | --- |
-| POST | /auth/login | All | `{ email, password }` -> `{ accessToken, refreshToken, user }` |
-| POST | /auth/refresh | All | `{ refreshToken }` -> new pair (old token revoked) |
-| POST | /auth/logout | Logged in | `{ refreshToken }` |
+| POST | /auth/login | All | `{ email, password }` -> `{ accessToken, user }` and sets the refresh cookie |
+| POST | /auth/refresh | All | no body, reads the cookie -> `{ accessToken, user }`, rotates the cookie (old token revoked) |
+| POST | /auth/logout | Logged in | no body, revokes the token and clears the cookie |
 | GET | /auth/me | Logged in | -> `user` |
 
 `user` = `{ id, name, email, role, isActive, lineLinked }`
@@ -27,17 +33,17 @@ Changes go through A only. Swagger at `/docs` must match this file.
 | POST | /users | `{ name, email, password, role }` |
 | PATCH | /users/:id | `{ name?, email?, role?, isActive?, password? }` |
 
-## Quotations
+## Quotation (D21)
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
-| GET | /quotations | User/Admin | list |
-| POST | /quotations | User/Admin | create as DRAFT |
-| GET | /quotations/:id | User/Admin | detail with items |
-| PATCH | /quotations/:id | Owner | only DRAFT or REJECTED |
-| DELETE | /quotations/:id | Owner | only DRAFT or REJECTED |
-| PATCH | /quotations/:id/submit | Owner | DRAFT or REJECTED -> SUBMITTED |
-| PATCH | /quotations/:id/approve | Admin | SUBMITTED -> APPROVED |
-| PATCH | /quotations/:id/reject | Admin | `{ reason }`, SUBMITTED -> REJECTED |
+| GET | /quotation | User/Admin | list |
+| POST | /quotation | User/Admin | create as DRAFT |
+| GET | /quotation/:id | User/Admin | detail with items |
+| PUT | /quotation/:id | Owner | full update incl. items; only DRAFT or REJECTED |
+| DELETE | /quotation/:id | Owner | only DRAFT or REJECTED |
+| PUT | /quotation/:id/submit | Owner | DRAFT or REJECTED -> SUBMITTED |
+| PUT | /quotation/:id/approve | Admin | SUBMITTED -> APPROVED |
+| PUT | /quotation/:id/reject | Admin | `{ reason }`, SUBMITTED -> REJECTED |
 
 Create or update body:
 ```json
@@ -56,16 +62,16 @@ Create or update body:
 
 Detail response adds: `id, number, status, subtotal, vatAmount, total, items[].lineNo, items[].lineTotal, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
 
-## Invoices
-Same routes and rules as quotations under `/invoices`, plus:
+## Invoice
+Same routes and rules as quotation under `/invoice`, plus:
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
-| POST | /invoices/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED and not invoiced yet |
+| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED and not invoiced yet (D6) |
 
 Body adds `dueDate`, `paymentTerms`, and drops `validUntil`. Response adds `quotationId, quotationNumber, paidAmount`.
 
-## Receipts
-Same routes and rules under `/receipts`. Create body:
+## Receipt
+Same routes and rules under `/receipt`. Create body:
 ```json
 {
   "invoiceId": "uuid",
@@ -77,14 +83,14 @@ Same routes and rules under `/receipts`. Create body:
   "receivedBy": "Somchai"
 }
 ```
-Invoice must be APPROVED. Amount cannot exceed what is left unpaid. Customer is copied from the invoice. Response adds `invoiceNumber`.
+Invoice must be APPROVED. Amount cannot exceed what is left unpaid (D9, D15). Customer is copied from the invoice. Response adds `invoiceNumber`.
 
 ## Notifications
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | /notifications | own, newest first, `?unread=true` |
-| PATCH | /notifications/:id/read | |
-| PATCH | /notifications/read-all | |
+| PUT | /notifications/:id/read | |
+| PUT | /notifications/read-all | |
 
 ## Activity logs (Admin)
 | Method | Path | Notes |
@@ -98,15 +104,41 @@ Invoice must be APPROVED. Amount cannot exceed what is left unpaid. Customer is 
 | PATCH | /settings/company | Admin | fields from schema |
 | POST | /settings/company/logo | Admin | multipart `file`, PNG or JPG, max 2 MB, returns `{ logoUrl }` |
 
-## LINE
+## LINE (D13)
 | Method | Path | Notes |
 | --- | --- | --- |
 | POST | /line/link-code | logged in user gets `{ code, addFriendUrl }` |
-| POST | /line/webhook | LINE calls this. Verify signature. When a user sends their code, save their LINE user id and reply "Linked". |
+| POST | /line/webhook | Called by LINE directly at the backend URL (not through `/api`). Verify the signature. When a user sends their code, save their LINE user id and reply "Linked". |
 | DELETE | /line/link | unlink |
 
-## Realtime
-Channel `documents`, event `changed`, payload `{ docType, id, status, ownerId }`. Frontend refetches when it sees an id it shows or owns.
+## Realtime (D18)
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | /realtime/token | logged in -> `{ token, expiresAt }`. Supabase token for this user, valid 1 hour. |
+
+- Token claims: `sub` = user id, `role` = `authenticated`, `aud` = `authenticated`, `app_role` = `ADMIN` or `USER`, `exp` = 1 hour. Signed with the Supabase JWT signing secret (`SUPABASE_JWT_SECRET`, backend only).
+- Topics: `user:<id>` (owner of the document) and `admins` (all admins). Channels are private (`config: { private: true }`).
+- Event `changed`, payload `{ docType, id, status }`. The frontend refetches through the API.
+- The backend sends broadcasts with the Supabase secret key (bypasses RLS) to the owner's topic and to `admins`.
+- Frontend: get the token, pass it to the Supabase client before subscribing, and fetch a new one before it expires.
+- RLS on `realtime.messages` (select, extension `broadcast`): allowed when the topic is `'user:' || auth.jwt()->>'sub'`, or the topic is `admins` and `auth.jwt()->>'app_role' = 'ADMIN'`. No insert policy: clients cannot send.
+
+## Internal: notify(event) (D17, D20)
+Not an HTTP route. The approval flow calls it inside the transaction.
+```ts
+type NotifyEvent = {
+  action: 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+  docType: 'QUOTATION' | 'INVOICE' | 'RECEIPT';
+  docId: string;
+  docNumber: string;
+  actorId: string;   // who did the action
+  ownerId: string;   // created_by of the document
+  reason?: string;   // for REJECTED
+};
+// notify(tx, event) writes in-app rows inside the transaction and returns
+// a function that starts LINE + email after commit (passed to waitUntil).
+```
+Recipients: SUBMITTED -> all active admins. APPROVED or REJECTED -> the owner.
 
 ## Health
 `GET /health` -> `{ "status": "ok" }`

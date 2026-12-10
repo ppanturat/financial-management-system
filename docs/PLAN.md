@@ -20,9 +20,11 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [ ] Supabase project (Singapore), Vercel account
   - [ ] Scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin
   - [ ] Both apps deployed on Vercel, frontend calls backend `/health`
-  - [ ] Decide D12, D17, D18 rollout and D20, before building auth (new)
+  - [x] Decide D12, D17, D18, D20, D21
+  - [ ] Supabase: check JWT Keys for a usable shared secret (D18), note it for Sat
 - Fri 11
-  - [ ] Login, refresh, logout, roles, guards (by noon)
+  - [ ] Login, refresh cookie, logout, roles, guards, `/api` rewrite (D12) (by noon)
+  - [ ] Stub `notify()` writing in-app rows only (D20) (morning)
   - [ ] App layout and navigation (by noon)
   - [ ] Admin user management
   - [ ] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies)
@@ -30,6 +32,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
 - Sat 12
   - [ ] LINE linking and LINE send on submit, approve, reject
   - [ ] Activity log page for admin, request logging middleware
+  - [ ] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts (D18)
 - Sun 13
   - [ ] Permission and input validation check, response time check (<300 ms)
   - [ ] Swagger at `/docs`, Dockerfile, `.env.example`
@@ -48,7 +51,7 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [ ] Email sending on submit, approve, reject (document summary)
   - [ ] In-app notifications list
 - Sun 13
-  - [ ] Realtime updates (D18)
+  - [ ] Realtime subscription in the frontend (D18). If private is not working by noon, use the D18 fallback.
   - [ ] Responsive layout and clear error messages
 
 ## C: P

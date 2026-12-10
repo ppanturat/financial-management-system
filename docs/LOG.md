@@ -11,4 +11,5 @@ What happened and why, so anyone can catch up. Newest first. One short entry per
 - Added docs/DECISIONS.md and docs/LOG.md (B).
 - PR #1 (decisions, log) merged by B.
 - PLAN.md reorganized by person; CLAUDE.md Ownership now points to it. Original assignment moved to docs/assignment/. Open: D20 (notifications module owner) (B).
+- A confirmed D12 (refresh token cookie, `/api` rewrite), D17 (sends after the response with waitUntil), D18 (private realtime from the start; A sets up, B builds UI), D20 (B owns notifications, A writes the stub) and new D21 (API paths follow the spec: singular, PUT). api.md updated to match. Nothing proposed or open (A).
 - Next: A scaffolds frontend/ and backend/ and deploys; B tests a deploy and sketches invoice and receipt screens; C sets up the LINE OA and email sender.
