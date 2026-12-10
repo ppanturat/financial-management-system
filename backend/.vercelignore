@@ -1,0 +1,8 @@
+# CLI deploys upload local files: never ship secrets or local build output.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/dist
+**/.next
+backend/src/generated

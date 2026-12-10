@@ -30,4 +30,10 @@ async function bootstrap() {
 
   await app.listen(process.env.PORT ?? 3001);
 }
-await bootstrap();
+// Do not top-level await: on Vercel the module must finish loading while listen()
+// is still pending, or function init hits its ~10 s limit and every request
+// fails with FUNCTION_INVOCATION_FAILED (and no runtime logs).
+bootstrap().catch((err: unknown) => {
+  console.error('Bootstrap failed', err);
+  process.exit(1);
+});
