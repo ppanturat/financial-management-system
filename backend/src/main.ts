@@ -1,3 +1,5 @@
+// Loads backend/.env locally. On Vercel there is no .env file and env vars come from the project.
+import 'dotenv/config';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
