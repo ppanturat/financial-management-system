@@ -29,7 +29,13 @@ Web app for Quotations, Invoices and Receipts with approvals, notifications, rol
 - Deploy: two Vercel projects (root directories `frontend` and `backend`), function region `sin1`.
 
 ## Commands
-(Fill in after scaffolding: install, dev, build, lint, migrate, seed.)
+Run each in its own folder. First time: copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`.
+- Install: `npm install` (in `backend/` and in `frontend/`)
+- Dev: backend `npm run start:dev` (http://localhost:3001, Swagger at /docs); frontend `npm run dev` (http://localhost:3000, `/api/*` goes to `BACKEND_URL`)
+- Build: `npm run build` (both)
+- Lint: backend `npm run lint` (oxlint); frontend `npm run lint` (eslint)
+- Test: backend `npm test` (vitest) and `npm run test:e2e`
+- Prisma (in `backend/`, Prisma 7; URLs in `prisma.config.ts`, client generated to `src/generated/prisma` on install): `npm run prisma:generate`; apply migrations `npm run db:migrate` (deploy, uses `DIRECT_URL`); new migration `npm run db:migrate:dev -- --name <name>`; seed `npm run db:seed`
 
 ## Business rules
 - Roles: ADMIN and USER. Users see and edit only their own documents. Admin sees everything, manages users, and approves or rejects.

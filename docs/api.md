@@ -26,6 +26,8 @@ Changes go through A only. Swagger at `/docs` must match this file. Decision IDs
 
 `user` = `{ id, name, email, role, isActive, lineLinked }`
 
+The backend must set the refresh cookie with `Path=/api/auth` (the path the browser sees), not `/auth`. The rewrite strips `/api`, but the browser only sends the cookie to paths under `/api/auth`.
+
 ## Users (Admin)
 | Method | Path | Body / notes |
 | --- | --- | --- |
