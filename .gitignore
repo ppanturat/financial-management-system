@@ -12,3 +12,5 @@ coverage/
 Thumbs.db
 .claude/settings.local.json
 *.tsbuildinfo
+# Re-created by next dev/build; root CLAUDE.md is our only agent file
+frontend/AGENTS.md
