@@ -18,7 +18,7 @@
 
 ## Rules
 - Never commit `.env` or any password, key or token.
-- Shared files (Prisma schema, auth, layout, `lib/api.ts` base, docs/schema.md, docs/api.md) are changed by A only.
+- Shared files are changed by A only (list in CLAUDE.md).
 - If you need an API change, tell A first, and A updates docs/api.md.
 - Run `/clear` in Claude Code when you switch to a different task.
 
