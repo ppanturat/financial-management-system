@@ -18,9 +18,11 @@ Web app for Quotations, Invoices and Receipts with approvals, notifications, rol
 - Database: Supabase Postgres (Singapore) through Prisma
   - `DATABASE_URL`: pooled connection (port 6543, add `?pgbouncer=true&connection_limit=1`)
   - `DIRECT_URL`: direct connection, used only for migrations
-- Auth: our own JWT in NestJS. Access token 15 min, refresh token 7 days, stored hashed in `refresh_tokens`. Passwords hashed with bcrypt.
+- Auth (D12): our own JWT in NestJS. Access token 15 min, returned in the body and kept in memory in the frontend (never localStorage). Refresh token 7 days in an httpOnly, Secure, SameSite=Lax cookie, stored hashed in `refresh_tokens`, rotated on refresh. Passwords hashed with bcrypt.
+- Frontend calls `/api/*`, which a Next.js rewrite forwards to the backend (`BACKEND_URL`). The browser sees one site, so cookies are first-party and there is no CORS. Exception: LINE calls `/line/webhook` on the backend URL directly.
+- API paths (D21): follow docs/api.md. Singular document paths (`/quotation`, `/invoice`, `/receipt`), `PUT` for edit, submit, approve and reject.
 - Files: Supabase Storage bucket `company-assets`. Never write files to local disk.
-- Live updates: after a change, the backend sends a Supabase Realtime broadcast with ids and status only. The frontend then refetches through our API.
+- Live updates (D18): private Supabase Realtime broadcast to topics `user:<id>` and `admins`, payload ids and status only. The backend signs a short-lived Supabase token (`GET /realtime/token`); RLS on `realtime.messages` limits each user to their topics. The frontend refetches through our API.
 - PDF: `@react-pdf/renderer` in the frontend, A4. Register the Sarabun font so Thai text renders.
 - Notifications: LINE Messaging API (push) and email with nodemailer over SMTP.
 - API docs: `@nestjs/swagger` served at `/docs`.
@@ -45,10 +47,10 @@ Web app for Quotations, Invoices and Receipts with approvals, notifications, rol
 
 ## Code rules
 - Backend: one Nest module per feature. DTOs with class-validator. Global ValidationPipe with `whitelist` and `forbidNonWhitelisted`. Guards for JWT and roles. Check ownership in the service.
-- Enable row level security on every table with no policies. Only the backend touches the database.
-- A failed LINE or email send is logged and never fails the request. Await sends before responding, because Vercel stops work after the response.
+- Enable row level security on every table with no policies. Only the backend touches the database. The one exception is the realtime policies on `realtime.messages` (D18).
+- Notifications (D17, D20): `notify(tx, event)` writes in-app rows inside the transaction. After commit, LINE and email start in parallel with a 5 s timeout each, passed to `waitUntil` from `@vercel/functions`, so the response does not wait. A failed send is logged and never fails the request.
 - Request logging middleware: method, path, status, duration in ms, user id.
-- CORS allows only `FRONTEND_URL`.
+- No CORS needed in production (same-site via `/api`). Allow `FRONTEND_URL` only for local development.
 - Never commit `.env`. Add every new variable to `.env.example`.
 - Frontend: all API calls go through `frontend/lib/api.ts`, with types that match docs/api.md.
 
