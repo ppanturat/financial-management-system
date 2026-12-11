@@ -13,7 +13,7 @@ Roles: A = Dear (lead), B = Risa, C = P.
 | D3 | Scope: all required features incl. PDF, email, LINE, realtime. Online by the night of 13 Dec, buffer 14 Dec, hard deadline 15 Dec. Optional items (dashboard, payment gateway, etc.) decided on the evening of 13 Dec, only if every required item is done. | All |
 | D4 | Line items in one document_items table. Numbers Q-/INV-/RC-YYYYMMDD-#### from document_counters inside a transaction. | A |
 | D5 | created_by on every document; users see only their own; activity_logs carry doc_type and doc_id. | A |
-| D6 | invoices.quotation_id nullable and unique (one invoice per quotation). | B |
+| D6 | invoices.quotation_id nullable and unique (one invoice per quotation). Change proposed in D22. | B |
 | D7 | DRAFT and REJECTED can be edited, deleted and (re)submitted; APPROVED is locked. | A |
 | D8 | An Admin may approve their own documents. activity_logs record both creator and approver: the creator is `created_by`, the approver is the `actor_id` of the APPROVE row in activity_logs. | A |
 | D9 | Several receipts per invoice; non-rejected receipts cannot exceed the invoice total. | B |
@@ -30,7 +30,17 @@ Roles: A = Dear (lead), B = Risa, C = P.
 | D21 | API paths follow spec section 5: singular document paths (`/quotation`, `/invoice`, `/receipt`), `PUT` for edit, submit, approve and reject. `/notifications` stays plural as in the spec. Routes not in the spec (users, activity logs, settings, LINE, realtime) keep the names in api.md. | A |
 
 ## Proposed (waiting for A)
-(none)
+| ID | Decision | Owner |
+| --- | --- | --- |
+| D22 | One approved quotation can have many invoices (deposit, milestones, balance). `invoices.quotation_id` stays nullable and keeps a normal index but is no longer unique. `POST /invoice/from-quotation/:quotationId` takes an optional body `{ "percent": "40.00" }` (above 0, at most 100). Omitted or 100 copies the items and amounts. Below 100 makes one line "N% of quotation <number>" (quantity 1), with VAT from the quotation's rate. Cap: for one quotation, the subtotal (before VAT) of all its invoices that are not REJECTED (DRAFT, SUBMITTED, APPROVED) must not exceed the quotation subtotal, otherwise 409. In the transaction, lock the quotation row (SELECT ... FOR UPDATE), then re-sum. Runs on invoice create, edit and resubmit from REJECTED (same pattern as D15). Receipts are unchanged (D9). Replaces D6 if confirmed. | B (owner), A |
+
+### D22: changes for A (A's files, apply only when D22 is confirmed)
+- `backend/prisma/schema.prisma`, model Invoice: change `quotationId String? @unique @map("quotation_id") @db.Uuid` to `quotationId String? @map("quotation_id") @db.Uuid`, and add `@@index([quotationId])`. In model Quotation: change `invoice Invoice?` to `invoices Invoice[]`. Then a new migration, deployed to the shared database.
+- `docs/schema.md`, invoices table: change `nullable, FK quotations, unique` to `nullable, FK quotations, indexed (not unique, D22)`.
+- `docs/api.md`, invoice section: change "quotation must be APPROVED and not invoiced yet (D6)" to "quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100); 409 if the invoices from this quotation would exceed its subtotal (D22)".
+- `docs/api.md`, quotation detail response: add `invoicedSubtotal` and `remainingSubtotal` (strings) so B's convert screen can show what is left.
+- `CLAUDE.md` business rules: replace "One invoice per quotation." with the D22 rule. Delete the "Pending changes" section.
+- In the quotation module: do not use `quotation.invoice`; after the change it is a list.
 
 ## Open
 (none)
