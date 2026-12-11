@@ -16,6 +16,7 @@ export function PdfHeader({ company }: { company: CompanySettings }) {
   return (
     <View>
       <View style={styles.headerRow}>
+        {/* eslint-disable-next-line jsx-a11y/alt-text */}
         {company.logoUrl ? <Image src={company.logoUrl} style={styles.logo} /> : null}
         <View style={styles.companyBlock}>
           <Text style={styles.companyName}>{company.companyName}</Text>
