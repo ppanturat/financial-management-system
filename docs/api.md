@@ -111,8 +111,12 @@ Invoice must be APPROVED. Amount cannot exceed what is left unpaid (D9, D15). Cu
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
 | GET | /settings/company | Logged in | used by PDFs |
-| PATCH | /settings/company | Admin | fields from schema |
+| PATCH | /settings/company | Admin | fields from schema except `logo_url`; returns the same shape as GET |
 | POST | /settings/company/logo | Admin | multipart `file`, PNG or JPG, max 2 MB, returns `{ logoUrl }` |
+
+- GET returns the fields of `company_settings` in camelCase (no `id`), plus `defaultVatRate` (string, e.g. `"7.00"`), `defaultQuoteValidDays` (int) and `updatedAt` (ISO time).
+- PATCH: send only the fields to change. A `logoUrl` in the body is a 400; only the logo route sets it (D23).
+- Logo errors: 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused), 503 (storage not configured).
 
 ## LINE (D13)
 | Method | Path | Notes |
