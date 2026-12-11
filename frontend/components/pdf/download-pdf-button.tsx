@@ -39,7 +39,9 @@ export function DownloadPdfButton({ kind, id }: { kind: PdfKind; id: string }) {
   }
 
   return (
-    <div className="inline-flex flex-col items-start gap-1">
+    // "contents" keeps the button in the parent action row; the error then goes
+    // last on its own line (needs a flex-wrap parent, as on the detail pages).
+    <div className="contents">
       <button
         type="button"
         onClick={download}
@@ -53,7 +55,7 @@ export function DownloadPdfButton({ kind, id }: { kind: PdfKind; id: string }) {
         <span className="hidden sm:inline">{busy ? "Preparing..." : "Download PDF"}</span>
       </button>
       {error ? (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="order-last basis-full text-[13px] text-danger">
           {error}
         </p>
       ) : null}
