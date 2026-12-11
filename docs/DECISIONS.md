@@ -33,6 +33,7 @@ Roles: A = Dear (lead), B = Risa, C = P.
 | ID | Decision | Owner |
 | --- | --- | --- |
 | D22 | One approved quotation can have many invoices (deposit, milestones, balance). `invoices.quotation_id` stays nullable and keeps a normal index but is no longer unique. `POST /invoice/from-quotation/:quotationId` takes an optional body `{ "percent": "40.00" }` (above 0, at most 100). Omitted or 100 copies the items and amounts. Below 100 makes one line "N% of quotation <number>" (quantity 1), with VAT from the quotation's rate. Cap: for one quotation, the subtotal (before VAT) of all its invoices that are not REJECTED (DRAFT, SUBMITTED, APPROVED) must not exceed the quotation subtotal, otherwise 409. In the transaction, lock the quotation row (SELECT ... FOR UPDATE), then re-sum. Runs on invoice create, edit and resubmit from REJECTED (same pattern as D15). Receipts are unchanged (D9). Replaces D6 if confirmed. | B (owner), A |
+| D23 | Company logo and settings (step 6). The logo is uploaded through the backend (`POST /settings/company/logo`) with the Supabase secret key into the public bucket `company-assets`. There is no Storage policy, and none for `authenticated` may be added, because D18 gives every user a token with that role. The file type is checked by its first bytes (PNG or JPG), max 2 MB, and every upload gets a new object name. `PATCH /settings/company` rejects `logoUrl`; only the upload sets it. | B (owner), A |
 
 ### D22: changes for A (A's files, apply only when D22 is confirmed)
 - `backend/prisma/schema.prisma`, model Invoice: change `quotationId String? @unique @map("quotation_id") @db.Uuid` to `quotationId String? @map("quotation_id") @db.Uuid`, and add `@@index([quotationId])`. In model Quotation: change `invoice Invoice?` to `invoices Invoice[]`. Then a new migration, deployed to the shared database.
@@ -41,6 +42,12 @@ Roles: A = Dear (lead), B = Risa, C = P.
 - `docs/api.md`, quotation detail response: add `invoicedSubtotal` and `remainingSubtotal` (strings) so B's convert screen can show what is left.
 - `CLAUDE.md` business rules: replace "One invoice per quotation." with the D22 rule. Delete the "Pending changes" section.
 - In the quotation module: do not use `quotation.invoice`; after the change it is a list.
+
+### D23: changes for A (Supabase dashboard and A's files, needed for the logo upload)
+- Supabase Storage: create the bucket `company-assets` with Public ON, file size limit 2 MB, allowed MIME types `image/png` and `image/jpeg`. Add no policies: the backend uploads with the secret key, which bypasses RLS.
+- Environment: set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the Vercel backend project and in your local `backend/.env` (backend only, never in the frontend). Confirm the names, because D18 reuses the secret key. Only the logo upload needs them (it answers 503 without them). Both are already in `backend/.env.example`.
+- `frontend/lib/api.ts`, in `send()`: when `opts.body instanceof FormData`, send it as is, with no `Content-Type` header and no `JSON.stringify` (the browser adds the multipart boundary). B adds this as its own commit in the frontend PR; approve it there.
+- `docs/api.md`, Company settings: PATCH takes the fields of docs/schema.md except `logo_url` (a `logoUrl` in the body is a 400). The logo route can answer 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused) and 503 (storage not configured). GET also returns `defaultVatRate` (string, "7.00"), `defaultQuoteValidDays` and `updatedAt`.
 
 ## Open
 (none)
