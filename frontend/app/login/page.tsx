@@ -21,6 +21,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [prevStatus, setPrevStatus] = useState(status);
+
+  // cacheComponents keeps this page's state after navigating away, so clear it on logout.
+  if (status !== prevStatus) {
+    setPrevStatus(status);
+    if (status === "unauthenticated") {
+      setPassword("");
+      setError(null);
+    }
+  }
 
   useEffect(() => {
     if (status === "authenticated") router.replace("/dashboard");
@@ -35,6 +45,7 @@ export default function LoginPage() {
       router.replace("/dashboard");
     } catch (err) {
       setError(loginErrorMessage(err));
+    } finally {
       setSubmitting(false);
     }
   }
