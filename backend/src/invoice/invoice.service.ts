@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/index.js';
 import {
+  addDays,
   bangkokToday,
   calcTotals,
   fitsMoney,
@@ -16,9 +18,10 @@ import {
   type DocListQueryDto,
   type Paged,
 } from '../common/index.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateInvoiceDto } from './dto/create-invoice.dto.js';
+import type { FromQuotationDto } from './dto/from-quotation.dto.js';
 import type {
   InvoiceListItemResponse,
   InvoiceResponse,
@@ -29,9 +32,14 @@ import {
   toInvoice,
   toInvoiceListItem,
 } from './invoice.mapper.js';
+import { copyFromQuotation } from './quotation-copy.js';
 
 /** Optional text fields: nothing, null and "" all mean "no value" and are stored as null. */
 const orNull = (value?: string | null): string | null => value || null;
+
+/** An invoice made from a quotation falls due this many days after it is issued (HANDOFF decision 1). */
+const DEFAULT_DUE_DAYS = 30;
+const DEFAULT_PAYMENT_TERMS = `Within ${DEFAULT_DUE_DAYS} days`;
 
 /**
  * Which invoices a list call may return. Ownership is decided first and
@@ -55,6 +63,39 @@ export function buildListWhere(
         }
       : {}),
   };
+}
+
+/**
+ * The D22 cap: the subtotals (before VAT) of a quotation's invoices that are
+ * not REJECTED may not add up to more than the quotation's own subtotal.
+ * Locks the quotation row first (SELECT ... FOR UPDATE), so two requests for
+ * the same quotation take turns and the second one sees the first one's
+ * invoice. Call it inside the transaction that saves the invoice.
+ * `excludeInvoiceId` leaves out the invoice being edited (step 4 reuses this
+ * on edit and on resubmit from REJECTED).
+ */
+export async function assertWithinQuotationCap(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw' | 'invoice'>,
+  quotation: { id: string; subtotal: Prisma.Decimal },
+  newSubtotal: Prisma.Decimal,
+  excludeInvoiceId?: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT "id" FROM "quotations" WHERE "id" = ${quotation.id}::uuid FOR UPDATE`;
+  const { _sum } = await tx.invoice.aggregate({
+    where: {
+      quotationId: quotation.id,
+      status: { not: 'REJECTED' },
+      ...(excludeInvoiceId ? { id: { not: excludeInvoiceId } } : {}),
+    },
+    _sum: { subtotal: true },
+  });
+  const invoiced = _sum.subtotal ?? new Prisma.Decimal(0);
+  if (invoiced.plus(newSubtotal).gt(quotation.subtotal)) {
+    const left = Prisma.Decimal.max(quotation.subtotal.minus(invoiced), 0);
+    throw new ConflictException(
+      `Only ${left.toFixed(2)} of the quotation subtotal is left to invoice (${invoiced.toFixed(2)} already invoiced), but this invoice needs ${newSubtotal.toFixed(2)}`,
+    );
+  }
 }
 
 @Injectable()
@@ -120,6 +161,89 @@ export class InvoiceService {
           docType: 'INVOICE',
           docId: invoice.id,
           details: { number },
+        },
+      });
+      return invoice;
+    });
+    return toInvoice(row);
+  }
+
+  /**
+   * POST /invoice/from-quotation/:quotationId (D22). Checks in this order: 404
+   * (no such quotation), 403 (not yours, unless Admin), 409 (not APPROVED), 400
+   * (the percent rounds to nothing). Then one transaction: lock the quotation
+   * and check the cap (409), number, insert, log. The quotation is read before
+   * the transaction because an APPROVED quotation is locked and cannot change.
+   * The invoice belongs to the quotation's owner, so an Admin converting a
+   * user's quotation does not take it away from them; the log names the caller.
+   */
+  async createFromQuotation(
+    user: AuthUser,
+    quotationId: string,
+    dto: FromQuotationDto,
+    now: Date = new Date(),
+  ): Promise<InvoiceResponse> {
+    const quotation = await this.prisma.quotation.findUnique({
+      where: { id: quotationId },
+      include: { items: { orderBy: { lineNo: 'asc' } } },
+    });
+    if (!quotation) throw new NotFoundException('Quotation not found');
+    if (user.role !== 'ADMIN' && quotation.createdById !== user.id) {
+      throw new ForbiddenException('This quotation belongs to another user');
+    }
+    if (quotation.status !== 'APPROVED') {
+      throw new ConflictException(
+        `Only an APPROVED quotation can be invoiced; this one is ${quotation.status}`,
+      );
+    }
+    const copy = copyFromQuotation(quotation, dto.percent);
+    const issueDate = bangkokToday(now);
+    const dueDate = addDays(issueDate, DEFAULT_DUE_DAYS);
+
+    const row = await this.prisma.$transaction(async (tx) => {
+      await assertWithinQuotationCap(tx, quotation, copy.subtotal);
+      const number = await nextNumber(tx, 'INVOICE', now);
+      const invoice = await tx.invoice.create({
+        data: {
+          number,
+          quotationId: quotation.id,
+          issueDate: toDateOnly(issueDate),
+          dueDate: toDateOnly(dueDate),
+          paymentTerms: DEFAULT_PAYMENT_TERMS,
+          notes: null,
+          subtotal: copy.subtotal,
+          vatRate: copy.vatRate,
+          vatAmount: copy.vatAmount,
+          total: copy.total,
+          customerName: quotation.customerName,
+          customerAddress: quotation.customerAddress,
+          customerContact: quotation.customerContact,
+          customerTaxId: quotation.customerTaxId,
+          createdById: quotation.createdById,
+          items: {
+            create: copy.lines.map((line) => ({
+              lineNo: line.lineNo,
+              description: line.description,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+              lineTotal: line.lineTotal,
+            })),
+          },
+        },
+        include: invoiceInclude,
+      });
+      await tx.activityLog.create({
+        data: {
+          actorId: user.id,
+          action: 'CREATE',
+          docType: 'INVOICE',
+          docId: invoice.id,
+          details: {
+            number,
+            quotationId: quotation.id,
+            quotationNumber: quotation.number,
+            percent: copy.percent,
+          },
         },
       });
       return invoice;

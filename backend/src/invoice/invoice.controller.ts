@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiTags,
@@ -18,6 +19,7 @@ import { CurrentUser, type AuthUser } from '../auth/index.js';
 // runtime to validate the request, and a type-only import silently turns validation off.
 import { DocListQueryDto, type Paged } from '../common/index.js';
 import { CreateInvoiceDto } from './dto/create-invoice.dto.js';
+import { FromQuotationDto } from './dto/from-quotation.dto.js';
 import {
   InvoiceListItemResponse,
   InvoiceListResponse,
@@ -43,6 +45,20 @@ export class InvoiceController {
     @Body() dto: CreateInvoiceDto,
   ): Promise<InvoiceResponse> {
     return this.invoices.create(user, dto);
+  }
+
+  @Post('from-quotation/:quotationId')
+  @ApiBody({ type: FromQuotationDto, required: false })
+  @ApiCreatedResponse({
+    type: InvoiceResponse,
+    description: 'Created as DRAFT from an APPROVED quotation (D22)',
+  })
+  createFromQuotation(
+    @CurrentUser() user: AuthUser,
+    @Param('quotationId', ParseUUIDPipe) quotationId: string,
+    @Body() dto: FromQuotationDto,
+  ): Promise<InvoiceResponse> {
+    return this.invoices.createFromQuotation(user, quotationId, dto);
   }
 
   @Get()
