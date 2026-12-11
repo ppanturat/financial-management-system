@@ -16,6 +16,7 @@ import {
 } from '../../test/invoice-fixtures.js';
 import type { AuthUser } from '../auth/index.js';
 import { Prisma } from '../generated/prisma/client.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { assertWithinQuotationCap, InvoiceService } from './invoice.service.js';
 
@@ -84,7 +85,10 @@ function setup(
     ),
     quotation: { findUnique: vi.fn(async (_args: unknown) => quotation) },
   };
-  const service = new InvoiceService(prisma as unknown as PrismaService);
+  const service = new InvoiceService(
+    prisma as unknown as PrismaService,
+    { notify: vi.fn() } as unknown as NotificationsService,
+  );
   return { service, prisma, tx, order, lockArgs };
 }
 

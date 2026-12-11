@@ -3,27 +3,35 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/index.js';
 import {
   addDays,
   assertOwnerCanChange,
+  assertTransition,
   bangkokToday,
   calcTotals,
+  conditionalTransition,
   fitsMoney,
   formatDateOnly,
   nextNumber,
   ownerChangeableWhere,
   paged,
   pageParams,
+  runAfterCommit,
   statusChangedToConflict,
   toDateOnly,
+  transitionData,
+  TRANSITIONS,
+  type ApprovalAction,
   type DocListQueryDto,
   type Paged,
   type Totals,
 } from '../common/index.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateInvoiceDto } from './dto/create-invoice.dto.js';
 import type { FromQuotationDto } from './dto/from-quotation.dto.js';
@@ -117,6 +125,14 @@ export function buildListWhere(
   };
 }
 
+/** Locks the quotation row (SELECT ... FOR UPDATE) until the transaction ends. */
+export async function lockQuotation(
+  tx: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  quotationId: string,
+): Promise<void> {
+  await tx.$queryRaw`SELECT "id" FROM "quotations" WHERE "id" = ${quotationId}::uuid FOR UPDATE`;
+}
+
 /**
  * The D22 cap: the subtotals (before VAT) of a quotation's invoices that are
  * not REJECTED may not add up to more than the quotation's own subtotal.
@@ -132,7 +148,7 @@ export async function assertWithinQuotationCap(
   newSubtotal: Prisma.Decimal,
   excludeInvoiceId?: string,
 ): Promise<void> {
-  await tx.$queryRaw`SELECT "id" FROM "quotations" WHERE "id" = ${quotation.id}::uuid FOR UPDATE`;
+  await lockQuotation(tx, quotation.id);
   const { _sum } = await tx.invoice.aggregate({
     where: {
       quotationId: quotation.id,
@@ -152,7 +168,12 @@ export async function assertWithinQuotationCap(
 
 @Injectable()
 export class InvoiceService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(InvoiceService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /**
    * Creates a DRAFT invoice. Everything that can be rejected is checked first
@@ -386,6 +407,123 @@ export class InvoiceService {
         });
       })
       .catch(statusChangedToConflict('invoice'));
+  }
+
+  /** PUT /invoice/:id/submit: owner only (admins included), DRAFT or REJECTED -> SUBMITTED. */
+  submit(
+    user: AuthUser,
+    id: string,
+    now: Date = new Date(),
+  ): Promise<InvoiceResponse> {
+    return this.transition(user, id, 'SUBMIT', now);
+  }
+
+  /** PUT /invoice/:id/approve: Admin (guarded in the controller), SUBMITTED -> APPROVED. Own documents too (D8). */
+  approve(
+    user: AuthUser,
+    id: string,
+    now: Date = new Date(),
+  ): Promise<InvoiceResponse> {
+    return this.transition(user, id, 'APPROVE', now);
+  }
+
+  /** PUT /invoice/:id/reject: Admin (guarded in the controller), SUBMITTED -> REJECTED with a reason. */
+  reject(
+    user: AuthUser,
+    id: string,
+    reason: string,
+    now: Date = new Date(),
+  ): Promise<InvoiceResponse> {
+    return this.transition(user, id, 'REJECT', now, reason);
+  }
+
+  /**
+   * One transaction: read (404, 403 for submit, 409), the D22 cap on a resubmit
+   * from REJECTED (409), conditional status update (409 if someone else moved
+   * it first), activity log, in-app notifications, then the fresh detail. LINE
+   * and email start after commit.
+   *
+   * Only a resubmit from REJECTED re-checks the cap: a REJECTED invoice is not
+   * in the sum, so submitting it adds its subtotal back. A DRAFT already
+   * counts, and a SUBMITTED invoice cannot be edited and an APPROVED quotation
+   * cannot change, so submit from DRAFT and approve add nothing.
+   */
+  private async transition(
+    user: AuthUser,
+    id: string,
+    action: ApprovalAction,
+    now: Date,
+    reason?: string,
+  ): Promise<InvoiceResponse> {
+    const { row, after } = await this.prisma.$transaction(async (tx) => {
+      const current = await tx.invoice.findUnique({
+        where: { id },
+        select: {
+          number: true,
+          status: true,
+          createdById: true,
+          quotation: { select: { id: true, subtotal: true } },
+        },
+      });
+      if (!current) throw new NotFoundException('Invoice not found');
+      if (action === 'SUBMIT' && current.createdById !== user.id) {
+        throw new ForbiddenException('Only the owner can submit this invoice');
+      }
+      assertTransition(action, current.status);
+
+      if (
+        action === 'SUBMIT' &&
+        current.status === 'REJECTED' &&
+        current.quotation
+      ) {
+        // Lock first, then read the subtotal: a PUT of this invoice takes the
+        // same lock, so once we hold it the subtotal cannot change any more.
+        await lockQuotation(tx, current.quotation.id);
+        const { subtotal } = await tx.invoice.findUniqueOrThrow({
+          where: { id },
+          select: { subtotal: true },
+        });
+        await assertWithinQuotationCap(tx, current.quotation, subtotal, id);
+      }
+
+      const to = TRANSITIONS[action].to;
+      await conditionalTransition(
+        tx.invoice,
+        id,
+        action,
+        transitionData(action, user.id, now, reason),
+      );
+      await tx.activityLog.create({
+        data: {
+          actorId: user.id,
+          action,
+          docType: 'INVOICE',
+          docId: id,
+          details: {
+            from: current.status,
+            to,
+            number: current.number,
+            ...(reason !== undefined ? { reason } : {}),
+          },
+        },
+      });
+      const after = await this.notifications.notify(tx, {
+        action: to,
+        docType: 'INVOICE',
+        docId: id,
+        docNumber: current.number,
+        actorId: user.id,
+        ownerId: current.createdById,
+        ...(reason !== undefined ? { reason } : {}),
+      });
+      const row = await tx.invoice.findUniqueOrThrow({
+        where: { id },
+        include: invoiceInclude,
+      });
+      return { row, after };
+    });
+    runAfterCommit(after, this.logger, `${action} invoice ${row.number}`);
+    return toInvoice(row);
   }
 
   /**
