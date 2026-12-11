@@ -19,6 +19,8 @@ type AuthContextValue = {
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
+  /** Replaces the stored user object, e.g. after an admin edits their own row. Nothing else changes. */
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -72,9 +74,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.replace("/login");
   }, [router, signedOut]);
 
+  const updateUser = useCallback((next: User) => setUser(next), []);
+
   const value = useMemo(
-    () => ({ status, user, login, logout }),
-    [status, user, login, logout],
+    () => ({ status, user, login, logout, updateUser }),
+    [status, user, login, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
