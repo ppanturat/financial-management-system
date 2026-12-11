@@ -5,6 +5,9 @@ What happened and why, so anyone can catch up. Newest first. One short entry per
 ## 2026-12-11 (Fri)
 - B: invoice module merged (PR #11): POST /invoice, GET /invoice, GET /invoice/:id, plus shared helpers in `backend/src/common`.
 - B proposed D22: one quotation can have many invoices, capped at the quotation subtotal. Waiting for A. It needs a schema change and doc updates that only A may make (listed in D22).
+- B: from-quotation merged (PR #19): `POST /invoice/from-quotation/:quotationId` with optional `percent` and the D22 cap.
+- B: `PUT /invoice/:id` and `DELETE /invoice/:id` (owner only, DRAFT or REJECTED; the D22 cap is re-checked on every save). New shared helpers `ownerChangeableWhere` and `statusChangedToConflict(label)` in `backend/src/common/document-write.ts`. For A: `quotation.service.ts` has private copies of both; after the deadline they can switch to the common ones. Not urgent.
+- B: invoice approval: `PUT /invoice/:id/submit`, `/approve` and `/reject`, same rules and notifications as quotation (via `common/approval.ts`). The D22 cap is re-checked only on resubmit from REJECTED (a REJECTED invoice is outside the sum, so submitting adds it back); submit from DRAFT and approve add nothing, so they skip it. `InvoiceModule` now imports `NotificationsModule`.
 
 ## 2026-12-10 (Thu)
 - Repo created with docs/ and CLAUDE.md (no app code yet).

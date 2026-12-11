@@ -4,6 +4,10 @@ export {
   OWNER_CHANGEABLE_STATUSES,
 } from './assert-owner-can-change.js';
 export {
+  ownerChangeableWhere,
+  statusChangedToConflict,
+} from './document-write.js';
+export {
   assertTransition,
   canTransition,
   conditionalTransition,
