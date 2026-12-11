@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { UserRefResponse } from '../../common/index.js';
 import { DocStatus } from '../../generated/prisma/client.js';
 
 /**
@@ -6,11 +7,6 @@ import { DocStatus } from '../../generated/prisma/client.js';
  * the types the mapper returns. Money is a 2-decimal string, dates are
  * YYYY-MM-DD, timestamps are ISO 8601.
  */
-export class UserRefResponse {
-  @ApiProperty() id: string;
-  @ApiProperty() name: string;
-}
-
 export class InvoiceItemResponse {
   @ApiProperty() lineNo: number;
   @ApiProperty() description: string;
