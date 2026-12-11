@@ -1,5 +1,5 @@
-import { PageTitle } from "@/components/page-title";
+import { InvoiceList } from "@/components/invoice/invoice-list";
 
 export default function Page() {
-  return <PageTitle>Invoices</PageTitle>;
+  return <InvoiceList />;
 }
