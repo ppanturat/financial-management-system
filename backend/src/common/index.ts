@@ -1,4 +1,8 @@
 // What other modules import from common.
+export {
+  assertOwnerCanChange,
+  OWNER_CHANGEABLE_STATUSES,
+} from './assert-owner-can-change.js';
 export { bangkokToday } from './bangkok-date.js';
 export {
   formatDateOnly,
@@ -29,3 +33,4 @@ export type {
   Totals,
   TotalsItemInput,
 } from './totals.js';
+export { UserRefResponse } from './user-ref.response.js';

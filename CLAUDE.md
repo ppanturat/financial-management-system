@@ -48,6 +48,11 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - Numbers: `Q-YYYYMMDD-####`, `INV-YYYYMMDD-####`, `RC-YYYYMMDD-####` from `document_counters`, assigned on create inside a transaction.
 - Every create, update, delete, submit, approve and reject writes an `activity_logs` row in the same transaction.
 - On submit, notify all admins. On approve or reject, notify the owner. Each notification = in-app row + LINE (if linked) + email.
+- Edit/delete rules (quotations and invoices; use `assertOwnerCanChange(doc, user)` from `src/common/`):
+  - Order of checks: body validation (400) -> not found (404) -> not the owner, admins included (403) -> not DRAFT or REJECTED (409). The write also filters on the status, so a status change made in between gives 409.
+  - PUT is a full update: replace all item rows and recalculate totals. Keep the status (REJECTED stays REJECTED) and the `rejectReason`. A missing `issueDate` keeps the stored one.
+  - DELETE returns 204 with no body. Items go with the document (cascade).
+  - UPDATE and DELETE activity logs include `{ number }`.
 - Totals and VAT are calculated in the backend only. Ignore totals sent by the client. Prices exclude VAT. Use Decimal and round to 2 places.
 - Show dates as DD/MM/YYYY. Currency is THB.
 

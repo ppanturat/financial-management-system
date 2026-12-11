@@ -4,9 +4,16 @@ import { RequestLoggerMiddleware } from './common/request-logger.middleware.js';
 import { HealthModule } from './health/health.module.js';
 import { InvoiceModule } from './invoice/invoice.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { QuotationModule } from './quotation/quotation.module.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, HealthModule, InvoiceModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    HealthModule,
+    QuotationModule,
+    InvoiceModule,
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
