@@ -1,36 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useAuth } from "@/components/auth-provider";
 
-type Health = { status: string };
-
+// The refresh cookie is only visible to /api/auth, so this redirect runs in the browser.
 export default function Home() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { status } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<Health>;
-      })
-      .then(setHealth)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+    if (status === "authenticated") router.replace("/dashboard");
+    else if (status === "unauthenticated") router.replace("/login");
+  }, [status, router]);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
-      <h1 className="text-2xl font-semibold">Financial Management System</h1>
-      <p>
-        Backend:{" "}
-        {error ? (
-          <span className="text-red-600">error ({error})</span>
-        ) : health ? (
-          <span className="text-green-600">{health.status}</span>
-        ) : (
-          <span className="text-zinc-500">checking...</span>
-        )}
-      </p>
-    </main>
+    <div className="flex flex-1 items-center justify-center p-8 text-sm text-muted">
+      Loading...
+    </div>
   );
 }
