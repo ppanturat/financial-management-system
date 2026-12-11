@@ -5,7 +5,8 @@ Web app for Quotations, Invoices and Receipts with approvals, notifications, rol
 
 ## Pending changes (read before working)
 - D22 (proposed by B, waiting for A): one quotation may get many invoices, capped at the quotation subtotal. Details and A's to-do list are in docs/DECISIONS.md. Until A confirms, "One invoice per quotation" below still applies. When you write quotation code, do not assume a quotation has a single invoice (do not rely on `quotation.invoice`).
-- A: delete this section when D22 is confirmed or rejected.
+- D23 (proposed by B, waiting for A): company logo upload and settings. A's to-do is in docs/DECISIONS.md: the Supabase bucket `company-assets`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, the FormData change in `frontend/lib/api.ts`, and the Company settings changes in docs/api.md. When a task touches Storage, `lib/api.ts` or the Company settings section of docs/api.md, tell the user which of these items are still open. Never add a Storage policy for the `authenticated` role (D18 tokens have it).
+- A: delete an item from this section when its decision is confirmed or rejected.
 
 ## Docs (read only the one you need)
 - docs/assignment/spec.md: original requirements (given to us; do not edit)

@@ -5,6 +5,7 @@ import { HealthModule } from './health/health.module.js';
 import { InvoiceModule } from './invoice/invoice.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { QuotationModule } from './quotation/quotation.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { QuotationModule } from './quotation/quotation.module.js';
     HealthModule,
     QuotationModule,
     InvoiceModule,
+    SettingsModule,
   ],
 })
 export class AppModule implements NestModule {
