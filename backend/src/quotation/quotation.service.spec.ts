@@ -13,9 +13,13 @@ import {
 } from '../../test/quotation-fixtures.js';
 import type { AuthUser } from '../auth/index.js';
 import { Prisma, type DocStatus } from '../generated/prisma/client.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateQuotationDto } from './dto/create-quotation.dto.js';
 import { buildListWhere, QuotationService } from './quotation.service.js';
+
+const waitUntil = vi.hoisted(() => vi.fn());
+vi.mock('@vercel/functions', () => ({ waitUntil }));
 
 const user: AuthUser = { id: USER_ID, role: 'USER' };
 const admin: AuthUser = { id: ADMIN_ID, role: 'ADMIN' };
@@ -88,6 +92,14 @@ function setup() {
         order.push('quotation.delete');
         return {};
       }),
+      updateMany: vi.fn(async (_args: unknown): Promise<{ count: number }> => {
+        order.push('quotation.updateMany');
+        return { count: 1 };
+      }),
+      findUniqueOrThrow: vi.fn(async (_args: unknown): Promise<unknown> => {
+        order.push('quotation.findUniqueOrThrow');
+        return fakeQuotationRow({ status: 'SUBMITTED' });
+      }),
     },
     activityLog: {
       create: vi.fn(async (_args: unknown) => {
@@ -101,8 +113,18 @@ function setup() {
     ),
     quotation: { findMany: vi.fn(), count: vi.fn(), findUnique: vi.fn() },
   };
-  const service = new QuotationService(prisma as unknown as PrismaService);
-  return { service, prisma, tx, order, counterArgs };
+  const after = vi.fn(async () => {});
+  const notifications = {
+    notify: vi.fn(async (_tx: unknown, _event: unknown) => {
+      order.push('notify');
+      return after;
+    }),
+  };
+  const service = new QuotationService(
+    prisma as unknown as PrismaService,
+    notifications as unknown as NotificationsService,
+  );
+  return { service, prisma, tx, order, counterArgs, notifications, after };
 }
 
 const createdData = (tx: ReturnType<typeof setup>['tx']) =>
@@ -618,4 +640,267 @@ describe('QuotationService.remove', () => {
     );
     expect(tx.activityLog.create).not.toHaveBeenCalled();
   });
+});
+
+const NOW = new Date('2026-12-11T05:00:00.000Z');
+
+describe('QuotationService.submit / approve / reject', () => {
+  beforeEach(() => waitUntil.mockClear());
+
+  it('submit: read, conditional update, log, notify, re-read in one transaction', async () => {
+    const { service, prisma, order } = setup();
+    await service.submit(user, QUOTATION_ID, NOW);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(order).toEqual([
+      'quotation.findUnique',
+      'quotation.updateMany',
+      'activityLog.create',
+      'notify',
+      'quotation.findUniqueOrThrow',
+    ]);
+  });
+
+  it('submit: moves DRAFT or REJECTED to SUBMITTED and clears the reject fields', async () => {
+    for (const status of ['DRAFT', 'REJECTED'] as const) {
+      const { service, tx } = setup();
+      tx.quotation.findUnique.mockResolvedValueOnce(stored({ status }));
+      await service.submit(user, QUOTATION_ID, NOW);
+      expect(tx.quotation.updateMany).toHaveBeenCalledWith({
+        where: { id: QUOTATION_ID, status: { in: ['DRAFT', 'REJECTED'] } },
+        data: {
+          status: 'SUBMITTED',
+          submittedAt: NOW,
+          rejectedById: null,
+          rejectedAt: null,
+          rejectReason: null,
+        },
+      });
+    }
+  });
+
+  it('submit: writes a SUBMIT log and notifies with the SUBMITTED event', async () => {
+    const { service, tx, notifications } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'REJECTED' }),
+    );
+    await service.submit(user, QUOTATION_ID, NOW);
+    expect(tx.activityLog.create).toHaveBeenCalledWith({
+      data: {
+        actorId: USER_ID,
+        action: 'SUBMIT',
+        docType: 'QUOTATION',
+        docId: QUOTATION_ID,
+        details: {
+          from: 'REJECTED',
+          to: 'SUBMITTED',
+          number: 'Q-20261211-0001',
+        },
+      },
+    });
+    expect(notifications.notify).toHaveBeenCalledWith(tx, {
+      action: 'SUBMITTED',
+      docType: 'QUOTATION',
+      docId: QUOTATION_ID,
+      docNumber: 'Q-20261211-0001',
+      actorId: USER_ID,
+      ownerId: USER_ID,
+    });
+  });
+
+  it('approve: SUBMITTED -> APPROVED with approver, log and owner notification', async () => {
+    const { service, tx, notifications } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'SUBMITTED' }),
+    );
+    await service.approve(admin, QUOTATION_ID, NOW);
+    expect(tx.quotation.updateMany).toHaveBeenCalledWith({
+      where: { id: QUOTATION_ID, status: { in: ['SUBMITTED'] } },
+      data: { status: 'APPROVED', approvedById: ADMIN_ID, approvedAt: NOW },
+    });
+    expect(tx.activityLog.create).toHaveBeenCalledWith({
+      data: {
+        actorId: ADMIN_ID,
+        action: 'APPROVE',
+        docType: 'QUOTATION',
+        docId: QUOTATION_ID,
+        details: {
+          from: 'SUBMITTED',
+          to: 'APPROVED',
+          number: 'Q-20261211-0001',
+        },
+      },
+    });
+    expect(notifications.notify).toHaveBeenCalledWith(tx, {
+      action: 'APPROVED',
+      docType: 'QUOTATION',
+      docId: QUOTATION_ID,
+      docNumber: 'Q-20261211-0001',
+      actorId: ADMIN_ID,
+      ownerId: USER_ID,
+    });
+  });
+
+  it('approve: an admin may approve their own quotation (D8)', async () => {
+    const { service, tx } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'SUBMITTED', createdById: ADMIN_ID }),
+    );
+    await expect(
+      service.approve(admin, QUOTATION_ID, NOW),
+    ).resolves.toBeDefined();
+  });
+
+  it('reject: SUBMITTED -> REJECTED with reason in data, log and notification', async () => {
+    const { service, tx, notifications } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'SUBMITTED' }),
+    );
+    await service.reject(admin, QUOTATION_ID, 'Wrong price', NOW);
+    expect(tx.quotation.updateMany).toHaveBeenCalledWith({
+      where: { id: QUOTATION_ID, status: { in: ['SUBMITTED'] } },
+      data: {
+        status: 'REJECTED',
+        rejectedById: ADMIN_ID,
+        rejectedAt: NOW,
+        rejectReason: 'Wrong price',
+      },
+    });
+    expect(tx.activityLog.create).toHaveBeenCalledWith({
+      data: {
+        actorId: ADMIN_ID,
+        action: 'REJECT',
+        docType: 'QUOTATION',
+        docId: QUOTATION_ID,
+        details: {
+          from: 'SUBMITTED',
+          to: 'REJECTED',
+          number: 'Q-20261211-0001',
+          reason: 'Wrong price',
+        },
+      },
+    });
+    expect(notifications.notify).toHaveBeenCalledWith(tx, {
+      action: 'REJECTED',
+      docType: 'QUOTATION',
+      docId: QUOTATION_ID,
+      docNumber: 'Q-20261211-0001',
+      actorId: ADMIN_ID,
+      ownerId: USER_ID,
+      reason: 'Wrong price',
+    });
+  });
+
+  it('returns the full detail read inside the transaction', async () => {
+    const { service, tx } = setup();
+    const json = await service.submit(user, QUOTATION_ID, NOW);
+    expect(tx.quotation.findUniqueOrThrow).toHaveBeenCalledWith({
+      where: { id: QUOTATION_ID },
+      include: expect.objectContaining({ items: expect.anything() }),
+    });
+    expect(json).toMatchObject({ id: QUOTATION_ID, status: 'SUBMITTED' });
+    expect(json.items).toHaveLength(1);
+  });
+
+  it('passes the after-commit function to waitUntil after the transaction', async () => {
+    const { service, after } = setup();
+    await service.submit(user, QUOTATION_ID, NOW);
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    await waitUntil.mock.calls[0][0];
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failing after-commit send does not fail the request', async () => {
+    const { service, after } = setup();
+    after.mockRejectedValueOnce(new Error('SMTP down'));
+    await expect(
+      service.submit(user, QUOTATION_ID, NOW),
+    ).resolves.toBeDefined();
+    await expect(waitUntil.mock.calls[0][0]).resolves.toBeUndefined();
+  });
+
+  const call = (
+    service: QuotationService,
+    action: 'submit' | 'approve' | 'reject',
+    who: AuthUser,
+  ) =>
+    action === 'reject'
+      ? service.reject(who, QUOTATION_ID, 'x', NOW)
+      : service[action](who, QUOTATION_ID, NOW);
+
+  it.each(['submit', 'approve', 'reject'] as const)(
+    '%s: 404 when it does not exist, and nothing is written',
+    async (action) => {
+      const { service, tx, notifications } = setup();
+      tx.quotation.findUnique.mockResolvedValueOnce(null);
+      await expect(call(service, action, admin)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(tx.quotation.updateMany).not.toHaveBeenCalled();
+      expect(tx.activityLog.create).not.toHaveBeenCalled();
+      expect(notifications.notify).not.toHaveBeenCalled();
+      expect(waitUntil).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['another user', { id: OTHER_USER_ID, role: 'USER' } as AuthUser],
+    ['an admin who is not the owner', admin],
+  ])('submit: 403 for %s', async (_label, who) => {
+    const { service, tx, notifications } = setup();
+    await expect(service.submit(who, QUOTATION_ID, NOW)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(tx.quotation.updateMany).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('submit: 403 comes before 409 (a non-owner never learns the status)', async () => {
+    const { service, tx } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'APPROVED' }),
+    );
+    await expect(
+      service.submit({ id: OTHER_USER_ID, role: 'USER' }, QUOTATION_ID, NOW),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it.each([
+    ['submit', 'SUBMITTED'],
+    ['submit', 'APPROVED'],
+    ['approve', 'DRAFT'],
+    ['approve', 'REJECTED'],
+    ['approve', 'APPROVED'],
+    ['reject', 'DRAFT'],
+    ['reject', 'REJECTED'],
+    ['reject', 'APPROVED'],
+  ] as const)(
+    '%s from %s: 409 and nothing is written',
+    async (action, status) => {
+      const { service, tx, notifications } = setup();
+      tx.quotation.findUnique.mockResolvedValueOnce(stored({ status }));
+      await expect(
+        call(service, action, action === 'submit' ? user : admin),
+      ).rejects.toThrow(ConflictException);
+      expect(tx.quotation.updateMany).not.toHaveBeenCalled();
+      expect(tx.activityLog.create).not.toHaveBeenCalled();
+      expect(notifications.notify).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['submit', 'approve', 'reject'] as const)(
+    '%s: 409 when the status changed between the read and the write (two clicks at once)',
+    async (action) => {
+      const { service, tx, notifications } = setup();
+      tx.quotation.findUnique.mockResolvedValueOnce(
+        stored({ status: action === 'submit' ? 'DRAFT' : 'SUBMITTED' }),
+      );
+      tx.quotation.updateMany.mockResolvedValueOnce({ count: 0 });
+      await expect(
+        call(service, action, action === 'submit' ? user : admin),
+      ).rejects.toThrow(ConflictException);
+      expect(tx.activityLog.create).not.toHaveBeenCalled();
+      expect(notifications.notify).not.toHaveBeenCalled();
+      expect(waitUntil).not.toHaveBeenCalled();
+    },
+  );
 });

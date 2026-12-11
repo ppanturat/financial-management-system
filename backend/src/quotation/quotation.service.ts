@@ -3,25 +3,33 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/index.js';
 import {
   assertOwnerCanChange,
+  assertTransition,
   bangkokToday,
   calcTotals,
+  conditionalTransition,
   fitsMoney,
   formatDateOnly,
   nextNumber,
   OWNER_CHANGEABLE_STATUSES,
   paged,
   pageParams,
+  runAfterCommit,
   toDateOnly,
+  transitionData,
+  TRANSITIONS,
+  type ApprovalAction,
   type DocListQueryDto,
   type Paged,
   type Totals,
 } from '../common/index.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
   CreateQuotationDto,
@@ -131,7 +139,12 @@ export function buildListWhere(
 
 @Injectable()
 export class QuotationService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(QuotationService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /**
    * Creates a DRAFT quotation. Everything that can be rejected is checked first
@@ -268,6 +281,99 @@ export class QuotationService {
         });
       })
       .catch(statusChangedToConflict);
+  }
+
+  /** PUT /quotation/:id/submit: owner only (admins included), DRAFT or REJECTED -> SUBMITTED. */
+  submit(
+    user: AuthUser,
+    id: string,
+    now: Date = new Date(),
+  ): Promise<QuotationResponse> {
+    return this.transition(user, id, 'SUBMIT', now);
+  }
+
+  /** PUT /quotation/:id/approve: Admin (guarded in the controller), SUBMITTED -> APPROVED. Own documents too (D8). */
+  approve(
+    user: AuthUser,
+    id: string,
+    now: Date = new Date(),
+  ): Promise<QuotationResponse> {
+    return this.transition(user, id, 'APPROVE', now);
+  }
+
+  /** PUT /quotation/:id/reject: Admin (guarded in the controller), SUBMITTED -> REJECTED with a reason. */
+  reject(
+    user: AuthUser,
+    id: string,
+    reason: string,
+    now: Date = new Date(),
+  ): Promise<QuotationResponse> {
+    return this.transition(user, id, 'REJECT', now, reason);
+  }
+
+  /**
+   * One transaction: read (404, 403 for submit, 409), conditional status
+   * update (409 if someone else moved it first), activity log, in-app
+   * notifications, then the fresh detail. LINE and email start after commit.
+   */
+  private async transition(
+    user: AuthUser,
+    id: string,
+    action: ApprovalAction,
+    now: Date,
+    reason?: string,
+  ): Promise<QuotationResponse> {
+    const { row, after } = await this.prisma.$transaction(async (tx) => {
+      const current = await tx.quotation.findUnique({
+        where: { id },
+        select: { number: true, status: true, createdById: true },
+      });
+      if (!current) throw new NotFoundException('Quotation not found');
+      if (action === 'SUBMIT' && current.createdById !== user.id) {
+        throw new ForbiddenException(
+          'Only the owner can submit this quotation',
+        );
+      }
+      assertTransition(action, current.status);
+
+      const to = TRANSITIONS[action].to;
+      await conditionalTransition(
+        tx.quotation,
+        id,
+        action,
+        transitionData(action, user.id, now, reason),
+      );
+      await tx.activityLog.create({
+        data: {
+          actorId: user.id,
+          action,
+          docType: 'QUOTATION',
+          docId: id,
+          details: {
+            from: current.status,
+            to,
+            number: current.number,
+            ...(reason !== undefined ? { reason } : {}),
+          },
+        },
+      });
+      const after = await this.notifications.notify(tx, {
+        action: to,
+        docType: 'QUOTATION',
+        docId: id,
+        docNumber: current.number,
+        actorId: user.id,
+        ownerId: current.createdById,
+        ...(reason !== undefined ? { reason } : {}),
+      });
+      const row = await tx.quotation.findUniqueOrThrow({
+        where: { id },
+        include: quotationInclude,
+      });
+      return { row, after };
+    });
+    runAfterCommit(after, this.logger, `${action} quotation ${row.number}`);
+    return toQuotation(row);
   }
 
   /** 404 if missing, then the shared owner and status rules (403, 409). */
