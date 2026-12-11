@@ -6,6 +6,7 @@ import { InvoiceModule } from './invoice/invoice.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { QuotationModule } from './quotation/quotation.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { SettingsModule } from './settings/settings.module.js';
     QuotationModule,
     InvoiceModule,
     SettingsModule,
+    UsersModule,
   ],
 })
 export class AppModule implements NestModule {

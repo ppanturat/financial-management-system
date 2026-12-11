@@ -31,9 +31,15 @@ The backend must set the refresh cookie with `Path=/api/auth` (the path the brow
 ## Users (Admin)
 | Method | Path | Body / notes |
 | --- | --- | --- |
-| GET | /users | list |
-| POST | /users | `{ name, email, password, role }` |
-| PATCH | /users/:id | `{ name?, email?, role?, isActive?, password? }` |
+| GET | /users | `?page=1&pageSize=20&search=` (search on name or email; no `status`) -> paged list of `user` |
+| POST | /users | `{ name, email, password, role }` -> 201 `user` |
+| PATCH | /users/:id | `{ name?, email?, role?, isActive?, password? }` -> 200 `user` |
+
+All routes are ADMIN only (403 otherwise). Responses use the `user` shape from Auth and never include the password hash or LINE code fields.
+- `email` is trimmed and lowercased; 409 if another user has it. `password` is 8 to 72 characters, stored as a bcrypt hash.
+- PATCH: 404 if the user does not exist. An admin cannot deactivate themselves or change their own role (400). Sending the same value is not a change.
+- Deactivating a user or changing their password revokes all their refresh tokens. Their current access token still works until it expires (at most 15 min).
+- Logs: POST writes `USER_CREATE` with `details: { userId, email, role }`. A PATCH that changes something writes `USER_UPDATE` with `details: { userId, changed: [field names] }`; `password` appears only as a name, never a value. A PATCH with no change writes nothing.
 
 ## Quotation (D21)
 | Method | Path | Role | Notes |
