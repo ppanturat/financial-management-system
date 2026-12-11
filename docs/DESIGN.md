@@ -53,3 +53,9 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - "Download PDF" (secondary button; icon button on mobile) sits on each document's detail screen.
 - Who: a User for their own documents, an Admin for any document (D5).
 - Draft, Submitted or Rejected print with a DRAFT watermark and a blank "Approved by" (templates.md). Approved prints clean.
+
+## Building the screens (frontend)
+- Shared pieces live in `frontend/components/doc/` (buttons, banners, dialogs, items editor). Reuse them for quotations and receipts instead of copying styles.
+- Typed API functions go in `frontend/lib/<feature>-api.ts` and call `api()` from `lib/api.ts`.
+- Forms use the browser's date picker; dates shown as text are DD/MM/YYYY. Totals typed in a form are labelled "Estimated. The server recalculates when you save."
+- Not built yet from the canvas: the "Issued by" company block (needs company settings), the History panel (needs activity logs), Record payment and Email to customer (receipts, email).
