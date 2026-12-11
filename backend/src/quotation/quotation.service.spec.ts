@@ -348,6 +348,25 @@ describe('QuotationService.get', () => {
     expect(json.items).toHaveLength(1);
   });
 
+  it('loads only the subtotals of non-REJECTED invoices and returns what is left (D22)', async () => {
+    const { service, prisma } = setup();
+    prisma.quotation.findUnique.mockResolvedValue(
+      fakeQuotationRow({ invoices: [{ subtotal: new Prisma.Decimal('4000') }] }),
+    );
+    const json = await service.get(user, QUOTATION_ID);
+    expect(prisma.quotation.findUnique).toHaveBeenCalledWith({
+      where: { id: QUOTATION_ID },
+      include: expect.objectContaining({
+        invoices: {
+          where: { status: { not: 'REJECTED' } },
+          select: { subtotal: true },
+        },
+      }),
+    });
+    expect(json.invoicedSubtotal).toBe('4000.00');
+    expect(json.remainingSubtotal).toBe('6000.00');
+  });
+
   it('lets an Admin read anyone’s quotation', async () => {
     const { service, prisma } = setup();
     prisma.quotation.findUnique.mockResolvedValue(

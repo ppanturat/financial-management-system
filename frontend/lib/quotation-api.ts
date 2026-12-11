@@ -37,7 +37,13 @@ export type QuotationListItem = {
 };
 
 /** Response of POST, GET /:id, PUT /:id and the submit/approve/reject routes. */
-export type Quotation = QuotationListItem & { items: QuotationItem[] };
+export type Quotation = QuotationListItem & {
+  items: QuotationItem[];
+  /** Subtotal of this quotation's invoices that are not REJECTED (D22). */
+  invoicedSubtotal: string;
+  /** Quotation subtotal minus invoicedSubtotal, never below 0 (D22). */
+  remainingSubtotal: string;
+};
 
 export type QuotationItemInput = { description: string; quantity: string; unitPrice: string };
 

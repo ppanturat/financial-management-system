@@ -156,7 +156,7 @@ model Quotation {
   approvedBy User?          @relation("QuotationApprovedBy", fields: [approvedById], references: [id])
   rejectedBy User?          @relation("QuotationRejectedBy", fields: [rejectedById], references: [id])
   items      DocumentItem[]
-  invoice    Invoice?
+  invoices   Invoice[]
 
   @@index([createdById])
   @@index([status])
@@ -166,7 +166,7 @@ model Quotation {
 model Invoice {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   number       String   @unique
-  quotationId  String?  @unique @map("quotation_id") @db.Uuid
+  quotationId  String?  @map("quotation_id") @db.Uuid
   issueDate    DateTime @map("issue_date") @db.Date
   dueDate      DateTime @map("due_date") @db.Date
   paymentTerms String   @map("payment_terms")
@@ -202,6 +202,7 @@ model Invoice {
 
   @@index([createdById])
   @@index([status])
+  @@index([quotationId])
   @@map("invoices")
 }
 
