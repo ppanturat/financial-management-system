@@ -44,7 +44,8 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [ ] Sketch invoice and receipt screens
   - [ ] Test that an email sent with waitUntil arrives after the response (proves D17) (new)
 - Fri 11
-  - [ ] Invoice API and screens, direct and from quotation
+  - [x] Invoice API: create, list, detail, edit, delete, submit, approve, reject, from quotation with percent (PRs #11, #19, #22)
+  - [ ] Invoice screens: list, detail, create and edit form, from quotation (PR open; tick after it is merged and checked online)
   - [ ] Company settings and logo upload
 - Sat 12
   - [ ] Receipt API and screens, payment rules (D9, D15)
