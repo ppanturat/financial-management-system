@@ -67,8 +67,15 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [x] Quotation PDF with company settings (PR #21) (merged, check online)
 - Sat 12
   - [x] Invoice and receipt PDFs (PR #21) (merged, check online; the receipt PDF needs the receipt API)
+  - [ ] Sample data seed 
+  - [ ] Setup guide (README)
+  - [ ] Test as User and as Admin
+  - [ ] (Optional) per-company template editor
 - Sun 13
-  - [ ] Sample data seed, setup guide (README), test as User and as Admin
+  - [ ] More detailed swagger docs
+  - [ ] Technical documentation (each endpoint does what, result of e2e test (?))
+  - [ ] Frontend test
+  - [ ] Architecture/pipeline diagram
 - Mon 14
   - [ ] Demo video and live link (with everyone)
 

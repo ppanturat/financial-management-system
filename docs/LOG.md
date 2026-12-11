@@ -39,7 +39,6 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Problem: Download PDF on the quotation detail showed "We couldn't load this document", and the error sat beside the buttons, not under them. Cause: `loadPdfData` fetched the document and `GET /settings/company` together with `Promise.all`; that route was not on the branch yet (B, PR #24), so its 404 failed the whole download. The button wrapped itself and the error in its own `inline-flex flex-col` box, so the error stayed inside that box in the action row. Fix: a 404 from settings now falls back to empty company details (the PDF prints without the header and bank details). The wrapper is now `contents` and the error is `order-last basis-full`, so it drops to its own line under the flex-wrap action row (PR #25) (from git).
 
 **Next**
-- For C: PDF font is Poppins Latin only, Thai won't print, switch to Sarabun (CLAUDE.md rule; `frontend/components/pdf/fonts.ts`).
 - Open flag: api.md names `SUPABASE_JWT_SECRET` (realtime token, D18), but it is not in `backend/.env.example` yet. Add it with the realtime work.
 
 ### B (Risa)
