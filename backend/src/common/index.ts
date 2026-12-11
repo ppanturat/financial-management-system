@@ -3,6 +3,7 @@ export {
   assertOwnerCanChange,
   OWNER_CHANGEABLE_STATUSES,
 } from './assert-owner-can-change.js';
+export { addDays } from './add-days.js';
 export { bangkokToday } from './bangkok-date.js';
 export {
   formatDateOnly,
