@@ -5,21 +5,21 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Each section has up to three parts: **Done**, **Problems and fixes**, **Next**. Leave out a part with nothing in it.
 - One idea per bullet. Short plain sentences. Add the PR number and decision ID where they apply.
 - Notes for another person go under Next and start with "For A:", "For B:" or "For C:".
-- "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 12 Dec cleanup also come from git.
+- "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 11 Dec cleanup also come from git.
 
 ## 2026-12-11 (Fri)
-### A (Dear) (from git)
+### A (Dear)
 **Done**
-- `notify()` stub that writes in-app rows only (D20) (PR #15).
-- App layout, navigation and placeholder pages (PR #16).
-- Quotation API: create, list, detail, edit, delete (PR #17).
-- Quotation submit, approve and reject, with activity logs and notify (PR #20). Shared approval code in `backend/src/common/approval.ts` and `reject.dto.ts`.
-- Quotation screens: list, form, detail and approval actions (PR #25).
-- Confirmed D22 (PR #26). Migration `20261211000000_invoice_quotation_many` drops the unique index on `invoices.quotation_id` and adds a normal index. Quotation detail now returns `invoicedSubtotal` and `remainingSubtotal`. CLAUDE.md, DECISIONS.md, api.md and schema.md updated.
-- Admin user management API: `GET`, `POST`, `PATCH /users` (PR #28).
-- Admin users screen (PR #30).
-- Confirmed D23 and wrote the company settings contract in api.md (PR #31).
-- D23 follow-ups (Supabase dashboard and A's files, needed for the logo upload). All done: bucket and env vars set up, FormData change merged in `frontend/lib/api.ts` (PR #29), api.md updated. The checklist was:
+- `notify()` stub that writes in-app rows only (D20) (PR #15) (from git).
+- App layout, navigation and placeholder pages (PR #16) (from git).
+- Quotation API: create, list, detail, edit, delete (PR #17) (from git).
+- Quotation submit, approve and reject, with activity logs and notify (PR #20). Shared approval code in `backend/src/common/approval.ts` and `reject.dto.ts` (from git).
+- Quotation screens: list, form, detail and approval actions (PR #25) (from git).
+- Confirmed D22 (PR #26). Migration `20261211000000_invoice_quotation_many` drops the unique index on `invoices.quotation_id` and adds a normal index. Quotation detail now returns `invoicedSubtotal` and `remainingSubtotal`. CLAUDE.md, DECISIONS.md, api.md and schema.md updated (from git).
+- Admin user management API: `GET`, `POST`, `PATCH /users` (PR #28) (from git).
+- Admin users screen (PR #30) (from git).
+- Confirmed D23 and wrote the company settings contract in api.md (PR #31) (from git).
+- D23 follow-ups (Supabase dashboard and A's files, needed for the logo upload). All done: bucket and env vars set up, FormData change merged in `frontend/lib/api.ts` (PR #29), api.md updated (from git). The checklist was:
   - Supabase Storage: create the bucket `company-assets` with Public ON, file size limit 2 MB, allowed MIME types `image/png` and `image/jpeg`. Add no policies: the backend uploads with the secret key, which bypasses RLS.
   - Environment: set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the Vercel backend project and in your local `backend/.env` (backend only, never in the frontend). Confirm the names, because D18 reuses the secret key. Only the logo upload needs them (it answers 503 without them). Both are already in `backend/.env.example`.
   - `frontend/lib/api.ts`, in `send()`: when `opts.body instanceof FormData`, send it as is, with no `Content-Type` header and no `JSON.stringify` (the browser adds the multipart boundary). B adds this as its own commit in the frontend PR; approve it there.
@@ -29,13 +29,13 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - CLAUDE.md: added docs/DESIGN.md to the docs list. Passwords are hashed with bcrypt through the `bcryptjs` package.
 - The full edit/delete rules moved from CLAUDE.md to docs/api.md ("Edit and delete rules"). CLAUDE.md keeps a summary and a link.
 - api.md: 409 now reads "conflict with the current state" (wrong status, the D22 cap, or a duplicate unique value). This is what the API already did.
-- DECISIONS.md: D6 moved to a new "Replaced" section (same ID). Added "D19: not used". The D23 follow-ups are now one done line; the full checklist is in the 11 Dec entry below.
+- DECISIONS.md: D6 moved to a new "Replaced" section (same ID). Added "D19: not used". The D23 follow-ups are now one done line.
 - DESIGN.md: notification text now matches the code (`notificationMessage`): `NUMBER was approved`, or `NUMBER was rejected: reason`.
 - PLAN.md: ticked everything merged so far; items not yet checked on the live site say "(merged, check online)".
 - TEAM-WORKFLOW.md: CI must pass before merge.
 
 **Problems and fixes**
-- Problem: the login button stayed stuck after logout. Cause: `cacheComponents` keeps the login page's state after you navigate away. Fix: clear the password and error on logout, and always reset "submitting" in `finally` (PR #27).
+- Problem: the login button stayed stuck after logout. Cause: `cacheComponents` keeps the login page's state after you navigate away. Fix: clear the password and error on logout, and always reset "submitting" in `finally` (PR #27) (from git).
 
 **Next**
 - For C: PDF font is Poppins Latin only, Thai won't print, switch to Sarabun (CLAUDE.md rule; `frontend/components/pdf/fonts.ts`).
