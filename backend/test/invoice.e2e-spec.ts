@@ -35,6 +35,16 @@ const validBody = () => ({
   ],
 });
 
+/** What PUT and DELETE read first: the owner, the status, the issue date and the quotation's id and subtotal. */
+const changeableRow = (overrides: Record<string, unknown> = {}) => ({
+  number: 'INV-20261211-0001',
+  status: 'DRAFT',
+  createdById: USER_ID,
+  issueDate: new Date('2026-12-11T00:00:00.000Z'),
+  quotation: null,
+  ...overrides,
+});
+
 /** Stands in for the database: records calls, returns canned rows. */
 function createStubPrisma() {
   const tx = {
@@ -53,6 +63,12 @@ function createStubPrisma() {
       aggregate: vi.fn(async (_args?: unknown) => ({
         _sum: { subtotal: null as unknown },
       })),
+      findUnique: vi.fn(async (_args?: unknown) => null as unknown),
+      update: vi.fn(
+        async (args: { where: { id: string }; data: Record<string, any> }) =>
+          fakeInvoiceRow({ id: args.where.id }),
+      ),
+      delete: vi.fn(async (_args?: unknown) => undefined),
     },
     activityLog: { create: vi.fn(async (_args?: unknown) => undefined) },
   };
@@ -110,6 +126,11 @@ describe('Invoice (e2e)', () => {
       await request(server).get('/invoice').expect(401);
       await request(server).get(`/invoice/${INVOICE_ID}`).expect(401);
       await request(server).post('/invoice').send(validBody()).expect(401);
+      await request(server)
+        .put(`/invoice/${INVOICE_ID}`)
+        .send(validBody())
+        .expect(401);
+      await request(server).delete(`/invoice/${INVOICE_ID}`).expect(401);
     });
   });
 
@@ -447,8 +468,160 @@ describe('Invoice (e2e)', () => {
     });
   });
 
+  describe('PUT /invoice/:id', () => {
+    const url = `/invoice/${INVOICE_ID}`;
+    // Not async: the caller chains .expect(...) on the request.
+    const put = (auth: string, body: Record<string, unknown> = validBody()) =>
+      request(app.getHttpServer())
+        .put(url)
+        .set('Authorization', auth)
+        .send(body);
+
+    it('replaces the invoice with server-calculated totals (200)', async () => {
+      prisma.tx.invoice.findUnique.mockResolvedValue(changeableRow());
+      const res = await put(await asUser(), {
+        ...validBody(),
+        items: [{ description: 'Hosting', quantity: '2', unitPrice: '500.00' }],
+      }).expect(200);
+      expect(res.body).toMatchObject({ id: INVOICE_ID, status: 'DRAFT' });
+      const { where, data } = prisma.tx.invoice.update.mock.calls[0][0];
+      expect(where).toEqual({
+        id: INVOICE_ID,
+        status: { in: ['DRAFT', 'REJECTED'] },
+      });
+      expect(data.subtotal.toFixed(2)).toBe('1000.00');
+      expect(data.vatAmount.toFixed(2)).toBe('70.00');
+      expect(data.total.toFixed(2)).toBe('1070.00');
+    });
+
+    it.each([
+      ['a client-sent number', { number: 'INV-1' }],
+      ['a client-sent status', { status: 'APPROVED' }],
+      ['a quotationId', { quotationId: QUOTATION_ID }],
+      ['a client-sent total', { total: '1.00' }],
+      ['no lines', { items: [] }],
+      ['a due date before the issue date', { dueDate: '2026-12-10' }],
+    ])('rejects %s (400)', async (_name, patch) => {
+      await put(await asUser(), { ...validBody(), ...patch }).expect(400);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('answers 400, not a database error, for an id that is not a UUID', async () => {
+      await request(app.getHttpServer())
+        .put('/invoice/not-a-uuid')
+        .set('Authorization', await asUser())
+        .send(validBody())
+        .expect(400);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for an invoice that does not exist', async () => {
+      await put(await asUser()).expect(404);
+    });
+
+    it('refuses another user’s invoice, and an Admin as well (403)', async () => {
+      prisma.tx.invoice.findUnique.mockResolvedValue(
+        changeableRow({ createdById: OTHER_USER_ID }),
+      );
+      await put(await asUser()).expect(403);
+      await put(await asAdmin()).expect(403);
+      expect(prisma.tx.invoice.update).not.toHaveBeenCalled();
+    });
+
+    it.each(['SUBMITTED', 'APPROVED'])(
+      'refuses a %s invoice (409)',
+      async (status) => {
+        prisma.tx.invoice.findUnique.mockResolvedValue(
+          changeableRow({ status }),
+        );
+        await put(await asUser()).expect(409);
+        expect(prisma.tx.invoice.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses a save that would put its quotation over the cap, with what is left (409)', async () => {
+      prisma.tx.invoice.findUnique.mockResolvedValue(
+        changeableRow({
+          quotation: {
+            id: QUOTATION_ID,
+            subtotal: new Prisma.Decimal('10000'),
+          },
+        }),
+      );
+      prisma.tx.invoice.aggregate.mockResolvedValue({
+        _sum: { subtotal: new Prisma.Decimal('6000.01') },
+      });
+      const res = await put(await asUser(), {
+        ...validBody(),
+        items: [{ description: 'Part', quantity: '1', unitPrice: '4000.00' }],
+      }).expect(409);
+      expect(res.body.message).toContain('left to invoice');
+      expect(prisma.tx.invoice.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('DELETE /invoice/:id', () => {
+    const url = `/invoice/${INVOICE_ID}`;
+    // Not async: the caller chains .expect(...) on the request.
+    const del = (auth: string) =>
+      request(app.getHttpServer()).delete(url).set('Authorization', auth);
+
+    it('deletes a DRAFT invoice and answers 204 with no body', async () => {
+      prisma.tx.invoice.findUnique.mockResolvedValue(changeableRow());
+      const res = await del(await asUser()).expect(204);
+      expect(res.text).toBe('');
+      expect(prisma.tx.invoice.delete).toHaveBeenCalledTimes(1);
+      expect(
+        (
+          prisma.tx.activityLog.create.mock.calls[0][0] as {
+            data: { action: string };
+          }
+        ).data.action,
+      ).toBe('DELETE');
+    });
+
+    it('deletes a REJECTED invoice (204)', async () => {
+      prisma.tx.invoice.findUnique.mockResolvedValue(
+        changeableRow({ status: 'REJECTED' }),
+      );
+      await del(await asUser()).expect(204);
+    });
+
+    it('answers 400, not a database error, for an id that is not a UUID', async () => {
+      await request(app.getHttpServer())
+        .delete('/invoice/not-a-uuid')
+        .set('Authorization', await asUser())
+        .expect(400);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for an invoice that does not exist', async () => {
+      await del(await asUser()).expect(404);
+    });
+
+    it('refuses another user’s invoice, and an Admin as well (403)', async () => {
+      prisma.tx.invoice.findUnique.mockResolvedValue(
+        changeableRow({ createdById: OTHER_USER_ID }),
+      );
+      await del(await asUser()).expect(403);
+      await del(await asAdmin()).expect(403);
+      expect(prisma.tx.invoice.delete).not.toHaveBeenCalled();
+    });
+
+    it.each(['SUBMITTED', 'APPROVED'])(
+      'refuses a %s invoice (409)',
+      async (status) => {
+        prisma.tx.invoice.findUnique.mockResolvedValue(
+          changeableRow({ status }),
+        );
+        await del(await asUser()).expect(409);
+        expect(prisma.tx.invoice.delete).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   describe('Swagger', () => {
-    it('documents the three routes and the response shapes', () => {
+    it('documents the routes and the response shapes', () => {
       const doc = SwaggerModule.createDocument(
         app,
         new DocumentBuilder().addBearerAuth().build(),
@@ -459,9 +632,12 @@ describe('Invoice (e2e)', () => {
       expect(doc.paths['/invoice']).toHaveProperty('post');
       expect(doc.paths['/invoice']).toHaveProperty('get');
       expect(doc.paths['/invoice/{id}']).toHaveProperty('get');
+      expect(doc.paths['/invoice/{id}']).toHaveProperty('put');
+      expect(doc.paths['/invoice/{id}']).toHaveProperty('delete');
       expect(Object.keys(doc.components?.schemas ?? {})).toEqual(
         expect.arrayContaining([
           'CreateInvoiceDto',
+          'UpdateInvoiceDto',
           'InvoiceItemDto',
           'InvoiceResponse',
           'InvoiceListResponse',

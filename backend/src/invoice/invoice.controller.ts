@@ -1,16 +1,23 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
+  ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -25,6 +32,7 @@ import {
   InvoiceListResponse,
   InvoiceResponse,
 } from './dto/invoice-response.dto.js';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto.js';
 import { InvoiceService } from './invoice.service.js';
 
 // Every route needs a login by default (global JwtAuthGuard); no @Roles means any
@@ -80,5 +88,38 @@ export class InvoiceController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<InvoiceResponse> {
     return this.invoices.get(user, id);
+  }
+
+  @Put(':id')
+  @ApiOkResponse({
+    type: InvoiceResponse,
+    description:
+      'Full update, items replaced. Status and reject reason are kept; a missing issueDate keeps the stored one.',
+  })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse({ description: 'Not the owner (admins included)' })
+  @ApiConflictResponse({
+    description:
+      'Not DRAFT or REJECTED, or the invoices of its quotation would exceed the quotation subtotal (D22)',
+  })
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateInvoiceDto,
+  ): Promise<InvoiceResponse> {
+    return this.invoices.update(user, id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: 'Deleted with its items' })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse({ description: 'Not the owner (admins included)' })
+  @ApiConflictResponse({ description: 'Not DRAFT or REJECTED' })
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.invoices.remove(user, id);
   }
 }

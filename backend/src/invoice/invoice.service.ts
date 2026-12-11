@@ -8,15 +8,20 @@ import {
 import type { AuthUser } from '../auth/index.js';
 import {
   addDays,
+  assertOwnerCanChange,
   bangkokToday,
   calcTotals,
   fitsMoney,
+  formatDateOnly,
   nextNumber,
+  ownerChangeableWhere,
   paged,
   pageParams,
+  statusChangedToConflict,
   toDateOnly,
   type DocListQueryDto,
   type Paged,
+  type Totals,
 } from '../common/index.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -26,6 +31,7 @@ import type {
   InvoiceListItemResponse,
   InvoiceResponse,
 } from './dto/invoice-response.dto.js';
+import type { UpdateInvoiceDto } from './dto/update-invoice.dto.js';
 import {
   invoiceInclude,
   invoiceListInclude,
@@ -40,6 +46,52 @@ const orNull = (value?: string | null): string | null => value || null;
 /** An invoice made from a quotation falls due this many days after it is issued (HANDOFF decision 1). */
 const DEFAULT_DUE_DAYS = 30;
 const DEFAULT_PAYMENT_TERMS = `Within ${DEFAULT_DUE_DAYS} days`;
+
+/** Both are YYYY-MM-DD, so comparing the strings compares the days. */
+function assertDueNotBeforeIssue(issueDate: string, dueDate: string): void {
+  if (dueDate < issueDate) {
+    throw new BadRequestException('dueDate must not be before issueDate');
+  }
+}
+
+/** Totals from the client's lines; 400 if any amount overflows numeric(12,2). */
+function totalsOf(dto: CreateInvoiceDto): Totals {
+  const totals = calcTotals(dto.items, dto.vatRate);
+  if (!fitsMoney(totals)) {
+    throw new BadRequestException(
+      'Amounts are too large: a line total, the subtotal or the total is above 9,999,999,999.99',
+    );
+  }
+  return totals;
+}
+
+/** The columns a create or a full update writes (everything but number, issueDate, owner and status). */
+function contentData(dto: CreateInvoiceDto, totals: Totals) {
+  return {
+    dueDate: toDateOnly(dto.dueDate),
+    paymentTerms: dto.paymentTerms,
+    notes: orNull(dto.notes),
+    subtotal: totals.subtotal,
+    vatRate: totals.vatRate,
+    vatAmount: totals.vatAmount,
+    total: totals.total,
+    customerName: dto.customerName,
+    customerAddress: orNull(dto.customerAddress),
+    customerContact: orNull(dto.customerContact),
+    customerTaxId: orNull(dto.customerTaxId),
+  };
+}
+
+/** New lines, numbered from 1, with server-calculated amounts. */
+function itemRows(dto: CreateInvoiceDto, totals: Totals) {
+  return totals.lines.map((line, i) => ({
+    lineNo: line.lineNo,
+    description: dto.items[i].description,
+    quantity: line.quantity,
+    unitPrice: line.unitPrice,
+    lineTotal: line.lineTotal,
+  }));
+}
 
 /**
  * Which invoices a list call may return. Ownership is decided first and
@@ -113,16 +165,8 @@ export class InvoiceService {
     now: Date = new Date(),
   ): Promise<InvoiceResponse> {
     const issueDate = dto.issueDate ?? bangkokToday(now);
-    // Both are YYYY-MM-DD, so comparing the strings compares the days.
-    if (dto.dueDate < issueDate) {
-      throw new BadRequestException('dueDate must not be before issueDate');
-    }
-    const totals = calcTotals(dto.items, dto.vatRate);
-    if (!fitsMoney(totals)) {
-      throw new BadRequestException(
-        'Amounts are too large: a line total, the subtotal or the total is above 9,999,999,999.99',
-      );
-    }
+    assertDueNotBeforeIssue(issueDate, dto.dueDate);
+    const totals = totalsOf(dto);
 
     const row = await this.prisma.$transaction(async (tx) => {
       const number = await nextNumber(tx, 'INVOICE', now);
@@ -130,27 +174,9 @@ export class InvoiceService {
         data: {
           number,
           issueDate: toDateOnly(issueDate),
-          dueDate: toDateOnly(dto.dueDate),
-          paymentTerms: dto.paymentTerms,
-          notes: orNull(dto.notes),
-          subtotal: totals.subtotal,
-          vatRate: totals.vatRate,
-          vatAmount: totals.vatAmount,
-          total: totals.total,
-          customerName: dto.customerName,
-          customerAddress: orNull(dto.customerAddress),
-          customerContact: orNull(dto.customerContact),
-          customerTaxId: orNull(dto.customerTaxId),
+          ...contentData(dto, totals),
           createdById: user.id,
-          items: {
-            create: totals.lines.map((line, i) => ({
-              lineNo: line.lineNo,
-              description: dto.items[i].description,
-              quantity: line.quantity,
-              unitPrice: line.unitPrice,
-              lineTotal: line.lineTotal,
-            })),
-          },
+          items: { create: itemRows(dto, totals) },
         },
         include: invoiceInclude,
       });
@@ -283,5 +309,107 @@ export class InvoiceService {
       throw new ForbiddenException('This invoice belongs to another user');
     }
     return toInvoice(row);
+  }
+
+  /**
+   * PUT /invoice/:id: full update, items included (all lines replaced, totals
+   * recalculated). Owner only (admins included), DRAFT or REJECTED only; the
+   * status and reject reason are kept, and a missing issueDate keeps the
+   * stored one. An invoice made from a quotation must still fit the D22 cap,
+   * so the lock and the re-sum run on every save. On a REJECTED invoice that
+   * is an early "would it fit?" answer; resubmit checks again.
+   */
+  async update(
+    user: AuthUser,
+    id: string,
+    dto: UpdateInvoiceDto,
+  ): Promise<InvoiceResponse> {
+    // With an issueDate in the body the date check needs no database read.
+    if (dto.issueDate) assertDueNotBeforeIssue(dto.issueDate, dto.dueDate);
+    const totals = totalsOf(dto);
+
+    const row = await this.prisma
+      .$transaction(async (tx) => {
+        const current = await this.findForChange(tx, user, id);
+        const issueDate = dto.issueDate ?? formatDateOnly(current.issueDate);
+        assertDueNotBeforeIssue(issueDate, dto.dueDate);
+        if (current.quotation) {
+          await assertWithinQuotationCap(
+            tx,
+            current.quotation,
+            totals.subtotal,
+            id,
+          );
+        }
+        const invoice = await tx.invoice.update({
+          where: { id, ...ownerChangeableWhere },
+          data: {
+            issueDate: toDateOnly(issueDate),
+            ...contentData(dto, totals),
+            items: { deleteMany: {}, create: itemRows(dto, totals) },
+          },
+          include: invoiceInclude,
+        });
+        await tx.activityLog.create({
+          data: {
+            actorId: user.id,
+            action: 'UPDATE',
+            docType: 'INVOICE',
+            docId: id,
+            details: { number: current.number },
+          },
+        });
+        return invoice;
+      })
+      .catch(statusChangedToConflict('invoice'));
+    return toInvoice(row);
+  }
+
+  /**
+   * DELETE /invoice/:id: owner only, DRAFT or REJECTED only. Lines go with it
+   * (cascade). It cannot hit the receipt foreign key: receipts need an
+   * APPROVED invoice, and an APPROVED invoice is never deletable.
+   */
+  async remove(user: AuthUser, id: string): Promise<void> {
+    await this.prisma
+      .$transaction(async (tx) => {
+        const current = await this.findForChange(tx, user, id);
+        await tx.invoice.delete({ where: { id, ...ownerChangeableWhere } });
+        await tx.activityLog.create({
+          data: {
+            actorId: user.id,
+            action: 'DELETE',
+            docType: 'INVOICE',
+            docId: id,
+            details: { number: current.number },
+          },
+        });
+      })
+      .catch(statusChangedToConflict('invoice'));
+  }
+
+  /**
+   * 404 if missing, then the shared owner and status rules (403, 409). Also
+   * reads the quotation's id and subtotal for the cap; an APPROVED quotation
+   * cannot change, so reading them before the lock is safe.
+   */
+  private async findForChange(
+    tx: Prisma.TransactionClient,
+    user: AuthUser,
+    id: string,
+  ) {
+    const current = await tx.invoice.findUnique({
+      where: { id },
+      select: {
+        number: true,
+        status: true,
+        createdById: true,
+        issueDate: true,
+        quotation: { select: { id: true, subtotal: true } },
+      },
+    });
+    if (!current) throw new NotFoundException('Invoice not found');
+    assertOwnerCanChange(current, user);
+    return current;
   }
 }
