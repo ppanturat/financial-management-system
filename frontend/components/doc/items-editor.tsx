@@ -1,0 +1,134 @@
+"use client";
+
+import { Plus, Trash2 } from "lucide-react";
+import { baht } from "@/components/doc/format";
+import { Button, inputClass } from "@/components/doc/ui";
+
+export type ItemDraft = { key: string; description: string; quantity: string; unitPrice: string };
+
+/** Errors per row, keyed by ItemDraft.key. */
+export type ItemErrors = Record<
+  string,
+  { description?: string; quantity?: string; unitPrice?: string }
+>;
+
+export const MAX_ITEMS = 100;
+
+let counter = 0;
+
+/** A new row. The key only identifies the row in React; it is never sent. */
+export function newItem(values: Partial<Omit<ItemDraft, "key">> = {}): ItemDraft {
+  counter += 1;
+  return { key: `item-${counter}`, description: "", quantity: "1", unitPrice: "", ...values };
+}
+
+const cell = "border-b border-[#EEF0EE] px-2 py-2.5 align-top";
+const head = "bg-[#F4F6F3] px-2 py-3 text-left text-[13px] font-medium text-[#5F6B66]";
+
+/** The lines table of a document form. Quantity and price are strings, as in docs/api.md. */
+export function ItemsEditor({
+  items,
+  lineTotals,
+  errors,
+  disabled,
+  onChange,
+}: {
+  items: ItemDraft[];
+  /** Estimated line totals, same order as items (null = not valid yet). */
+  lineTotals: (string | null)[];
+  errors: ItemErrors;
+  disabled?: boolean;
+  onChange: (items: ItemDraft[]) => void;
+}) {
+  function edit(key: string, field: "description" | "quantity" | "unitPrice", value: string) {
+    onChange(items.map((it) => (it.key === key ? { ...it, [field]: value } : it)));
+  }
+
+  return (
+    <div className="flex flex-col gap-3.5">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[40rem] border-separate border-spacing-0">
+          <thead>
+            <tr>
+              <th scope="col" className={`${head} w-1/2 rounded-tl-[14px]`}>Description</th>
+              <th scope="col" className={`${head} w-[12%] text-right`}>Qty</th>
+              <th scope="col" className={`${head} w-[17%] text-right`}>Unit price</th>
+              <th scope="col" className={`${head} w-[16%] text-right`}>Line total</th>
+              <th scope="col" className={`${head} w-14 rounded-tr-[14px]`}>
+                <span className="sr-only">Remove</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item, i) => {
+              const err = errors[item.key] ?? {};
+              const n = i + 1;
+              return (
+                <tr key={item.key}>
+                  <td className={cell}>
+                    <input
+                      aria-label={`Line ${n} description`}
+                      value={item.description}
+                      disabled={disabled}
+                      aria-invalid={!!err.description}
+                      onChange={(e) => edit(item.key, "description", e.target.value)}
+                      className={`${inputClass(!!err.description)} h-11`}
+                    />
+                    {err.description ? <p className="mt-1 text-xs text-danger">{err.description}</p> : null}
+                  </td>
+                  <td className={cell}>
+                    <input
+                      aria-label={`Line ${n} quantity`}
+                      inputMode="decimal"
+                      value={item.quantity}
+                      disabled={disabled}
+                      aria-invalid={!!err.quantity}
+                      onChange={(e) => edit(item.key, "quantity", e.target.value)}
+                      className={`${inputClass(!!err.quantity)} h-11 text-right`}
+                    />
+                    {err.quantity ? <p className="mt-1 text-xs text-danger">{err.quantity}</p> : null}
+                  </td>
+                  <td className={cell}>
+                    <input
+                      aria-label={`Line ${n} unit price`}
+                      inputMode="decimal"
+                      value={item.unitPrice}
+                      disabled={disabled}
+                      aria-invalid={!!err.unitPrice}
+                      onChange={(e) => edit(item.key, "unitPrice", e.target.value)}
+                      className={`${inputClass(!!err.unitPrice)} h-11 text-right`}
+                    />
+                    {err.unitPrice ? <p className="mt-1 text-xs text-danger">{err.unitPrice}</p> : null}
+                  </td>
+                  <td className={`${cell} pt-[22px] text-right text-sm font-semibold`}>
+                    {lineTotals[i] ? baht(lineTotals[i]) : "-"}
+                  </td>
+                  <td className={cell}>
+                    <button
+                      type="button"
+                      aria-label={`Remove line ${n}`}
+                      disabled={disabled || items.length === 1}
+                      onClick={() => onChange(items.filter((it) => it.key !== item.key))}
+                      className="flex size-11 items-center justify-center rounded-xl border border-line bg-card text-[#C2261D] outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-lavender-500 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 size={16} aria-hidden />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <Button
+        variant="accent"
+        className="h-11 self-start"
+        disabled={disabled || items.length >= MAX_ITEMS}
+        onClick={() => onChange([...items, newItem()])}
+      >
+        <Plus size={16} aria-hidden />
+        Add line
+      </Button>
+    </div>
+  );
+}
