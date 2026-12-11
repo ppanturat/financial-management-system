@@ -1,28 +1,29 @@
 # Financial Management System (FMS)
 
-Test project for our cooperative senior project. All required features must work online by 13 Dec 2026. 14 Dec is the buffer, 15 Dec is the hard deadline.
-Web app for Quotations, Invoices and Receipts with approvals, notifications, roles and A4 PDF printing.
+Test project for our cooperative senior project. Web app for Quotations, Invoices and Receipts with approvals, notifications, roles and A4 PDF printing.
+Deadlines: all required features work online by 13 Dec 2026. 14 Dec is the buffer. 15 Dec is the hard deadline.
 
 ## Docs (read only the one you need)
 - docs/assignment/spec.md: original requirements (given to us; do not edit)
 - docs/schema.md: database tables (source of truth)
-- docs/api.md: API contract between frontend and backend (source of truth)
+- docs/api.md: API contract between frontend and backend (source of truth), incl. the edit/delete rules
 - docs/templates.md: print layouts
+- docs/DESIGN.md: UI rules (type, colours, buttons, layout, words)
 - docs/PLAN.md: each person's responsibilities and timeline
 - docs/TEAM-WORKFLOW.md: git workflow
-- docs/DECISIONS.md: decisions and their status (Confirmed / Proposed / Open)
+- docs/DECISIONS.md: decisions and their status (Confirmed / Proposed / Open / Replaced)
 - docs/LOG.md: project log, newest first
 
 ## Stack
-- Monorepo: `frontend/` (Next.js App Router, TypeScript, Tailwind) and `backend/` (NestJS, TypeScript)
-- Database: Supabase Postgres (Singapore) through Prisma
-  - `DATABASE_URL`: pooled connection (port 6543, add `?pgbouncer=true&connection_limit=1`)
-  - `DIRECT_URL`: direct connection, used only for migrations
-- Auth (D12): our own JWT in NestJS. Access token 15 min, returned in the body and kept in memory in the frontend (never localStorage). Refresh token 7 days in an httpOnly, Secure, SameSite=Lax cookie, stored hashed in `refresh_tokens`, rotated on refresh. Passwords hashed with bcrypt.
-- Frontend calls `/api/*`, which a Next.js rewrite forwards to the backend (`BACKEND_URL`). The browser sees one site, so cookies are first-party and there is no CORS. Exception: LINE calls `/line/webhook` on the backend URL directly.
-- API paths (D21): follow docs/api.md. Singular document paths (`/quotation`, `/invoice`, `/receipt`), `PUT` for edit, submit, approve and reject.
+- Monorepo: `frontend/` (Next.js App Router, TypeScript, Tailwind) and `backend/` (NestJS, TypeScript).
+- Database: Supabase Postgres (Singapore) through Prisma 7 with the `PrismaPg` driver adapter.
+  - `DATABASE_URL`: pooled connection (port 6543). No `?pgbouncer=true&connection_limit=1`: PrismaPg does not use them.
+  - `DIRECT_URL`: direct connection, used only for migrations.
+- Auth (D12): our own JWT in NestJS. Access token 15 min, returned in the body, kept in memory in the frontend (never localStorage). Refresh token 7 days in an httpOnly, Secure, SameSite=Lax cookie, stored hashed in `refresh_tokens`, rotated on refresh. Passwords hashed with bcrypt (the `bcryptjs` package).
+- The frontend calls `/api/*`. A Next.js rewrite forwards it to the backend (`BACKEND_URL`). The browser sees one site, so cookies are first-party and there is no CORS. Exception: LINE calls `/line/webhook` on the backend URL directly.
+- API paths (D21): follow docs/api.md. Singular document paths (`/quotation`, `/invoice`, `/receipt`). `PUT` for edit, submit, approve and reject.
 - Files: Supabase Storage bucket `company-assets`. Never write files to local disk.
-- Live updates (D18): private Supabase Realtime broadcast to topics `user:<id>` and `admins`, payload ids and status only. The backend signs a short-lived Supabase token (`GET /realtime/token`); RLS on `realtime.messages` limits each user to their topics. The frontend refetches through our API.
+- Live updates (D18): private Supabase Realtime broadcast to topics `user:<id>` and `admins`. Payload: ids and status only. The backend signs a short-lived Supabase token (`GET /realtime/token`). RLS on `realtime.messages` limits each user to their topics. The frontend refetches through our API.
 - PDF: `@react-pdf/renderer` in the frontend, A4. Register the Sarabun font so Thai text renders.
 - Notifications: LINE Messaging API (push) and email with nodemailer over SMTP.
 - API docs: `@nestjs/swagger` served at `/docs`.
@@ -31,11 +32,11 @@ Web app for Quotations, Invoices and Receipts with approvals, notifications, rol
 ## Commands
 Run each in its own folder. First time: copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`.
 - Install: `npm install` (in `backend/` and in `frontend/`)
-- Dev: backend `npm run start:dev` (http://localhost:3001, Swagger at /docs); frontend `npm run dev` (http://localhost:3000, `/api/*` goes to `BACKEND_URL`)
+- Dev: backend `npm run start:dev` (http://localhost:3001, Swagger at /docs). Frontend `npm run dev` (http://localhost:3000, `/api/*` goes to `BACKEND_URL`).
 - Build: `npm run build` (both)
-- Lint: backend `npm run lint` (oxlint); frontend `npm run lint` (eslint)
+- Lint: backend `npm run lint` (oxlint). Frontend `npm run lint` (eslint).
 - Test: backend `npm test` (vitest) and `npm run test:e2e`
-- Prisma (in `backend/`, Prisma 7; URLs in `prisma.config.ts`, client generated to `src/generated/prisma` on install): `npm run prisma:generate`; apply migrations `npm run db:migrate` (deploy, uses `DIRECT_URL`); new migration `npm run db:migrate:dev -- --name <name>`; seed `npm run db:seed`
+- Prisma (in `backend/`; URLs in `prisma.config.ts`; client generated to `src/generated/prisma` on install): `npm run prisma:generate`. Apply migrations: `npm run db:migrate` (deploy, uses `DIRECT_URL`). New migration: `npm run db:migrate:dev -- --name <name>`. Seed: `npm run db:seed`.
 
 ## Business rules
 - Roles: ADMIN and USER. Users see and edit only their own documents. Admin sees everything, manages users, and approves or rejects.
@@ -43,35 +44,32 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - The owner can edit or delete only DRAFT or REJECTED documents. Submit is allowed from DRAFT or REJECTED.
 - APPROVED documents are locked. Nobody edits or deletes them.
 - Admin can approve or reject only SUBMITTED documents. Rejecting needs a reason.
-- Invoice: created directly, or from an APPROVED quotation (copy customer and items). One APPROVED quotation may have many invoices (D22): the subtotal of its invoices that are not REJECTED must not exceed the quotation subtotal (409 otherwise; lock the quotation row, then re-sum).
+- Edit and delete (quotations and invoices): use `assertOwnerCanChange(doc, user)` from `src/common/`. Admins who are not the owner get 403 too. The order of checks, PUT and DELETE details are in docs/api.md, "Edit and delete rules".
+- Invoice: created directly, or from an APPROVED quotation (copy customer and items).
+- One APPROVED quotation may have many invoices (D22). The subtotal of its invoices that are not REJECTED must not exceed the quotation subtotal (409 otherwise). Lock the quotation row, then re-sum.
 - Receipt: only from an APPROVED invoice. The total of an invoice's non-rejected receipts must not exceed the invoice total.
 - Numbers: `Q-YYYYMMDD-####`, `INV-YYYYMMDD-####`, `RC-YYYYMMDD-####` from `document_counters`, assigned on create inside a transaction.
 - Every create, update, delete, submit, approve and reject writes an `activity_logs` row in the same transaction.
 - On submit, notify all admins. On approve or reject, notify the owner. Each notification = in-app row + LINE (if linked) + email.
-- Edit/delete rules (quotations and invoices; use `assertOwnerCanChange(doc, user)` from `src/common/`):
-  - Order of checks: body validation (400) -> not found (404) -> not the owner, admins included (403) -> not DRAFT or REJECTED (409). The write also filters on the status, so a status change made in between gives 409.
-  - PUT is a full update: replace all item rows and recalculate totals. Keep the status (REJECTED stays REJECTED) and the `rejectReason`. A missing `issueDate` keeps the stored one.
-  - DELETE returns 204 with no body. Items go with the document (cascade).
-  - UPDATE and DELETE activity logs include `{ number }`.
 - Totals and VAT are calculated in the backend only. Ignore totals sent by the client. Prices exclude VAT. Use Decimal and round to 2 places.
 - Show dates as DD/MM/YYYY. Currency is THB.
 
 ## Code rules
 - Backend: one Nest module per feature. DTOs with class-validator. Global ValidationPipe with `whitelist` and `forbidNonWhitelisted`. Guards for JWT and roles. Check ownership in the service.
-- Enable row level security on every table with no policies. Only the backend touches the database. The one exception is the realtime policies on `realtime.messages` (D18).
+- Enable row level security on every table, with no policies. Only the backend touches the database. The one exception is the realtime policies on `realtime.messages` (D18).
 - Notifications (D17, D20): `notify(tx, event)` writes in-app rows inside the transaction. After commit, LINE and email start in parallel with a 5 s timeout each, passed to `waitUntil` from `@vercel/functions`, so the response does not wait. A failed send is logged and never fails the request.
 - Request logging middleware: method, path, status, duration in ms, user id.
 - No CORS needed in production (same-site via `/api`). Allow `FRONTEND_URL` only for local development.
 - Never commit `.env`. Add every new variable to `.env.example`.
 - Frontend: all API calls go through `frontend/lib/api.ts`, with types that match docs/api.md.
-- Typed API functions for each feature live in lib/<feature>-api.ts and call api().
+- Typed API functions for each feature live in `lib/<feature>-api.ts` and call `api()`.
 
 ## For B and C: auth helpers
 - Backend: every route needs a login by default (global guards). Import from `src/auth/index.js`:
   - `@Public()` on a route or controller that needs no login (e.g. the LINE webhook).
   - `@Roles('ADMIN')` for admin-only routes (403 otherwise). No decorator = any logged-in user.
   - `@CurrentUser() user: AuthUser` gives `{ id, role }`. Use `user.id` for ownership checks in the service.
-- Frontend: call `api<T>(path, { method, body })` from `@/lib/api`, with the backend path (e.g. `api<Quotation>('/quotation/' + id)`). It adds the token, refreshes once on a 401 and retries, and throws `ApiError` (`.status`, `.message`). Never use `fetch` directly. `useAuth()` from `@/components/auth-provider` gives `user`; wrap pages in `<RequireAuth>`.
+- Frontend: call `api<T>(path, { method, body })` from `@/lib/api` with the backend path (e.g. `api<Quotation>('/quotation/' + id)`). It adds the token, refreshes once on a 401 and retries, and throws `ApiError` (`.status`, `.message`). Never use `fetch` directly. `useAuth()` from `@/components/auth-provider` gives `user`. Wrap pages in `<RequireAuth>`.
 
 ## Ownership
 Who owns what, and when it is due: docs/PLAN.md. A = Dear (lead), B = Risa, C = P (no Claude Code).

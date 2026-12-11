@@ -1,6 +1,8 @@
 # Design rules
 
-The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEovvGiHCRMQAmWx (Start, Documents, Admin and account, Style pages). Build to it. If the canvas and this file disagree, ask B (Risa).
+The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEovvGiHCRMQAmWx (pages: Start, Documents, Admin and account, Style).
+- Build to the canvas.
+- If the canvas and this file disagree, ask B (Risa).
 
 ## Type
 - Poppins (Latin) + Prompt (Thai), from Google Fonts. Weights 400, 500, 600.
@@ -44,7 +46,7 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - Contrast: text at least 4.5:1. Touch targets at least 44px.
 
 ## Words
-- Notifications (in-app, email, LINE) and toasts: `[Type] NUMBER action by Name`, for example `[Invoice] INV-20261210-0001 approved by Somchai K.`
+- Notifications (in-app, email, LINE) and toasts: `NUMBER was submitted`, `NUMBER was approved`, or `NUMBER was rejected: reason`, for example `INV-20261210-0001 was approved`. This matches `notificationMessage` in `backend/src/notifications/notifications.service.ts`; the reason is left out when there is none.
 - Error messages say what happened, then what to do. The copy is on the "Dialogs, empty and error states" board.
 - Company block on document screens: label "Issued by · your company", then name, address, Tel · Email, Tax ID. Invoices add "Pay to [Bank] [Account number] · [Finance email]". Hint for admins: "Printed on every document. Edit in Company settings" (link). For users: "Printed on every document. Only an admin can change it."
 - Links on dark forest surfaces (toasts): white and underlined.
@@ -58,4 +60,7 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - Shared pieces live in `frontend/components/doc/` (buttons, banners, dialogs, items editor). Reuse them for quotations and receipts instead of copying styles.
 - Typed API functions go in `frontend/lib/<feature>-api.ts` and call `api()` from `lib/api.ts`.
 - Forms use the browser's date picker; dates shown as text are DD/MM/YYYY. Totals typed in a form are labelled "Estimated. The server recalculates when you save."
-- Not built yet from the canvas: the "Issued by" company block (needs company settings), the History panel (needs activity logs), Record payment and Email to customer (receipts, email).
+- Not built yet from the canvas:
+  - The "Issued by" company block on document screens. Company settings now exist (PRs #24, #29), so it can be built.
+  - The History panel (needs the activity logs page).
+  - Record payment and Email to customer (need receipts and email).
