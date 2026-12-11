@@ -1,0 +1,260 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { AppModule } from '../src/app.module.js';
+import { Prisma } from '../src/generated/prisma/client.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { ADMIN_ID, USER_ID } from './invoice-fixtures.js';
+
+const SECRET = 'test-secret';
+
+const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const png = (size = 64) =>
+  Buffer.concat([Buffer.from(PNG_HEAD), Buffer.alloc(size - PNG_HEAD.length)]);
+
+const settingsRow = (overrides: Record<string, unknown> = {}) => ({
+  id: 1,
+  companyName: 'ABC Co., Ltd.',
+  address: '123 Road, Bangkok',
+  phone: '02-123-4567',
+  email: 'hello@abc.example',
+  taxId: '0105500000000',
+  logoUrl: '',
+  headerText: null,
+  footerText: null,
+  bankName: 'Example Bank',
+  bankAccountName: 'ABC Co., Ltd.',
+  bankAccountNo: '123-4-56789-0',
+  swiftCode: 'EXAMTHBK',
+  financeEmail: 'finance@abc.example',
+  defaultVatRate: new Prisma.Decimal('7'),
+  defaultQuoteValidDays: 30,
+  createdAt: new Date('2026-12-10T00:00:00.000Z'),
+  updatedAt: new Date('2026-12-11T10:00:00.000Z'),
+  ...overrides,
+});
+
+/** Stands in for the database: records calls, returns canned rows. */
+function createStubPrisma() {
+  return {
+    companySettings: {
+      findUnique: vi.fn(async (_args?: unknown) => settingsRow() as unknown),
+      // Like the database: fields that were not sent keep their value, a rate comes back as a Decimal.
+      update: vi.fn(async (args: { data: Record<string, unknown> }) => {
+        const sent = Object.fromEntries(
+          Object.entries(args.data).filter(([, value]) => value !== undefined),
+        );
+        if (typeof sent.defaultVatRate === 'string') {
+          sent.defaultVatRate = new Prisma.Decimal(sent.defaultVatRate);
+        }
+        return settingsRow(sent);
+      }),
+    },
+  };
+}
+
+describe('Company settings (e2e)', () => {
+  let app: INestApplication<App>;
+  let prisma: ReturnType<typeof createStubPrisma>;
+  const jwt = new JwtService({});
+  const tokenFor = (id: string, role: 'USER' | 'ADMIN') =>
+    jwt.signAsync({ sub: id, role }, { secret: SECRET, expiresIn: 300 });
+  const asUser = async () => `Bearer ${await tokenFor(USER_ID, 'USER')}`;
+  const asAdmin = async () => `Bearer ${await tokenFor(ADMIN_ID, 'ADMIN')}`;
+
+  beforeEach(async () => {
+    process.env.JWT_ACCESS_SECRET = SECRET;
+    process.env.SUPABASE_URL = 'https://test.supabase.co';
+    process.env.SUPABASE_SECRET_KEY = 'sb_secret_test';
+    prisma = createStubPrisma();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
+    app = moduleRef.createNestApplication();
+    // The same pipe options as main.ts.
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    await app.init();
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SECRET_KEY;
+    await app.close();
+  });
+
+  describe('login', () => {
+    it('is required on every settings route (401)', async () => {
+      const server = app.getHttpServer();
+      await request(server).get('/settings/company').expect(401);
+      await request(server).patch('/settings/company').send({}).expect(401);
+      await request(server)
+        .post('/settings/company/logo')
+        .attach('file', png(), { filename: 'logo.png', contentType: 'image/png' })
+        .expect(401);
+    });
+  });
+
+  describe('GET /settings/company', () => {
+    it('is open to a User and returns the settings (200)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/settings/company')
+        .set('Authorization', await asUser())
+        .expect(200);
+      expect(res.body).toMatchObject({
+        companyName: 'ABC Co., Ltd.',
+        logoUrl: '',
+        headerText: null,
+        defaultVatRate: '7.00',
+        defaultQuoteValidDays: 30,
+      });
+      expect(res.body).not.toHaveProperty('id');
+    });
+  });
+
+  describe('PATCH /settings/company', () => {
+    it('is admin only (403 for a User, database untouched)', async () => {
+      await request(app.getHttpServer())
+        .patch('/settings/company')
+        .set('Authorization', await asUser())
+        .send({ companyName: 'Hacked' })
+        .expect(403);
+      expect(prisma.companySettings.update).not.toHaveBeenCalled();
+    });
+
+    it('updates only the sent fields (200)', async () => {
+      const res = await request(app.getHttpServer())
+        .patch('/settings/company')
+        .set('Authorization', await asAdmin())
+        .send({ companyName: ' New name ', defaultVatRate: '10.00', footerText: '' })
+        .expect(200);
+      const args = prisma.companySettings.update.mock.calls[0][0];
+      expect(args.data).toMatchObject({
+        companyName: 'New name',
+        defaultVatRate: '10.00',
+        footerText: null,
+      });
+      expect(args.data.address).toBeUndefined();
+      expect(res.body.companyName).toBe('New name');
+    });
+
+    it.each([
+      ['logoUrl (only the upload sets it)', { logoUrl: 'https://evil.example/x.png' }],
+      ['an unknown field', { id: 2 }],
+      ['a bad e-mail', { email: 'nope' }],
+      ['a null required field', { address: null }],
+      ['a VAT rate above 100', { defaultVatRate: '100.01' }],
+    ])('rejects %s (400)', async (_label, body) => {
+      const res = await request(app.getHttpServer())
+        .patch('/settings/company')
+        .set('Authorization', await asAdmin())
+        .send(body)
+        .expect(400);
+      expect(res.body).toMatchObject({ statusCode: 400, error: 'Bad Request' });
+      expect(prisma.companySettings.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /settings/company/logo', () => {
+    const attachPng = (req: request.Test, content: Buffer = png(), type = 'image/png') =>
+      req.attach('file', content, { filename: 'logo.png', contentType: type });
+
+    it('is admin only (403 for a User, nothing uploaded)', async () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      await attachPng(
+        request(app.getHttpServer())
+          .post('/settings/company/logo')
+          .set('Authorization', await asUser()),
+      ).expect(403);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 when no file is sent', async () => {
+      await request(app.getHttpServer())
+        .post('/settings/company/logo')
+        .set('Authorization', await asAdmin())
+        .expect(400);
+    });
+
+    it('answers 400 when the file is in the wrong field', async () => {
+      await request(app.getHttpServer())
+        .post('/settings/company/logo')
+        .set('Authorization', await asAdmin())
+        .attach('image', png(), { filename: 'logo.png', contentType: 'image/png' })
+        .expect(400);
+    });
+
+    it('answers 400 for a text file labelled image/png (the bytes are checked)', async () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      await attachPng(
+        request(app.getHttpServer())
+          .post('/settings/company/logo')
+          .set('Authorization', await asAdmin()),
+        Buffer.from('this is not an image'),
+      ).expect(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('answers 413 above 2 MB', async () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      await attachPng(
+        request(app.getHttpServer())
+          .post('/settings/company/logo')
+          .set('Authorization', await asAdmin()),
+        png(2 * 1024 * 1024 + 1024),
+      ).expect(413);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(prisma.companySettings.update).not.toHaveBeenCalled();
+    });
+
+    it('accepts exactly 2 MB', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+      await attachPng(
+        request(app.getHttpServer())
+          .post('/settings/company/logo')
+          .set('Authorization', await asAdmin()),
+        png(2 * 1024 * 1024),
+      ).expect(201);
+    });
+
+    it('stores the PNG and saves its public URL (201)', async () => {
+      const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+      vi.stubGlobal('fetch', fetchMock);
+      const res = await attachPng(
+        request(app.getHttpServer())
+          .post('/settings/company/logo')
+          .set('Authorization', await asAdmin()),
+      ).expect(201);
+      expect(res.body.logoUrl).toMatch(
+        /^https:\/\/test\.supabase\.co\/storage\/v1\/object\/public\/company-assets\/logo\/[0-9a-f-]{36}\.png$/,
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(prisma.companySettings.update.mock.calls[0][0]).toEqual({
+        where: { id: 1 },
+        data: { logoUrl: res.body.logoUrl },
+      });
+    });
+
+    it('answers 502 and saves nothing when Storage refuses', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('no', { status: 403 })));
+      await attachPng(
+        request(app.getHttpServer())
+          .post('/settings/company/logo')
+          .set('Authorization', await asAdmin()),
+      ).expect(502);
+      expect(prisma.companySettings.update).not.toHaveBeenCalled();
+    });
+  });
+});
