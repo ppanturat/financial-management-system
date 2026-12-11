@@ -7,23 +7,6 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Notes for another person go under Next and start with "For A:", "For B:" or "For C:".
 - "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 12 Dec cleanup also come from git.
 
-## 2026-12-12 (Sat)
-### A (Dear)
-**Done**
-- Docs cleanup: all docs rewritten in short plain sentences, LOG in this shared format. No decision, ID, API contract, field name or number changed.
-- CLAUDE.md and `backend/.env.example`: removed `?pgbouncer=true&connection_limit=1` from `DATABASE_URL` to match the 10 Dec fix (PrismaPg does not use them).
-- CLAUDE.md: added docs/DESIGN.md to the docs list. Passwords are hashed with bcrypt through the `bcryptjs` package.
-- The full edit/delete rules moved from CLAUDE.md to docs/api.md ("Edit and delete rules"). CLAUDE.md keeps a summary and a link.
-- api.md: 409 now reads "conflict with the current state" (wrong status, the D22 cap, or a duplicate unique value). This is what the API already did.
-- DECISIONS.md: D6 moved to a new "Replaced" section (same ID). Added "D19: not used". The D23 follow-ups are now one done line; the full checklist is in the 11 Dec entry below.
-- DESIGN.md: notification text now matches the code (`notificationMessage`): `NUMBER was approved`, or `NUMBER was rejected: reason`.
-- PLAN.md: ticked everything merged so far; items not yet checked on the live site say "(merged, check online)".
-- TEAM-WORKFLOW.md: CI must pass before merge.
-
-**Next**
-- For C: PDF font is Poppins Latin only, Thai won't print, switch to Sarabun (CLAUDE.md rule; `frontend/components/pdf/fonts.ts`).
-- Open flag: api.md names `SUPABASE_JWT_SECRET` (realtime token, D18), but it is not in `backend/.env.example` yet. Add it with the realtime work.
-
 ## 2026-12-11 (Fri)
 ### A (Dear) (from git)
 **Done**
@@ -41,9 +24,22 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - Environment: set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the Vercel backend project and in your local `backend/.env` (backend only, never in the frontend). Confirm the names, because D18 reuses the secret key. Only the logo upload needs them (it answers 503 without them). Both are already in `backend/.env.example`.
   - `frontend/lib/api.ts`, in `send()`: when `opts.body instanceof FormData`, send it as is, with no `Content-Type` header and no `JSON.stringify` (the browser adds the multipart boundary). B adds this as its own commit in the frontend PR; approve it there.
   - `docs/api.md`, Company settings: PATCH takes the fields of docs/schema.md except `logo_url` (a `logoUrl` in the body is a 400). The logo route can answer 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused) and 503 (storage not configured). GET also returns `defaultVatRate` (string, "7.00"), `defaultQuoteValidDays` and `updatedAt`.
+- Docs cleanup: all docs rewritten in short plain sentences, LOG in this shared format. No decision, ID, API contract, field name or number changed.
+- CLAUDE.md and `backend/.env.example`: removed `?pgbouncer=true&connection_limit=1` from `DATABASE_URL` to match the 10 Dec fix (PrismaPg does not use them).
+- CLAUDE.md: added docs/DESIGN.md to the docs list. Passwords are hashed with bcrypt through the `bcryptjs` package.
+- The full edit/delete rules moved from CLAUDE.md to docs/api.md ("Edit and delete rules"). CLAUDE.md keeps a summary and a link.
+- api.md: 409 now reads "conflict with the current state" (wrong status, the D22 cap, or a duplicate unique value). This is what the API already did.
+- DECISIONS.md: D6 moved to a new "Replaced" section (same ID). Added "D19: not used". The D23 follow-ups are now one done line; the full checklist is in the 11 Dec entry below.
+- DESIGN.md: notification text now matches the code (`notificationMessage`): `NUMBER was approved`, or `NUMBER was rejected: reason`.
+- PLAN.md: ticked everything merged so far; items not yet checked on the live site say "(merged, check online)".
+- TEAM-WORKFLOW.md: CI must pass before merge.
 
 **Problems and fixes**
 - Problem: the login button stayed stuck after logout. Cause: `cacheComponents` keeps the login page's state after you navigate away. Fix: clear the password and error on logout, and always reset "submitting" in `finally` (PR #27).
+
+**Next**
+- For C: PDF font is Poppins Latin only, Thai won't print, switch to Sarabun (CLAUDE.md rule; `frontend/components/pdf/fonts.ts`).
+- Open flag: api.md names `SUPABASE_JWT_SECRET` (realtime token, D18), but it is not in `backend/.env.example` yet. Add it with the realtime work.
 
 ### B (Risa)
 **Done**
