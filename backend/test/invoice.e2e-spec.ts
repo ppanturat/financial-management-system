@@ -5,12 +5,15 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import {
   ADMIN_ID,
   fakeInvoiceRow,
+  fakeQuotationRow,
   INVOICE_ID,
   OTHER_USER_ID,
+  QUOTATION_ID,
   USER_ID,
 } from './invoice-fixtures.js';
 
@@ -38,14 +41,20 @@ function createStubPrisma() {
     $queryRaw: vi.fn(async () => [{ last_number: 1 }]),
     invoice: {
       create: vi.fn(
-        async (args: { data: { number: string; createdById: string } }) =>
+        async (args: {
+          data: { number: string; createdById: string; quotationId?: string };
+        }) =>
           fakeInvoiceRow({
             number: args.data.number,
             createdById: args.data.createdById,
+            quotationId: args.data.quotationId ?? null,
           }),
       ),
+      aggregate: vi.fn(async (_args?: unknown) => ({
+        _sum: { subtotal: null as unknown },
+      })),
     },
-    activityLog: { create: vi.fn(async () => undefined) },
+    activityLog: { create: vi.fn(async (_args?: unknown) => undefined) },
   };
   return {
     tx,
@@ -55,6 +64,9 @@ function createStubPrisma() {
     invoice: {
       findMany: vi.fn(async (_args?: unknown) => [] as unknown[]),
       count: vi.fn(async (_args?: unknown) => 0),
+      findUnique: vi.fn(async (_args?: unknown) => null as unknown),
+    },
+    quotation: {
       findUnique: vi.fn(async (_args?: unknown) => null as unknown),
     },
   };
@@ -284,6 +296,154 @@ describe('Invoice (e2e)', () => {
         .set('Authorization', await asUser())
         .expect(400);
       expect(prisma.invoice.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /invoice/from-quotation/:quotationId', () => {
+    const url = `/invoice/from-quotation/${QUOTATION_ID}`;
+    const created = () =>
+      prisma.tx.invoice.create.mock.calls[0][0].data as Record<string, any>;
+
+    it('is refused without a login (401)', async () => {
+      await request(app.getHttpServer()).post(url).expect(401);
+    });
+
+    it('creates a DRAFT copy of an approved quotation, with no body at all (201)', async () => {
+      prisma.quotation.findUnique.mockResolvedValue(fakeQuotationRow());
+      const res = await request(app.getHttpServer())
+        .post(url)
+        .set('Authorization', await asUser())
+        .expect(201);
+      expect(res.body).toMatchObject({
+        status: 'DRAFT',
+        quotationId: QUOTATION_ID,
+        number: expect.stringMatching(/^INV-\d{8}-\d{4}$/),
+      });
+      const data = created();
+      expect(data).toMatchObject({
+        quotationId: QUOTATION_ID,
+        createdById: USER_ID,
+        customerName: 'ABC Co., Ltd.',
+        notes: null,
+        paymentTerms: 'Within 30 days',
+      });
+      expect(data.total.toFixed(2)).toBe('10700.00');
+      const days = (data.dueDate.getTime() - data.issueDate.getTime()) / 864e5;
+      expect(days).toBe(30);
+    });
+
+    it('invoices part of the quotation as one summary line (201)', async () => {
+      prisma.quotation.findUnique.mockResolvedValue(fakeQuotationRow());
+      await request(app.getHttpServer())
+        .post(url)
+        .set('Authorization', await asUser())
+        .send({ percent: '40.00' })
+        .expect(201);
+      const data = created();
+      expect(data.subtotal.toFixed(2)).toBe('4000.00');
+      expect(data.total.toFixed(2)).toBe('4280.00');
+      expect(data.items.create).toHaveLength(1);
+      expect(data.items.create[0].description).toBe(
+        '40.00% of quotation Q-20261210-0001',
+      );
+    });
+
+    it.each([
+      ['a percent of 0', { percent: '0' }],
+      ['a percent above 100', { percent: '100.01' }],
+      ['a third decimal', { percent: '12.345' }],
+      ['a JSON number instead of a string', { percent: 40 }],
+      ['text', { percent: 'abc' }],
+      ['any other field', { total: '1.00' }],
+    ])('rejects %s (400)', async (_name, body) => {
+      await request(app.getHttpServer())
+        .post(url)
+        .set('Authorization', await asUser())
+        .send(body)
+        .expect(400);
+      expect(prisma.quotation.findUnique).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('answers 400, not a database error, for a quotation id that is not a UUID', async () => {
+      await request(app.getHttpServer())
+        .post('/invoice/from-quotation/not-a-uuid')
+        .set('Authorization', await asUser())
+        .expect(400);
+      expect(prisma.quotation.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for a quotation that does not exist', async () => {
+      await request(app.getHttpServer())
+        .post(url)
+        .set('Authorization', await asUser())
+        .expect(404);
+    });
+
+    it('refuses another user’s quotation (403)', async () => {
+      prisma.quotation.findUnique.mockResolvedValue(
+        fakeQuotationRow({ createdById: OTHER_USER_ID }),
+      );
+      await request(app.getHttpServer())
+        .post(url)
+        .set('Authorization', await asUser())
+        .expect(403);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('lets an Admin convert it; the invoice stays the owner’s and the log names the Admin (201)', async () => {
+      prisma.quotation.findUnique.mockResolvedValue(fakeQuotationRow());
+      await request(app.getHttpServer())
+        .post(url)
+        .set('Authorization', await asAdmin())
+        .expect(201);
+      expect(created().createdById).toBe(USER_ID);
+      expect(
+        (
+          prisma.tx.activityLog.create.mock.calls[0][0] as {
+            data: { actorId: string };
+          }
+        ).data.actorId,
+      ).toBe(ADMIN_ID);
+    });
+
+    it('refuses a quotation that is not approved yet (409)', async () => {
+      prisma.quotation.findUnique.mockResolvedValue(
+        fakeQuotationRow({ status: 'SUBMITTED' }),
+      );
+      const res = await request(app.getHttpServer())
+        .post(url)
+        .set('Authorization', await asUser())
+        .expect(409);
+      expect(res.body.message).toContain('APPROVED');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses an invoice that would go over the quotation, with what is left (409)', async () => {
+      prisma.quotation.findUnique.mockResolvedValue(fakeQuotationRow());
+      prisma.tx.invoice.aggregate.mockResolvedValue({
+        _sum: { subtotal: new Prisma.Decimal('6000.01') },
+      });
+      const res = await request(app.getHttpServer())
+        .post(url)
+        .set('Authorization', await asUser())
+        .send({ percent: '40' })
+        .expect(409);
+      expect(res.body.message).toContain('left to invoice');
+      expect(prisma.tx.invoice.create).not.toHaveBeenCalled();
+    });
+
+    it('is documented in Swagger with an optional percent body', () => {
+      const doc = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().addBearerAuth().build(),
+      );
+      expect(doc.paths['/invoice/from-quotation/{quotationId}']).toHaveProperty(
+        'post',
+      );
+      expect(Object.keys(doc.components?.schemas ?? {})).toContain(
+        'FromQuotationDto',
+      );
     });
   });
 
