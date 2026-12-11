@@ -11,6 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -20,10 +21,10 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentUser, type AuthUser } from '../auth/index.js';
+import { CurrentUser, Roles, type AuthUser } from '../auth/index.js';
 // DTO classes are imported as values (not `import type`) on purpose: Nest reads them at
 // runtime to validate the request, and a type-only import silently turns validation off.
-import { DocListQueryDto, type Paged } from '../common/index.js';
+import { DocListQueryDto, RejectDto, type Paged } from '../common/index.js';
 import {
   CreateQuotationDto,
   UpdateQuotationDto,
@@ -104,5 +105,55 @@ export class QuotationController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     return this.quotations.remove(user, id);
+  }
+
+  @Put(':id/submit')
+  @ApiOkResponse({
+    type: QuotationResponse,
+    description: 'DRAFT or REJECTED -> SUBMITTED; notifies all active admins',
+  })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse({ description: 'Not the owner (admins included)' })
+  @ApiConflictResponse({ description: 'Not DRAFT or REJECTED' })
+  submit(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<QuotationResponse> {
+    return this.quotations.submit(user, id);
+  }
+
+  @Put(':id/approve')
+  @Roles('ADMIN')
+  @ApiOkResponse({
+    type: QuotationResponse,
+    description:
+      'SUBMITTED -> APPROVED; an admin may approve their own (D8); notifies the owner',
+  })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse({ description: 'Not an admin' })
+  @ApiConflictResponse({ description: 'Not SUBMITTED' })
+  approve(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<QuotationResponse> {
+    return this.quotations.approve(user, id);
+  }
+
+  @Put(':id/reject')
+  @Roles('ADMIN')
+  @ApiOkResponse({
+    type: QuotationResponse,
+    description: 'SUBMITTED -> REJECTED with a reason; notifies the owner',
+  })
+  @ApiBadRequestResponse({ description: 'Missing or empty reason' })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse({ description: 'Not an admin' })
+  @ApiConflictResponse({ description: 'Not SUBMITTED' })
+  reject(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RejectDto,
+  ): Promise<QuotationResponse> {
+    return this.quotations.reject(user, id, dto.reason);
   }
 }

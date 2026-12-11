@@ -3,8 +3,23 @@ export {
   assertOwnerCanChange,
   OWNER_CHANGEABLE_STATUSES,
 } from './assert-owner-can-change.js';
+export {
+  assertTransition,
+  canTransition,
+  conditionalTransition,
+  runAfterCommit,
+  transitionData,
+  TRANSITIONS,
+} from './approval.js';
+export type {
+  ApprovalAction,
+  StatusUpdateDelegate,
+  TransitionData,
+  TransitionTarget,
+} from './approval.js';
 export { addDays } from './add-days.js';
 export { bangkokToday } from './bangkok-date.js';
+export { RejectDto } from './reject.dto.js';
 export {
   formatDateOnly,
   IsDateOnly,
