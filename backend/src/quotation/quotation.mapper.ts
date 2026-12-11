@@ -1,5 +1,5 @@
 import { formatDateOnly } from '../common/index.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import type {
   QuotationListItemResponse,
   QuotationResponse,
@@ -11,10 +11,14 @@ export const quotationListInclude = {
   approvedBy: { select: { id: true, name: true } },
 } satisfies Prisma.QuotationInclude;
 
-/** Same, plus the lines in order (detail, create and update). */
+/** Same, plus the lines in order and the subtotals of its non-REJECTED invoices (D22). */
 export const quotationInclude = {
   ...quotationListInclude,
   items: { orderBy: { lineNo: 'asc' } },
+  invoices: {
+    where: { status: { not: 'REJECTED' } },
+    select: { subtotal: true },
+  },
 } satisfies Prisma.QuotationInclude;
 
 export type QuotationListRow = Prisma.QuotationGetPayload<{
@@ -58,12 +62,29 @@ export function toQuotationListItem(
   };
 }
 
-/** A database row to the detail JSON of docs/api.md (list fields plus the lines). */
+/**
+ * A database row to the detail JSON of docs/api.md (list fields plus the lines).
+ * invoicedSubtotal: sum of the subtotals of the invoices loaded by quotationInclude
+ * (not REJECTED); remainingSubtotal: what is left of the quotation subtotal, never below 0 (D22).
+ */
 export function toQuotation(row: QuotationRow): QuotationResponse {
   // Typed as a plain object (not the Swagger class) so the spread below is a plain copy.
-  const listFields: Omit<QuotationResponse, 'items'> = toQuotationListItem(row);
+  const listFields: Omit<
+    QuotationResponse,
+    'items' | 'invoicedSubtotal' | 'remainingSubtotal'
+  > = toQuotationListItem(row);
+  const invoiced = row.invoices.reduce(
+    (sum, invoice) => sum.plus(invoice.subtotal),
+    new Prisma.Decimal(0),
+  );
+  const remaining = Prisma.Decimal.max(
+    row.subtotal.minus(invoiced),
+    new Prisma.Decimal(0),
+  );
   return {
     ...listFields,
+    invoicedSubtotal: money(invoiced),
+    remainingSubtotal: money(remaining),
     items: row.items.map((item) => ({
       lineNo: item.lineNo,
       description: item.description,

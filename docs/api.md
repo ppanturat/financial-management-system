@@ -64,11 +64,13 @@ Create or update body:
 
 Detail response adds: `id, number, status, subtotal, vatAmount, total, items[].lineNo, items[].lineTotal, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
 
+Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoices that are not REJECTED) and `remainingSubtotal` (quotation subtotal minus that, never below 0), both money strings (D22). The list does not.
+
 ## Invoice
 Same routes and rules as quotation under `/invoice`, plus:
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
-| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED and not invoiced yet (D6) |
+| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100); 409 if the invoices from this quotation would exceed its subtotal (D22) |
 
 Body adds `dueDate`, `paymentTerms`, and drops `validUntil`. Response adds `quotationId, quotationNumber, paidAmount`.
 

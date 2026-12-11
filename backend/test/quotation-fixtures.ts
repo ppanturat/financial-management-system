@@ -51,6 +51,7 @@ export function fakeQuotationRow(
         updatedAt: created,
       },
     ],
+    invoices: [],
     createdBy: { id: USER_ID, name: 'Somchai' },
     approvedBy: null,
     ...overrides,

@@ -43,6 +43,17 @@ export class QuotationListItemResponse {
 
 /** Response of POST /quotation, GET /quotation/:id and PUT /quotation/:id. */
 export class QuotationResponse extends QuotationListItemResponse {
+  @ApiProperty({
+    example: '4000.00',
+    description:
+      'Sum of the subtotals of this quotation’s invoices that are not REJECTED (D22)',
+  })
+  invoicedSubtotal: string;
+  @ApiProperty({
+    example: '6000.00',
+    description: 'Quotation subtotal minus invoicedSubtotal, never below 0 (D22)',
+  })
+  remainingSubtotal: string;
   @ApiProperty({ type: [QuotationItemResponse] })
   items: QuotationItemResponse[];
 }

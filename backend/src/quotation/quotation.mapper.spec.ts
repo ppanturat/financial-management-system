@@ -27,6 +27,8 @@ describe('toQuotation', () => {
       rejectReason: null,
       createdAt: '2026-12-11T05:00:00.000Z',
       updatedAt: '2026-12-11T05:00:00.000Z',
+      invoicedSubtotal: '0.00',
+      remainingSubtotal: '10000.00',
       items: [
         {
           lineNo: 1,
@@ -37,6 +39,39 @@ describe('toQuotation', () => {
         },
       ],
     });
+  });
+
+  it('sums the loaded invoices into invoicedSubtotal and remainingSubtotal (D22)', () => {
+    const json = toQuotation(
+      fakeQuotationRow({
+        invoices: [{ subtotal: dec('4000') }, { subtotal: dec('2500.5') }],
+      }),
+    );
+    expect(json.invoicedSubtotal).toBe('6500.50');
+    expect(json.remainingSubtotal).toBe('3499.50');
+  });
+
+  it('shows 0.00 remaining when the quotation is fully invoiced', () => {
+    const json = toQuotation(
+      fakeQuotationRow({ invoices: [{ subtotal: dec('10000') }] }),
+    );
+    expect(json.invoicedSubtotal).toBe('10000.00');
+    expect(json.remainingSubtotal).toBe('0.00');
+  });
+
+  it('never shows a negative remainingSubtotal', () => {
+    const json = toQuotation(
+      fakeQuotationRow({ invoices: [{ subtotal: dec('12000') }] }),
+    );
+    expect(json.invoicedSubtotal).toBe('12000.00');
+    expect(json.remainingSubtotal).toBe('0.00');
+  });
+
+  it('does not leak the invoice rows', () => {
+    const json = toQuotation(
+      fakeQuotationRow({ invoices: [{ subtotal: dec('100') }] }),
+    );
+    expect(json).not.toHaveProperty('invoices');
   });
 
   it('does not leak database-only fields', () => {
@@ -100,11 +135,18 @@ describe('toQuotation', () => {
 });
 
 describe('toQuotationListItem', () => {
-  it('is the detail without items', () => {
+  it('is the detail without items and the D22 invoice totals', () => {
     const row = fakeQuotationRow();
-    const { items: _items, ...detailWithoutItems } = toQuotation(row);
+    const {
+      items: _items,
+      invoicedSubtotal: _invoiced,
+      remainingSubtotal: _remaining,
+      ...detailWithoutItems
+    } = toQuotation(row);
     const item = toQuotationListItem(row);
     expect(item).toEqual(detailWithoutItems);
-    expect(item).not.toHaveProperty('items');
+    for (const key of ['items', 'invoicedSubtotal', 'remainingSubtotal']) {
+      expect(item).not.toHaveProperty(key);
+    }
   });
 });

@@ -72,7 +72,7 @@ Quotations, invoices and receipts all have:
 | --- | --- | --- |
 | id | uuid | PK |
 | number | text | unique, INV-YYYYMMDD-#### |
-| quotation_id | uuid | nullable, FK quotations, unique |
+| quotation_id | uuid | nullable, FK quotations, indexed (not unique, D22) |
 | issue_date | date | |
 | due_date | date | |
 | payment_terms | text | e.g. "Within 15 days" |

@@ -4,7 +4,6 @@ Test project for our cooperative senior project. All required features must work
 Web app for Quotations, Invoices and Receipts with approvals, notifications, roles and A4 PDF printing.
 
 ## Pending changes (read before working)
-- D22 (proposed by B, waiting for A): one quotation may get many invoices, capped at the quotation subtotal. Details and A's to-do list are in docs/DECISIONS.md. Until A confirms, "One invoice per quotation" below still applies. When you write quotation code, do not assume a quotation has a single invoice (do not rely on `quotation.invoice`).
 - D23 (proposed by B, waiting for A): company logo upload and settings. A's to-do is in docs/DECISIONS.md: the Supabase bucket `company-assets`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, the FormData change in `frontend/lib/api.ts`, and the Company settings changes in docs/api.md. When a task touches Storage, `lib/api.ts` or the Company settings section of docs/api.md, tell the user which of these items are still open. Never add a Storage policy for the `authenticated` role (D18 tokens have it).
 - A: delete an item from this section when its decision is confirmed or rejected.
 
@@ -48,7 +47,7 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - The owner can edit or delete only DRAFT or REJECTED documents. Submit is allowed from DRAFT or REJECTED.
 - APPROVED documents are locked. Nobody edits or deletes them.
 - Admin can approve or reject only SUBMITTED documents. Rejecting needs a reason.
-- Invoice: created directly, or from an APPROVED quotation (copy customer and items). One invoice per quotation (change proposed in D22, waiting for A).
+- Invoice: created directly, or from an APPROVED quotation (copy customer and items). One APPROVED quotation may have many invoices (D22): the subtotal of its invoices that are not REJECTED must not exceed the quotation subtotal (409 otherwise; lock the quotation row, then re-sum).
 - Receipt: only from an APPROVED invoice. The total of an invoice's non-rejected receipts must not exceed the invoice total.
 - Numbers: `Q-YYYYMMDD-####`, `INV-YYYYMMDD-####`, `RC-YYYYMMDD-####` from `document_counters`, assigned on create inside a transaction.
 - Every create, update, delete, submit, approve and reject writes an `activity_logs` row in the same transaction.
