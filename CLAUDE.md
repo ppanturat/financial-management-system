@@ -3,6 +3,10 @@
 Test project for our cooperative senior project. All required features must work online by 13 Dec 2026. 14 Dec is the buffer, 15 Dec is the hard deadline.
 Web app for Quotations, Invoices and Receipts with approvals, notifications, roles and A4 PDF printing.
 
+## Pending changes (read before working)
+- D22 (proposed by B, waiting for A): one quotation may get many invoices, capped at the quotation subtotal. Details and A's to-do list are in docs/DECISIONS.md. Until A confirms, "One invoice per quotation" below still applies. When you write quotation code, do not assume a quotation has a single invoice (do not rely on `quotation.invoice`).
+- A: delete this section when D22 is confirmed or rejected.
+
 ## Docs (read only the one you need)
 - docs/assignment/spec.md: original requirements (given to us; do not edit)
 - docs/schema.md: database tables (source of truth)
@@ -43,7 +47,7 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - The owner can edit or delete only DRAFT or REJECTED documents. Submit is allowed from DRAFT or REJECTED.
 - APPROVED documents are locked. Nobody edits or deletes them.
 - Admin can approve or reject only SUBMITTED documents. Rejecting needs a reason.
-- Invoice: created directly, or from an APPROVED quotation (copy customer and items). One invoice per quotation.
+- Invoice: created directly, or from an APPROVED quotation (copy customer and items). One invoice per quotation (change proposed in D22, waiting for A).
 - Receipt: only from an APPROVED invoice. The total of an invoice's non-rejected receipts must not exceed the invoice total.
 - Numbers: `Q-YYYYMMDD-####`, `INV-YYYYMMDD-####`, `RC-YYYYMMDD-####` from `document_counters`, assigned on create inside a transaction.
 - Every create, update, delete, submit, approve and reject writes an `activity_logs` row in the same transaction.
