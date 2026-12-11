@@ -97,12 +97,14 @@ const NO_RETRY = new Set(["/auth/login", "/auth/refresh"]);
 
 async function send(path: string, opts: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  // A FormData body is sent as is: the browser adds Content-Type with the multipart boundary.
+  const form = opts.body instanceof FormData ? opts.body : null;
+  if (opts.body !== undefined && !form) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   return fetch(`/api${path}`, {
     method: opts.method ?? "GET",
     headers,
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    body: form ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
     credentials: "same-origin",
     cache: "no-store",
     signal: opts.signal,
