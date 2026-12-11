@@ -68,6 +68,7 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - No CORS needed in production (same-site via `/api`). Allow `FRONTEND_URL` only for local development.
 - Never commit `.env`. Add every new variable to `.env.example`.
 - Frontend: all API calls go through `frontend/lib/api.ts`, with types that match docs/api.md.
+- Typed API functions for each feature live in lib/<feature>-api.ts and call api().
 
 ## For B and C: auth helpers
 - Backend: every route needs a login by default (global guards). Import from `src/auth/index.js`:

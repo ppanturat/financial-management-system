@@ -1,5 +1,5 @@
-import { PageTitle } from "@/components/page-title";
+import { QuotationList } from "@/components/quotation/quotation-list";
 
 export default function Page() {
-  return <PageTitle>Quotations</PageTitle>;
+  return <QuotationList />;
 }
