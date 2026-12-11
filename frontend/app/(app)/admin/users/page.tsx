@@ -1,10 +1,10 @@
 import { AdminOnly } from "@/components/admin-only";
-import { PageTitle } from "@/components/page-title";
+import { UsersScreen } from "@/components/users/users-screen";
 
 export default function Page() {
   return (
     <AdminOnly>
-      <PageTitle>Users</PageTitle>
+      <UsersScreen />
     </AdminOnly>
   );
 }
