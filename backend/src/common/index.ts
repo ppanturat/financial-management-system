@@ -17,6 +17,7 @@ export type {
   TransitionData,
   TransitionTarget,
 } from './approval.js';
+export { addDays } from './add-days.js';
 export { bangkokToday } from './bangkok-date.js';
 export { RejectDto } from './reject.dto.js';
 export {

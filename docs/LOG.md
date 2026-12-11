@@ -2,6 +2,10 @@
 
 What happened and why, so anyone can catch up. Newest first. One short entry per day, written by whoever opens the evening PR. Refer to decisions by ID (docs/DECISIONS.md).
 
+## 2026-12-11 (Fri)
+- B: invoice module merged (PR #11): POST /invoice, GET /invoice, GET /invoice/:id, plus shared helpers in `backend/src/common`.
+- B proposed D22: one quotation can have many invoices, capped at the quotation subtotal. Waiting for A. It needs a schema change and doc updates that only A may make (listed in D22).
+
 ## 2026-12-10 (Thu)
 - Repo created with docs/ and CLAUDE.md (no app code yet).
 - Team meeting. Roles: A = Dear (lead), B = Risa, C = P.
