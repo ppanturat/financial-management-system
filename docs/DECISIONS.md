@@ -1,9 +1,10 @@
 # Decisions
 
 Architecture and process decisions and their status. History is in docs/LOG.md.
-Anyone can propose a decision in a pull request. A approves anything that changes a shared file (schema, auth, api.md, CLAUDE.md).
-Status: Confirmed = agreed, build to it. Proposed = written up, waiting for A. Open = not decided yet.
-Roles: A = Dear (lead), B = Risa, C = P.
+- Anyone can propose a decision in a pull request. A approves anything that changes a shared file (schema, auth, api.md, CLAUDE.md).
+- Status: Confirmed = agreed, build to it. Proposed = written up, waiting for A. Open = not decided yet. Replaced = no longer in force; see the decision that replaced it.
+- IDs are never reused or renumbered. D19: not used.
+- Roles: A = Dear (lead), B = Risa, C = P.
 
 ## Confirmed
 | ID | Decision | Owner |
@@ -13,7 +14,6 @@ Roles: A = Dear (lead), B = Risa, C = P.
 | D3 | Scope: all required features incl. PDF, email, LINE, realtime. Online by the night of 13 Dec, buffer 14 Dec, hard deadline 15 Dec. Optional items (dashboard, payment gateway, etc.) decided on the evening of 13 Dec, only if every required item is done. | All |
 | D4 | Line items in one document_items table. Numbers Q-/INV-/RC-YYYYMMDD-#### from document_counters inside a transaction. | A |
 | D5 | created_by on every document; users see only their own; activity_logs carry doc_type and doc_id. | A |
-| D6 | invoices.quotation_id nullable and unique (one invoice per quotation). Replaced by D22. | B |
 | D7 | DRAFT and REJECTED can be edited, deleted and (re)submitted; APPROVED is locked. | A |
 | D8 | An Admin may approve their own documents. activity_logs record both creator and approver: the creator is `created_by`, the approver is the `actor_id` of the APPROVE row in activity_logs. | A |
 | D9 | Several receipts per invoice; non-rejected receipts cannot exceed the invoice total. | B |
@@ -31,15 +31,15 @@ Roles: A = Dear (lead), B = Risa, C = P.
 | D22 | One approved quotation can have many invoices (deposit, milestones, balance). `invoices.quotation_id` stays nullable and keeps a normal index but is no longer unique. `POST /invoice/from-quotation/:quotationId` takes an optional body `{ "percent": "40.00" }` (above 0, at most 100). Omitted or 100 copies the items and amounts. Below 100 makes one line "N% of quotation <number>" (quantity 1), with VAT from the quotation's rate. Cap: for one quotation, the subtotal (before VAT) of all its invoices that are not REJECTED (DRAFT, SUBMITTED, APPROVED) must not exceed the quotation subtotal, otherwise 409. In the transaction, lock the quotation row (SELECT ... FOR UPDATE), then re-sum. Runs on invoice create, edit and resubmit from REJECTED (same pattern as D15). Receipts are unchanged (D9). Replaces D6. | B (owner), A |
 | D23 | Company logo and settings (step 6). The logo is uploaded through the backend (`POST /settings/company/logo`) with the Supabase secret key into the public bucket `company-assets`. There is no Storage policy, and none for `authenticated` may be added, because D18 gives every user a token with that role. The file type is checked by its first bytes (PNG or JPG), max 2 MB, and every upload gets a new object name. `PATCH /settings/company` rejects `logoUrl`; only the upload sets it. | B (owner), A |
 
+D23 follow-ups for A: all done (bucket, env vars, `lib/api.ts` FormData in PR #29, api.md in PR #31). The full checklist is in docs/LOG.md, 2026-12-11, A.
+
 ## Proposed (waiting for A)
 (none)
 
-### D23: changes for A (Supabase dashboard and A's files, needed for the logo upload)
-All done: bucket and env vars set up, FormData change merged in `frontend/lib/api.ts` (PR #29), api.md updated.
-- Supabase Storage: create the bucket `company-assets` with Public ON, file size limit 2 MB, allowed MIME types `image/png` and `image/jpeg`. Add no policies: the backend uploads with the secret key, which bypasses RLS.
-- Environment: set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the Vercel backend project and in your local `backend/.env` (backend only, never in the frontend). Confirm the names, because D18 reuses the secret key. Only the logo upload needs them (it answers 503 without them). Both are already in `backend/.env.example`.
-- `frontend/lib/api.ts`, in `send()`: when `opts.body instanceof FormData`, send it as is, with no `Content-Type` header and no `JSON.stringify` (the browser adds the multipart boundary). B adds this as its own commit in the frontend PR; approve it there.
-- `docs/api.md`, Company settings: PATCH takes the fields of docs/schema.md except `logo_url` (a `logoUrl` in the body is a 400). The logo route can answer 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused) and 503 (storage not configured). GET also returns `defaultVatRate` (string, "7.00"), `defaultQuoteValidDays` and `updatedAt`.
-
 ## Open
 (none)
+
+## Replaced
+| ID | Decision | Owner |
+| --- | --- | --- |
+| D6 | invoices.quotation_id nullable and unique (one invoice per quotation). Replaced by D22. | B |

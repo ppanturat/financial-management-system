@@ -13,7 +13,7 @@ Changes go through A only. Swagger at `/docs` must match this file. Decision IDs
 - JSON only. Money is a string with 2 decimals, e.g. `"1070.00"`. Dates are `YYYY-MM-DD`.
 - Lists accept `?page=1&pageSize=20&status=&search=` and return `{ "data": [], "total": 0, "page": 1, "pageSize": 20 }`.
 - Errors return `{ "statusCode": 400, "message": "text or list", "error": "Bad Request" }`.
-- 401 = not logged in, 403 = wrong role or not owner, 404 = not found, 409 = wrong status for this action.
+- 401 = not logged in, 403 = wrong role or not owner, 404 = not found, 409 = conflict with the current state (wrong status for this action, the D22 cap, or a duplicate unique value such as a user's email).
 - Users see only their own documents. Admin sees all.
 
 ## Auth
@@ -71,6 +71,15 @@ Create or update body:
 Detail response adds: `id, number, status, subtotal, vatAmount, total, items[].lineNo, items[].lineTotal, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
 
 Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoices that are not REJECTED) and `remainingSubtotal` (quotation subtotal minus that, never below 0), both money strings (D22). The list does not.
+
+## Edit and delete rules (quotation and invoice)
+- Backend: use `assertOwnerCanChange(doc, user)` from `src/common/`.
+- Order of checks: body validation (400) -> not found (404) -> not the owner, admins included (403) -> not DRAFT or REJECTED (409).
+- The write also filters on the status, so a status change made in between gives 409.
+- PUT is a full update: replace all item rows and recalculate totals.
+- PUT keeps the status (REJECTED stays REJECTED) and the `rejectReason`. A missing `issueDate` keeps the stored one.
+- DELETE returns 204 with no body. Items go with the document (cascade).
+- UPDATE and DELETE activity logs include `{ number }`.
 
 ## Invoice
 Same routes and rules as quotation under `/invoice`, plus:

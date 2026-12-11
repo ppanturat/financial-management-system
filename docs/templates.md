@@ -1,7 +1,9 @@
 # Print templates (A4)
 
-Converted from docs/assignment/Financial_Document_Templates.docx. Values in [brackets] come from company_settings or the document.
-All three share the same header. Logo top left, company details beside or below it. Optional header_text and footer_text from settings.
+Converted from docs/assignment/Financial_Document_Templates.docx.
+- Values in [brackets] come from company_settings or the document.
+- All three share the same header: logo top left, company details beside or below it.
+- Optional header_text and footer_text come from settings.
 
 ## Shared header
 ```

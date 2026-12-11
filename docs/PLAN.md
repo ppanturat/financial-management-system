@@ -1,7 +1,8 @@
 # Plan: who does what, and when
 
 Goal: every required feature works on the live site by the night of 13 Dec. 14 Dec is the buffer. 15 Dec is the hard deadline.
-Tick items when they are merged into `main` and work online. Decision IDs (D#) are in docs/DECISIONS.md.
+- Tick an item when it is merged into `main`. Until someone has checked it on the live site, it also says "(merged, check online)".
+- Decision IDs (D#) are in docs/DECISIONS.md.
 
 ## Team milestones
 | When | Done means |
@@ -24,18 +25,18 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] Supabase: check JWT Keys for a usable shared secret (D18), note it for Sat (legacy shared secret exists, saved privately)
 - Fri 11
   - [x] Login, refresh cookie, logout, roles, guards, `/api` rewrite (D12) (by noon) (done Thu 10)
-  - [ ] Stub `notify()` writing in-app rows only (D20) (morning)
-  - [ ] App layout and navigation (by noon)
-  - [ ] Admin user management
-  - [ ] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies)
-  - [ ] Activity logs written for every action
+  - [x] Stub `notify()` writing in-app rows only (D20) (morning) (PR #15) (merged, check online)
+  - [x] App layout and navigation (by noon) (PR #16) (merged, check online)
+  - [x] Admin user management (API PR #28, screen PR #30) (merged, check online)
+  - [x] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies) (API PRs #17, #20, screens PR #25) (merged, check online)
+  - [ ] Activity logs written for every action (done for quotations, invoices, users and login; receipts not built yet)
 - Sat 12
   - [ ] LINE linking and LINE send on submit, approve, reject
-  - [ ] Activity log page for admin, request logging middleware
+  - [ ] Activity log page for admin, request logging middleware (middleware already in `main`; the page is a placeholder)
   - [ ] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts (D18)
 - Sun 13
   - [ ] Permission and input validation check, response time check (<300 ms)
-  - [ ] Swagger at `/docs`, Dockerfile, `.env.example`
+  - [ ] Swagger at `/docs`, Dockerfile, `.env.example` (Swagger and `.env.example` exist; no Dockerfile yet)
 
 ## B: Risa
 Owns: invoices, receipts, company settings and logo upload, email sending, in-app notifications, realtime, responsive UI.
@@ -45,8 +46,8 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [ ] Test that an email sent with waitUntil arrives after the response (proves D17) (new)
 - Fri 11
   - [x] Invoice API: create, list, detail, edit, delete, submit, approve, reject, from quotation with percent (PRs #11, #19, #22)
-  - [ ] Invoice screens: list, detail, create and edit form, from quotation (PR open; tick after it is merged and checked online)
-  - [ ] Company settings and logo upload
+  - [x] Invoice screens: list, detail, create and edit form, from quotation (PR #23) (merged, check online)
+  - [x] Company settings and logo upload (backend PR #24, screen PR #29) (merged, check online)
 - Sat 12
   - [ ] Receipt API and screens, payment rules (D9, D15)
   - [ ] Email sending on submit, approve, reject (document summary)
@@ -60,11 +61,12 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
 - Thu 10
   - [x] LINE Official Account + Messaging API channel, test message to own phone
   - [x] Email sender (Gmail app password) and test email
-  - [ ] Draft quotation PDF from docs/templates.md
+  - [x] Draft quotation PDF from docs/templates.md (PR #21)
 - Fri 11
-  - [ ] Quotation PDF with company settings
+  - [x] CI workflow on pull requests into `main` (PR #14) (not in the original plan)
+  - [x] Quotation PDF with company settings (PR #21) (merged, check online)
 - Sat 12
-  - [ ] Invoice and receipt PDFs
+  - [x] Invoice and receipt PDFs (PR #21) (merged, check online; the receipt PDF needs the receipt API)
 - Sun 13
   - [ ] Sample data seed, setup guide (README), test as User and as Admin
 - Mon 14

@@ -1,7 +1,9 @@
 # Database schema
 
-Postgres on Supabase, managed with Prisma. All ids are UUID. All tables have `created_at` and `updated_at` unless noted. Money is `numeric(12,2)`.
-Changes go through A only.
+Postgres on Supabase, managed with Prisma. Changes go through A only.
+- All ids are UUID.
+- All tables have `created_at` and `updated_at` unless noted.
+- Money is `numeric(12,2)`.
 
 ## Enums
 - `role`: ADMIN, USER

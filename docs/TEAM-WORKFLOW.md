@@ -13,8 +13,10 @@
 ## Finishing a piece
 1. Build and lint pass.
 2. Ask Claude Code: "Commit my changes with a clear message and push this branch."
-3. On GitHub, open a pull request into `main`. A reviews and merges (or B if A is busy).
-4. Delete the branch after merging.
+3. On GitHub, open a pull request into `main`.
+4. CI must pass before merge. It runs on every pull request into `main` (`.github/workflows/ci.yml`).
+5. A reviews and merges (or B if A is busy).
+6. Delete the branch after merging.
 
 ## Rules
 - Never commit `.env` or any password, key or token.
