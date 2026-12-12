@@ -16,6 +16,7 @@ const CHECK_EVERY_MS = 3000;
 
 function timeOf(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Bangkok", // D16: the same clock as the rest of the app
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -105,9 +106,25 @@ export function LineCard() {
           </div>
         ) : link && !expired ? (
           <div className="flex flex-col gap-4 rounded-2xl bg-lime-50 p-5">
-            <p className="text-sm font-medium text-forest-900">
-              Send this code to our LINE account
-            </p>
+            <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm font-medium text-forest-900">
+              <li>
+                {link.addFriendUrl ? (
+                  <a
+                    href={link.addFriendUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-lavender-text underline"
+                  >
+                    Add our LINE account as a friend
+                    <ExternalLink size={14} aria-hidden />
+                  </a>
+                ) : (
+                  "Add our LINE account as a friend"
+                )}
+                , if you haven&apos;t yet.
+              </li>
+              <li>Send it this code in a LINE chat.</li>
+            </ol>
             <p
               className="font-mono text-4xl font-semibold tracking-[0.3em] text-forest-900 select-all"
               aria-label={`Code ${link.code.split("").join(" ")}`}
@@ -118,17 +135,6 @@ export function LineCard() {
               Valid until {timeOf(link.expiresAt)}. This page updates by itself
               once LINE replies &quot;Linked&quot;.
             </p>
-            {link.addFriendUrl ? (
-              <a
-                href={link.addFriendUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-lavender-text underline"
-              >
-                Add our LINE account as a friend
-                <ExternalLink size={14} aria-hidden />
-              </a>
-            ) : null}
           </div>
         ) : (
           <div className="flex flex-col gap-3">

@@ -68,7 +68,7 @@ export class DashboardService {
       receipts,
       invoiced,
       received,
-      outstanding,
+      unpaidBalance,
       waiting,
     ] = await Promise.all([
       this.prisma.quotation.groupBy(countArgs),
@@ -114,7 +114,7 @@ export class DashboardService {
     // GREATEST already keeps each invoice at 0 or more; this guards the empty (NULL) sum too.
     const left = Prisma.Decimal.max(
       0,
-      new Prisma.Decimal(outstanding[0]?.sum ?? 0),
+      new Prisma.Decimal(unpaidBalance[0]?.sum ?? 0),
     );
 
     return {
@@ -124,7 +124,7 @@ export class DashboardService {
         counts.invoice.SUBMITTED +
         counts.receipt.SUBMITTED,
       thisMonth: monthly[monthly.length - 1],
-      outstanding: left.toFixed(2),
+      unpaidBalance: left.toFixed(2),
       monthly,
       waitingForApproval: waiting,
     };

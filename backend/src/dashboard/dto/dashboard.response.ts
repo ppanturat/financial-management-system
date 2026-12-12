@@ -61,9 +61,9 @@ export class DashboardResponse {
   @ApiProperty({
     example: '2280.00',
     description:
-      'Sum over APPROVED invoices of total minus their APPROVED receipts, each never below 0',
+      'Unpaid balance: sum over APPROVED invoices of total minus their APPROVED receipts, each never below 0',
   })
-  outstanding: string;
+  unpaidBalance: string;
 
   @ApiProperty({
     type: DashboardMonthResponse,

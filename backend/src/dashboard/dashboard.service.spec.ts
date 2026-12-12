@@ -15,7 +15,7 @@ function setup(
   opts: {
     invoiced?: MonthRow[];
     received?: MonthRow[];
-    outstanding?: Prisma.Decimal | string | null;
+    unpaidBalance?: Prisma.Decimal | string | null;
     waiting?: { quotation?: object[]; invoice?: object[]; receipt?: object[] };
   } = {},
 ) {
@@ -53,7 +53,7 @@ function setup(
         return Promise.resolve(opts.invoiced ?? []);
       if (sql.text.includes('"payment_date"'))
         return Promise.resolve(opts.received ?? []);
-      return Promise.resolve([{ sum: opts.outstanding ?? null }]);
+      return Promise.resolve([{ sum: opts.unpaidBalance ?? null }]);
     }),
   };
   const service = new DashboardService(db as unknown as PrismaService);
@@ -174,16 +174,16 @@ describe('DashboardService.get', () => {
     });
   });
 
-  it('outstanding: per-invoice GREATEST in SQL, and never below 0', async () => {
-    const one = setup({ outstanding: dec('2280') });
-    expect((await one.service.get(admin, now)).outstanding).toBe('2280.00');
+  it('unpaidBalance: per-invoice GREATEST in SQL, and never below 0', async () => {
+    const one = setup({ unpaidBalance: dec('2280') });
+    expect((await one.service.get(admin, now)).unpaidBalance).toBe('2280.00');
     expect(one.raw[2].text).toContain('GREATEST(');
 
-    const empty = setup({ outstanding: null });
-    expect((await empty.service.get(admin, now)).outstanding).toBe('0.00');
+    const empty = setup({ unpaidBalance: null });
+    expect((await empty.service.get(admin, now)).unpaidBalance).toBe('0.00');
 
-    const negative = setup({ outstanding: dec('-5.25') });
-    expect((await negative.service.get(admin, now)).outstanding).toBe('0.00');
+    const negative = setup({ unpaidBalance: dec('-5.25') });
+    expect((await negative.service.get(admin, now)).unpaidBalance).toBe('0.00');
   });
 
   it('admin: merges the 3 types and keeps the 5 oldest SUBMITTED', async () => {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { ErrorBanner } from "@/components/doc/error-banner";
-import { baht, formatDate } from "@/components/doc/format";
+import { baht, formatDate, formatDateTime } from "@/components/doc/format";
 import { Card, buttonClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { StatusBadge, type DocumentStatus } from "@/components/status-badge";
@@ -14,6 +14,7 @@ import {
   type DocType,
   type WaitingDocument,
 } from "@/lib/dashboard-api";
+import { documentLink, listNotifications, markRead, type AppNotification } from "@/lib/notification-api";
 import { useLoad } from "@/lib/use-load";
 import { useRealtime } from "@/lib/use-realtime";
 
@@ -77,13 +78,16 @@ export function DashboardScreen() {
             <MonthlyChart months={data.monthly} />
             <StatusCounts counts={data.counts} />
           </div>
-          {data.waitingForApproval ? (
-            <WaitingList docs={data.waitingForApproval} total={data.pendingApprovals} />
-          ) : null}
+          <div className="grid gap-5 xl:grid-cols-2">
+            {data.waitingForApproval ? (
+              <WaitingList docs={data.waitingForApproval} total={data.pendingApprovals} />
+            ) : null}
+            <LatestNotifications />
+          </div>
         </div>
       ) : !error ? (
         <p className="text-sm text-muted" aria-live="polite">
-          Loading…
+          Loading...
         </p>
       ) : null}
     </div>
@@ -95,7 +99,7 @@ function StatTiles({ data, isAdmin }: { data: Dashboard; isAdmin: boolean }) {
   const tiles = [
     { label: "Invoiced this month", value: baht(data.thisMonth.invoiced), hint: `Approved invoices, ${month}` },
     { label: "Received this month", value: baht(data.thisMonth.received), hint: `Approved receipts, ${month}` },
-    { label: "Outstanding", value: baht(data.outstanding), hint: "Approved invoices not yet paid" },
+    { label: "Unpaid balance", value: baht(data.unpaidBalance), hint: "Approved invoices not yet paid" },
     {
       label: "Pending approvals",
       value: String(data.pendingApprovals),
@@ -134,6 +138,9 @@ function MonthlyChart({ months }: { months: DashboardMonth[] }) {
           Received
         </span>
       </div>
+      {max === 0 ? (
+        <p className="mb-2 text-sm text-muted">No approved invoices or receipts in these 6 months yet.</p>
+      ) : null}
       <ul className="flex h-48 items-stretch gap-2 border-b border-line">
         {months.map((m) => (
           <li key={m.month} className="flex flex-1 flex-col justify-end">
@@ -245,6 +252,77 @@ function WaitingList({ docs, total }: { docs: WaitingDocument[]; total: number }
             </p>
           ) : null}
         </>
+      )}
+    </Card>
+  );
+}
+
+const LATEST = 5;
+
+/**
+ * The 5 newest notifications. Opening one goes to its document and marks it read,
+ * as on the notifications screen (the link does not wait; a failure leaves it unread).
+ * markRead tells the header bell to refetch its count.
+ */
+function LatestNotifications() {
+  const { data, error, reload } = useLoad(
+    (signal) => listNotifications({ page: 1, pageSize: LATEST, unread: false }, signal),
+    "latest-notifications",
+  );
+  useRealtime(["QUOTATION", "INVOICE", "RECEIPT"], reload);
+
+  function opened(n: AppNotification) {
+    if (!n.readAt) void markRead(n.id).then(reload, () => {});
+  }
+
+  const rows = data?.data ?? [];
+  return (
+    <Card>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">Latest notifications</h2>
+        <Link href="/notifications" className={`text-[13px] font-semibold text-lavender-text hover:underline ${tapArea}`}>
+          See all
+        </Link>
+      </div>
+      {error ? (
+        <ErrorBanner error={error} onRetry={reload} />
+      ) : !data ? (
+        <p className="text-sm text-muted">Loading...</p>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted">
+          No notifications yet. You&apos;ll see one here when a document is submitted, approved or rejected.
+        </p>
+      ) : (
+        <ul className="flex flex-col">
+          {rows.map((n) => {
+            const unread = n.readAt === null;
+            const { href, label } = documentLink(n);
+            return (
+              <li
+                key={n.id}
+                className="relative flex items-center gap-3 border-t border-[#EEF0EE] py-3 first:border-t-0"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm leading-snug break-words ${unread ? "font-semibold" : ""}`}>{n.message}</p>
+                  <p className="text-xs text-muted">{formatDateTime(n.createdAt)}</p>
+                  {/* The ::after stretches the link over the row, so a tap anywhere opens the document. */}
+                  <Link
+                    href={href}
+                    onClick={() => opened(n)}
+                    className="text-[13px] font-semibold text-lavender-text outline-none after:absolute after:inset-0 hover:underline focus-visible:after:ring-2 focus-visible:after:ring-lavender-500"
+                  >
+                    {label}
+                  </Link>
+                </div>
+                {unread ? (
+                  <span className="size-2.5 shrink-0 rounded-full bg-lavender-500">
+                    <span className="sr-only">Unread</span>
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </Card>
   );

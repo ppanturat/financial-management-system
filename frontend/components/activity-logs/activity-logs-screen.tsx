@@ -27,7 +27,7 @@ const ACTION_LABELS: Record<string, string> = {
   SUBMIT: "Submitted",
   APPROVE: "Approved",
   REJECT: "Rejected",
-  LOGIN: "Logged in",
+  LOGIN: "Signed in",
   USER_CREATE: "Added a user",
   USER_UPDATE: "Changed a user",
 };
@@ -190,6 +190,11 @@ export function ActivityLogsScreen() {
             />
           </Field>
         </div>
+        {filtered ? (
+          <button type="button" onClick={clearFilters} className={buttonClass("secondary", "self-start")}>
+            Clear filters
+          </button>
+        ) : null}
       </div>
 
       <ErrorBanner error={users.error} onRetry={users.reload} />

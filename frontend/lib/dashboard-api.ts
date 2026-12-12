@@ -34,7 +34,7 @@ export type Dashboard = {
   pendingApprovals: number;
   thisMonth: DashboardMonth;
   /** APPROVED invoices minus their APPROVED receipts, each never below 0. */
-  outstanding: string;
+  unpaidBalance: string;
   /** The last 6 Bangkok months, oldest first. */
   monthly: DashboardMonth[];
   /** Admin: the 5 oldest SUBMITTED documents. Null for a USER. */

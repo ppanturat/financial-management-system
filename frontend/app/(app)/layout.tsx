@@ -2,11 +2,14 @@
 
 import { AppShell } from "@/components/app-shell";
 import { RequireAuth } from "@/components/auth-provider";
+import { UnreadProvider } from "@/components/unread-provider";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <RequireAuth>
-      <AppShell>{children}</AppShell>
+      <UnreadProvider>
+        <AppShell>{children}</AppShell>
+      </UnreadProvider>
     </RequireAuth>
   );
 }

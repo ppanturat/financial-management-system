@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Ellipsis, LogOut, X } from "lucide-react";
+import { Bell, Ellipsis, LogOut, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { badgeText, unreadLabel, useUnread } from "@/components/unread-provider";
 import {
   adminNav,
   isActive,
@@ -21,9 +22,46 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 bg-surface">
       <Sidebar />
-      <main className="min-w-0 flex-1 p-4 pb-28 md:p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-4 pb-28 md:p-8">
+        <Header />
+        {children}
+      </main>
       <MobileTabBar />
     </div>
+  );
+}
+
+/** Top row of every page: the notifications bell, top right (DESIGN.md Layout). */
+function Header() {
+  return (
+    <header className="-mt-1 mb-2 flex justify-end md:-mt-4">
+      <NotificationBell />
+    </header>
+  );
+}
+
+/** Bell with a red unread count (9+ above 9), linking to /notifications. */
+function NotificationBell() {
+  const { unread } = useUnread();
+  const pathname = usePathname();
+  const active = isActive(pathname, "/notifications");
+  return (
+    <Link
+      href="/notifications"
+      aria-label={unreadLabel(unread)}
+      aria-current={active ? "page" : undefined}
+      className={`relative flex size-11 items-center justify-center rounded-xl border border-line bg-card text-forest-900 hover:bg-surface ${focusRing}`}
+    >
+      <Bell size={20} aria-hidden />
+      {unread ? (
+        <span
+          aria-hidden
+          className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D93A2F] px-1 text-[11px] leading-none font-semibold text-white ring-2 ring-surface"
+        >
+          {badgeText(unread)}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 
@@ -38,11 +76,14 @@ function NavLink({
 }) {
   const active = isActive(pathname, item.href);
   const Icon = item.icon;
+  const { unread } = useUnread();
+  const count = item.href === "/notifications" && unread ? unread : 0;
   return (
     <Link
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
+      aria-label={count ? unreadLabel(count) : undefined}
       className={`flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium ${focusRing} ${
         active
           ? "bg-gradient-to-r from-forest-700 to-forest-900 text-white"
@@ -51,6 +92,14 @@ function NavLink({
     >
       <Icon size={20} aria-hidden />
       {item.label}
+      {count ? (
+        <span
+          aria-hidden
+          className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D93A2F] px-1.5 text-[11px] font-semibold text-white"
+        >
+          {badgeText(count)}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -78,7 +127,7 @@ function UserBlock() {
         className={`mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card font-medium ${focusRing}`}
       >
         <LogOut size={18} aria-hidden />
-        Log out
+        Sign out
       </button>
     </div>
   );
@@ -119,6 +168,7 @@ function MobileTabBar() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const [moreOpen, setMoreOpen] = useState(false);
+  const { unread } = useUnread();
 
   const moreMain = mainNav.filter(
     (i) => !mobileTabs.some((t) => t.href === i.href),
@@ -204,9 +254,15 @@ function MobileTabBar() {
           type="button"
           onClick={() => setMoreOpen((o) => !o)}
           aria-expanded={moreOpen}
+          aria-label={unread ? `More, ${unread} unread notifications` : undefined}
           className={`flex min-h-11 flex-col items-center gap-1 rounded-xl text-xs font-medium ${focusRing}`}
         >
-          <TabIcon icon={Ellipsis} active={moreActive || moreOpen} />
+          <span className="relative">
+            <TabIcon icon={Ellipsis} active={moreActive || moreOpen} />
+            {unread ? (
+              <span aria-hidden className="absolute top-0 right-2 size-2.5 rounded-full bg-[#D93A2F] ring-2 ring-card" />
+            ) : null}
+          </span>
           More
         </button>
       </nav>

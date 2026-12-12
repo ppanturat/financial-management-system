@@ -23,13 +23,14 @@ import {
   type Quotation,
 } from "@/lib/quotation-api";
 import { useLoad } from "@/lib/use-load";
+import { toCents } from "@/lib/money";
 import { useRealtime } from "@/lib/use-realtime";
 
 export function QuotationDetail({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const { data: quotation, error, reload } = useLoad((signal) => getQuotation(id, signal), id);
-  useRealtime(["QUOTATION"], reload);
+  useRealtime(["QUOTATION", "INVOICE"], reload); // Invoices change what is left to invoice.
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [rejecting, setRejecting] = useState(false);
@@ -45,6 +46,9 @@ export function QuotationDetail({ id }: { id: string }) {
   }
 
   const can = quotationActions(quotation, user);
+  // D22: invoices that are not REJECTED use up the subtotal. With nothing left the
+  // from-quotation screen can only say so, so the button is hidden instead.
+  const fullyInvoiced = quotation.status === "APPROVED" && (toCents(quotation.remainingSubtotal) ?? 0) === 0;
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
@@ -91,9 +95,8 @@ export function QuotationDetail({ id }: { id: string }) {
             Reject
           </Button>
         ) : null}
-        {can.canCreateInvoice ? (
-          // Links to B's from-quotation screen. Whether this quotation still has room for an
-          // invoice is the backend's call (D22 pending), so we don't read quotation.invoice here.
+        {can.canCreateInvoice && !fullyInvoiced ? (
+          // B's from-quotation screen; the backend still checks the D22 cap.
           <LinkButton href={`/invoices/from-quotation/${id}`} variant="primary">
             <FilePlus2 size={18} aria-hidden />
             Create invoice
@@ -115,7 +118,7 @@ export function QuotationDetail({ id }: { id: string }) {
       </div>
 
       <ErrorBanner error={actionError} onRetry={reload} />
-      <StatusBanner quotation={quotation} isOwner={can.isOwner} />
+      <StatusBanner quotation={quotation} isOwner={can.isOwner} fullyInvoiced={fullyInvoiced} />
 
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_34rem] flex-col gap-5">
@@ -143,6 +146,12 @@ export function QuotationDetail({ id }: { id: string }) {
             <Row label="Created by" value={quotation.createdBy.name} />
             <Row label="Issued" value={formatDate(quotation.issueDate)} />
             <Row label="Valid until" value={formatDate(quotation.validUntil)} />
+            {quotation.status === "APPROVED" ? (
+              <>
+                <Row label="Invoiced (before VAT)" value={baht(quotation.invoicedSubtotal)} />
+                <Row label="Left to invoice" value={baht(quotation.remainingSubtotal)} />
+              </>
+            ) : null}
           </Card>
           {quotation.notes ? (
             <Card title="Notes">
@@ -192,7 +201,15 @@ function Breadcrumb({ label }: { label: string }) {
   );
 }
 
-function StatusBanner({ quotation, isOwner }: { quotation: Quotation; isOwner: boolean }) {
+function StatusBanner({
+  quotation,
+  isOwner,
+  fullyInvoiced,
+}: {
+  quotation: Quotation;
+  isOwner: boolean;
+  fullyInvoiced: boolean;
+}) {
   if (quotation.status === "REJECTED") {
     return (
       <Banner tone="error">
@@ -216,6 +233,9 @@ function StatusBanner({ quotation, isOwner }: { quotation: Quotation; isOwner: b
         Approved{quotation.approvedBy ? <> by <b>{quotation.approvedBy.name}</b></> : null}
         {quotation.approvedAt ? ` on ${formatDate(quotation.approvedAt)}` : ""}. It is locked: nobody can
         edit or delete it.
+        {fullyInvoiced
+          ? " It is fully invoiced. To invoice again, delete a draft invoice from it or wait for one to be rejected."
+          : null}
       </Banner>
     );
   }

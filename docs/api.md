@@ -129,7 +129,7 @@ Same routes and status rules as invoice under `/receipt`: `POST`, `GET`, `GET /:
 | PUT | /notifications/read-all | -> `{ "updated": 3 }` |
 
 Login required. Everyone, Admin included, sees only their own notifications; another user's `id` is 404.
-- `unread=true` lists unread only. The unread count is `total` of `?unread=true&pageSize=1`.
+- `unread=true` lists unread only. The unread count is `total` of `?unread=true&pageSize=1`. The header bell uses this call; there is no separate count route.
 - A second `read` keeps the first `readAt`.
 
 `notification` =
@@ -184,7 +184,7 @@ ADMIN only (403 otherwise).
 - `pendingApprovals`: SUBMITTED quotations, invoices and receipts (admin: everyone's; USER: their own waiting for an admin).
 - Months are Bangkok months ([D16](DECISIONS.md#d16)). `invoiced` = sum of APPROVED invoice `total` by `issueDate`; `received` = sum of APPROVED receipt `amount` by `paymentDate`.
 - `monthly`: always the last 6 months, oldest first, the current month last; a month with nothing is `"0.00"`. `thisMonth` is the same as the last entry.
-- `outstanding`: over APPROVED invoices, the sum of (`total` minus that invoice's APPROVED receipts), each invoice never below 0. Unlike `remainingAmount` ([D25](DECISIONS.md#d25)), DRAFT and SUBMITTED receipts do not count as paid.
+- `unpaidBalance` (shown as "Unpaid balance"): over APPROVED invoices, the sum of (`total` minus that invoice's APPROVED receipts), each invoice never below 0. Unlike `remainingAmount` ([D25](DECISIONS.md#d25)), DRAFT and SUBMITTED receipts do not count as paid.
 - `waitingForApproval`: admin only, the 5 oldest SUBMITTED documents of any type, oldest `submittedAt` first; `[]` when nothing is waiting. **`null` for a USER.** `total` is a receipt's `amount`. `owner` is the document's `createdBy`.
 
 ```json
@@ -196,7 +196,7 @@ ADMIN only (403 otherwise).
   },
   "pendingApprovals": 3,
   "thisMonth": { "month": "2026-12", "invoiced": "10700.00", "received": "2000.00" },
-  "outstanding": "8700.00",
+  "unpaidBalance": "8700.00",
   "monthly": [
     { "month": "2026-07", "invoiced": "0.00", "received": "0.00" },
     { "month": "2026-08", "invoiced": "0.00", "received": "0.00" },

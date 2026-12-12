@@ -29,12 +29,19 @@ export async function countNotifications(unread: boolean, signal?: AbortSignal):
   return total;
 }
 
+/** Sent on window after a mark read succeeds, so the header bell (A, unread-provider.tsx) refetches its count. */
+export const NOTIFICATIONS_CHANGED = "fms:notifications-changed";
+function changed<T>(result: T): T {
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  return result;
+}
+
 export function markRead(id: string): Promise<AppNotification> {
-  return api(`/notifications/${id}/read`, { method: "PUT" });
+  return api<AppNotification>(`/notifications/${id}/read`, { method: "PUT" }).then(changed);
 }
 
 export function markAllRead(): Promise<{ updated: number }> {
-  return api("/notifications/read-all", { method: "PUT" });
+  return api<{ updated: number }>("/notifications/read-all", { method: "PUT" }).then(changed);
 }
 
 const documents = {
