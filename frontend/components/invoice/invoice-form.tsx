@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ErrorBanner } from "@/components/doc/error-banner";
+import { focusFirstError } from "@/components/doc/focus-error";
 import { baht, todayBangkok } from "@/components/doc/format";
 import { ItemsEditor, newItem, type ItemDraft, type ItemErrors } from "@/components/doc/items-editor";
-import { Banner, Button, Card, Field, inputClass } from "@/components/doc/ui";
+import { Banner, Button, Card, Field, inputClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { StatusBadge } from "@/components/status-badge";
 import { estimateTotals } from "@/lib/invoice-estimate";
@@ -136,6 +137,7 @@ export function InvoiceForm({ invoice }: { invoice?: Invoice }) {
   // After the first successful save, later saves update this invoice instead of creating another.
   const [savedId, setSavedId] = useState<string | null>(invoice?.id ?? null);
   const [submitFailed, setSubmitFailed] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const errors = attempted ? validate(form) : null;
   const estimate = estimateTotals(form.items, form.vatRate);
@@ -146,7 +148,10 @@ export function InvoiceForm({ invoice }: { invoice?: Invoice }) {
 
   async function save(thenSubmit: boolean) {
     setAttempted(true);
-    if (hasErrors(validate(form))) return;
+    if (hasErrors(validate(form))) {
+      focusFirstError(formRef.current);
+      return;
+    }
     setBusy(true);
     setError(null);
     setSubmitFailed(false);
@@ -176,6 +181,7 @@ export function InvoiceForm({ invoice }: { invoice?: Invoice }) {
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -185,7 +191,7 @@ export function InvoiceForm({ invoice }: { invoice?: Invoice }) {
     >
       <header className="flex flex-col gap-1">
         <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-          <Link href="/invoices" className="font-medium text-lavender-text hover:underline">
+          <Link href="/invoices" className={`font-medium text-lavender-text hover:underline ${tapArea}`}>
             Invoices
           </Link>{" "}
           <span aria-hidden>/</span> {invoice ? invoice.number : "New invoice"}
@@ -273,6 +279,8 @@ export function InvoiceForm({ invoice }: { invoice?: Invoice }) {
                   type="date"
                   value={form.issueDate}
                   onChange={(e) => set("issueDate", e.target.value)}
+                  aria-invalid={!!fe.issueDate}
+                  aria-describedby={fe.issueDate ? `${id("issue")}-error` : undefined}
                   className={`${inputClass(!!fe.issueDate)} h-11`}
                 />
               </Field>

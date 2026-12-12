@@ -7,10 +7,11 @@ import { Check, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { DeleteDialog } from "@/components/doc/delete-dialog";
 import { ErrorBanner } from "@/components/doc/error-banner";
+import { ItemsView } from "@/components/doc/items-view";
 import { baht, formatDate, formatQty } from "@/components/doc/format";
 import { RejectDialog } from "@/components/doc/reject-dialog";
 import { StatusBanner } from "@/components/doc/status-banner";
-import { Button, Card, LinkButton } from "@/components/doc/ui";
+import { Button, Card, LinkButton, tapArea } from "@/components/doc/ui";
 import { InvoicePayments } from "@/components/invoice/invoice-payments";
 import { DownloadPdfButton } from "@/components/pdf/download-pdf-button";
 import { StatusBadge } from "@/components/status-badge";
@@ -139,7 +140,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                   .join("\n")}
               </p>
             </div>
-            <ItemsTable invoice={invoice} />
+            <ItemsView items={invoice.items} />
             <Totals invoice={invoice} />
           </Card>
         </div>
@@ -192,43 +193,11 @@ export function InvoiceDetail({ id }: { id: string }) {
 function Breadcrumb({ label }: { label: string }) {
   return (
     <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-      <Link href="/invoices" className="font-medium text-lavender-text hover:underline">
+      <Link href="/invoices" className={`font-medium text-lavender-text hover:underline ${tapArea}`}>
         Invoices
       </Link>{" "}
       <span aria-hidden>/</span> {label}
     </nav>
-  );
-}
-
-const th = "bg-[#F4F6F3] px-3.5 py-3 text-left text-[13px] font-medium text-[#5F6B66]";
-const td = "border-b border-[#EEF0EE] px-3.5 py-3.5 text-sm align-top";
-
-function ItemsTable({ invoice }: { invoice: Invoice }) {
-  return (
-    <div className="overflow-x-auto rounded-[14px]">
-      <table className="w-full min-w-[34rem] border-separate border-spacing-0">
-        <thead>
-          <tr>
-            <th scope="col" className={`${th} w-[6%] rounded-tl-[14px]`}>#</th>
-            <th scope="col" className={`${th} w-[52%]`}>Description</th>
-            <th scope="col" className={`${th} w-[10%] text-right`}>Qty</th>
-            <th scope="col" className={`${th} w-[16%] text-right`}>Unit price</th>
-            <th scope="col" className={`${th} w-[16%] rounded-tr-[14px] text-right`}>Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoice.items.map((item) => (
-            <tr key={item.lineNo}>
-              <td className={td}>{item.lineNo}</td>
-              <td className={`${td} whitespace-pre-line`}>{item.description}</td>
-              <td className={`${td} text-right`}>{formatQty(item.quantity)}</td>
-              <td className={`${td} text-right`}>{baht(item.unitPrice)}</td>
-              <td className={`${td} text-right font-semibold`}>{baht(item.lineTotal)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 

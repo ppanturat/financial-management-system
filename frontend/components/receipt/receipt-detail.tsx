@@ -10,7 +10,7 @@ import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht, formatDate } from "@/components/doc/format";
 import { RejectDialog } from "@/components/doc/reject-dialog";
 import { StatusBanner } from "@/components/doc/status-banner";
-import { Button, Card, LinkButton } from "@/components/doc/ui";
+import { Button, Card, LinkButton, tapArea } from "@/components/doc/ui";
 import { DownloadPdfButton } from "@/components/pdf/download-pdf-button";
 import { StatusBadge } from "@/components/status-badge";
 import { invoiceActions } from "@/lib/invoice-actions";
@@ -195,7 +195,7 @@ export function ReceiptDetail({ id }: { id: string }) {
 function Breadcrumb({ label }: { label: string }) {
   return (
     <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-      <Link href="/receipts" className="font-medium text-lavender-text hover:underline">
+      <Link href="/receipts" className={`font-medium text-lavender-text hover:underline ${tapArea}`}>
         Receipts
       </Link>{" "}
       <span aria-hidden>/</span> {label}
@@ -225,7 +225,7 @@ function InvoiceProgress({ receipt }: { receipt: Receipt }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">
           Invoice{" "}
-          <Link href={`/invoices/${invoice.id}`} className="text-lavender-text hover:underline">
+          <Link href={`/invoices/${invoice.id}`} className={`text-lavender-text hover:underline ${tapArea}`}>
             {invoice.number}
           </Link>
         </h2>

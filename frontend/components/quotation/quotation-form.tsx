@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ErrorBanner } from "@/components/doc/error-banner";
+import { focusFirstError } from "@/components/doc/focus-error";
 import { baht } from "@/components/doc/format";
 import { ItemsEditor, newItem, type ItemDraft, type ItemErrors } from "@/components/doc/items-editor";
-import { Banner, Button, Card, Field, inputClass } from "@/components/doc/ui";
+import { Banner, Button, Card, Field, inputClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { StatusBadge } from "@/components/status-badge";
 import { estimateTotals } from "@/lib/invoice-estimate";
@@ -136,6 +137,7 @@ export function QuotationForm({ quotation }: { quotation?: Quotation }) {
   // After the first successful save, later saves update this quotation instead of creating another.
   const [savedId, setSavedId] = useState<string | null>(quotation?.id ?? null);
   const [submitFailed, setSubmitFailed] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const errors = attempted ? validate(form) : null;
   const estimate = estimateTotals(form.items, form.vatRate);
@@ -146,7 +148,10 @@ export function QuotationForm({ quotation }: { quotation?: Quotation }) {
 
   async function save(thenSubmit: boolean) {
     setAttempted(true);
-    if (hasErrors(validate(form))) return;
+    if (hasErrors(validate(form))) {
+      focusFirstError(formRef.current);
+      return;
+    }
     setBusy(true);
     setError(null);
     setSubmitFailed(false);
@@ -176,6 +181,7 @@ export function QuotationForm({ quotation }: { quotation?: Quotation }) {
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -185,7 +191,7 @@ export function QuotationForm({ quotation }: { quotation?: Quotation }) {
     >
       <header className="flex flex-col gap-1">
         <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-          <Link href="/quotations" className="font-medium text-lavender-text hover:underline">
+          <Link href="/quotations" className={`font-medium text-lavender-text hover:underline ${tapArea}`}>
             Quotations
           </Link>{" "}
           <span aria-hidden>/</span> {quotation ? quotation.number : "New quotation"}
@@ -267,6 +273,8 @@ export function QuotationForm({ quotation }: { quotation?: Quotation }) {
                   type="date"
                   value={form.issueDate}
                   onChange={(e) => set("issueDate", e.target.value)}
+                  aria-invalid={!!fe.issueDate}
+                  aria-describedby={fe.issueDate ? `${id("issue")}-error` : undefined}
                   className={`${inputClass(!!fe.issueDate)} h-11`}
                 />
               </Field>

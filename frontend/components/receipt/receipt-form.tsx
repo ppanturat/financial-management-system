@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ErrorBanner } from "@/components/doc/error-banner";
+import { focusFirstError } from "@/components/doc/focus-error";
 import { baht, todayBangkok } from "@/components/doc/format";
-import { Banner, Button, Card, Field, inputClass } from "@/components/doc/ui";
+import { Banner, Button, Card, Field, inputClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { StatusBadge } from "@/components/status-badge";
 import type { Invoice } from "@/lib/invoice-api";
@@ -99,6 +100,7 @@ export function ReceiptForm({
   // After the first successful save, later saves update this receipt instead of creating another.
   const [savedId, setSavedId] = useState<string | null>(receipt?.id ?? null);
   const [submitFailed, setSubmitFailed] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const limit = receiptLimit(invoice, receipt);
   const amountMessage = amountError(form.amount, limit);
@@ -117,7 +119,10 @@ export function ReceiptForm({
 
   async function save(thenSubmit: boolean) {
     setAttempted(true);
-    if (amountMessage || !form.paymentDate) return;
+    if (amountMessage || !form.paymentDate) {
+      focusFirstError(formRef.current);
+      return;
+    }
     setBusy(true);
     setError(null);
     setSubmitFailed(false);
@@ -146,6 +151,7 @@ export function ReceiptForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -155,7 +161,7 @@ export function ReceiptForm({
     >
       <header className="flex flex-col gap-1">
         <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-          <Link href="/receipts" className="font-medium text-lavender-text hover:underline">
+          <Link href="/receipts" className={`font-medium text-lavender-text hover:underline ${tapArea}`}>
             Receipts
           </Link>{" "}
           <span aria-hidden>/</span> {receipt ? receipt.number : "New receipt"}
@@ -273,7 +279,7 @@ export function ReceiptForm({
 
         <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-4 lg:sticky lg:top-6">
           <Card title="Invoice">
-            <Link href={`/invoices/${invoice.id}`} className="font-semibold text-lavender-text hover:underline">
+            <Link href={`/invoices/${invoice.id}`} className={`font-semibold text-lavender-text hover:underline ${tapArea}`}>
               {invoice.number}
             </Link>
             <p className="text-sm">{invoice.customerName}</p>

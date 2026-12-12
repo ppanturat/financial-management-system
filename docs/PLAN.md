@@ -36,7 +36,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18)) ([PR #41](https://github.com/ppanturat/financial-management-system/pull/41); A applies the migration and turns off public access in the dashboard)
 - Sun 13
   - [ ] Permission and input validation check, response time check (<300 ms)
-  - [x] Swagger at `/docs`, Dockerfile, `.env.example` (Dockerfiles and `docker-compose.yml` in [PR #48](https://github.com/ppanturat/financial-management-system/pull/48))
+  - [x] Swagger at `/docs`, Dockerfile, `.env.example` (Dockerfiles and `docker-compose.yml` in [PR #49](https://github.com/ppanturat/financial-management-system/pull/49))
 
 ## B: Risa
 Owns: invoices, receipts, company settings and logo upload, email sending, in-app notifications, realtime, responsive UI.
@@ -55,7 +55,7 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [x] In-app notifications list ([PR #43](https://github.com/ppanturat/financial-management-system/pull/43)) (merged, check online)
 - Sun 13
   - [x] Realtime subscription in the frontend ([D18](DECISIONS.md#d18)) ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (merged, check online). If private is not working by noon, use the [D18](DECISIONS.md#d18) fallback.
-  - [ ] Responsive layout and clear error messages
+  - [x] Responsive layout and clear error messages ([PR #48](https://github.com/ppanturat/financial-management-system/pull/48)) (merged, check online)
 
 ## C: P
 Owns: PDF templates, LINE and email account setup, sample data, setup guide (README), testing, demo video. Works without Claude Code (docs/TEAM-WORKFLOW.md).

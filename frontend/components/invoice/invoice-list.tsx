@@ -6,7 +6,7 @@ import { Plus, ScrollText, Search } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht, formatDate } from "@/components/doc/format";
-import { Card, LinkButton, buttonClass, inputClass } from "@/components/doc/ui";
+import { Card, LinkButton, buttonClass, inputClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { StatusBadge } from "@/components/status-badge";
 import { invoiceActions } from "@/lib/invoice-actions";
@@ -203,13 +203,13 @@ function RowActions({ invoice }: { invoice: InvoiceListItem }) {
 }
 
 const th =
-  "bg-[#F4F6F3] px-3.5 py-3 text-left text-[13px] font-medium text-[#5F6B66] first:rounded-tl-[14px] last:rounded-tr-[14px]";
-const td = "border-b border-[#EEF0EE] px-3.5 py-3.5 align-middle text-sm";
+  "bg-[#F4F6F3] px-2 py-3 text-left text-[13px] font-medium text-[#5F6B66] first:rounded-tl-[14px] last:rounded-tr-[14px]";
+const td = "border-b border-[#EEF0EE] px-2 py-3.5 align-middle text-sm";
 
 function DesktopTable({ rows, isAdmin }: { rows: InvoiceListItem[]; isAdmin: boolean }) {
   if (rows.length === 0) return null;
   return (
-    <div className="hidden overflow-x-auto rounded-[22px] border border-[#E7EAE7] bg-card md:block">
+    <div className="hidden overflow-x-auto rounded-[22px] border border-[#E7EAE7] bg-card xl:block">
       <table className="w-full border-separate border-spacing-0">
         <thead>
           <tr>
@@ -226,7 +226,7 @@ function DesktopTable({ rows, isAdmin }: { rows: InvoiceListItem[]; isAdmin: boo
         <tbody>
           {rows.map((inv) => (
             <tr key={inv.id}>
-              <td className={td}>
+              <td className={`${td} whitespace-nowrap`}>
                 <Link href={`/invoices/${inv.id}`} className="font-semibold text-text hover:underline">
                   {inv.number}
                 </Link>
@@ -250,14 +250,14 @@ function DesktopTable({ rows, isAdmin }: { rows: InvoiceListItem[]; isAdmin: boo
 
 function MobileCards({ rows, isAdmin }: { rows: InvoiceListItem[]; isAdmin: boolean }) {
   return (
-    <ul className="flex flex-col gap-3 md:hidden">
+    <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
       {rows.map((inv) => (
         <li
           key={inv.id}
           className="flex flex-col gap-2 rounded-[18px] border border-[#E7EAE7] bg-card px-4 py-3.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <Link href={`/invoices/${inv.id}`} className="font-semibold">
+            <Link href={`/invoices/${inv.id}`} className={`font-semibold ${tapArea}`}>
               {inv.number}
             </Link>
             <StatusBadge status={inv.status} />
