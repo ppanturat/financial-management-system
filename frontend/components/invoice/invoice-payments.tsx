@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht, formatDate } from "@/components/doc/format";
-import { Card } from "@/components/doc/ui";
+import { Card, tapArea } from "@/components/doc/ui";
 import { StatusBadge } from "@/components/status-badge";
 import type { Invoice } from "@/lib/invoice-api";
 import { centsToString, toCents } from "@/lib/money";
@@ -13,8 +13,6 @@ import { useRealtime } from "@/lib/use-realtime";
 
 const th = "bg-[#F4F6F3] px-3.5 py-3 text-left text-[13px] font-medium text-[#5F6B66]";
 const td = "border-b border-[#EEF0EE] px-3.5 py-3 text-sm align-top";
-/** Left out on a phone, so the amount and status stay on screen. */
-const wide = "hidden sm:table-cell";
 
 /**
  * Money on an approved invoice. Paid = approved receipts. Pending = draft and submitted ones,
@@ -83,13 +81,37 @@ export function InvoicePayments({ invoice }: { invoice: Invoice }) {
 
 function ReceiptRows({ rows }: { rows: Receipt[] }) {
   return (
-    <div className="overflow-x-auto rounded-[14px]">
+    <div className="@container">
+      <ul className="@min-[40rem]:hidden">
+        {rows.map((r) => (
+          <li key={r.id} className="flex flex-col gap-1 border-b border-[#EEF0EE] py-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link href={`/receipts/${r.id}`} className={`font-semibold hover:underline ${tapArea}`}>
+                {r.number}
+              </Link>
+              <StatusBadge status={r.status} />
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="text-muted">
+                {formatDate(r.paymentDate)} · {methodLabel(r.paymentMethod)}
+              </span>
+              <span
+                className={`ml-auto font-semibold ${r.status === "REJECTED" ? "text-muted line-through" : ""}`}
+              >
+                {baht(r.amount)}
+              </span>
+            </div>
+            {r.status === "REJECTED" ? <p className="text-xs text-danger">Not counted: rejected</p> : null}
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto rounded-[14px] @min-[40rem]:block">
       <table className="w-full border-separate border-spacing-0">
         <thead>
           <tr>
             <th scope="col" className={th}>Receipt</th>
-            <th scope="col" className={`${th} ${wide}`}>Payment date</th>
-            <th scope="col" className={`${th} ${wide}`}>Method</th>
+            <th scope="col" className={th}>Payment date</th>
+            <th scope="col" className={th}>Method</th>
             <th scope="col" className={`${th} text-right`}>Amount</th>
             <th scope="col" className={th}>Status</th>
           </tr>
@@ -99,14 +121,14 @@ function ReceiptRows({ rows }: { rows: Receipt[] }) {
             const rejected = r.status === "REJECTED";
             return (
               <tr key={r.id}>
-                <td className={td}>
+                <td className={`${td} whitespace-nowrap`}>
                   <Link href={`/receipts/${r.id}`} className="font-semibold hover:underline">
                     {r.number}
                   </Link>
                   {rejected ? <p className="mt-0.5 text-xs text-danger">Not counted: rejected</p> : null}
                 </td>
-                <td className={`${td} ${wide}`}>{formatDate(r.paymentDate)}</td>
-                <td className={`${td} ${wide}`}>{methodLabel(r.paymentMethod)}</td>
+                <td className={td}>{formatDate(r.paymentDate)}</td>
+                <td className={td}>{methodLabel(r.paymentMethod)}</td>
                 <td className={`${td} text-right font-semibold ${rejected ? "text-muted line-through" : ""}`}>
                   {baht(r.amount)}
                 </td>
@@ -116,6 +138,7 @@ function ReceiptRows({ rows }: { rows: Receipt[] }) {
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

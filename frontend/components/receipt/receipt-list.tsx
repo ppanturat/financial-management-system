@@ -6,7 +6,7 @@ import { Receipt as ReceiptIcon, Search } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht, formatDate } from "@/components/doc/format";
-import { Card, LinkButton, buttonClass, inputClass } from "@/components/doc/ui";
+import { Card, LinkButton, buttonClass, inputClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { StatusBadge } from "@/components/status-badge";
 import { invoiceActions } from "@/lib/invoice-actions";
@@ -197,13 +197,13 @@ function RowActions({ receipt }: { receipt: Receipt }) {
 }
 
 const th =
-  "bg-[#F4F6F3] px-3.5 py-3 text-left text-[13px] font-medium text-[#5F6B66] first:rounded-tl-[14px] last:rounded-tr-[14px]";
-const td = "border-b border-[#EEF0EE] px-3.5 py-3.5 align-middle text-sm";
+  "bg-[#F4F6F3] px-1.5 py-3 text-left text-[13px] font-medium text-[#5F6B66] first:rounded-tl-[14px] last:rounded-tr-[14px]";
+const td = "border-b border-[#EEF0EE] px-1.5 py-3.5 align-middle text-sm";
 
 function DesktopTable({ rows, isAdmin }: { rows: Receipt[]; isAdmin: boolean }) {
   if (rows.length === 0) return null;
   return (
-    <div className="hidden overflow-x-auto rounded-[22px] border border-[#E7EAE7] bg-card md:block">
+    <div className="hidden overflow-x-auto rounded-[22px] border border-[#E7EAE7] bg-card xl:block">
       <table className="w-full border-separate border-spacing-0">
         <thead>
           <tr>
@@ -212,7 +212,7 @@ function DesktopTable({ rows, isAdmin }: { rows: Receipt[]; isAdmin: boolean }) 
             <th scope="col" className={th}>Customer</th>
             {isAdmin ? <th scope="col" className={th}>Owner</th> : null}
             <th scope="col" className={th}>Paid on</th>
-            <th scope="col" className={th}>Method</th>
+            <th scope="col" className={`${th} hidden 2xl:table-cell`}>Method</th>
             <th scope="col" className={`${th} text-right`}>Amount</th>
             <th scope="col" className={th}>Status</th>
             <th scope="col" className={th}>Actions</th>
@@ -221,12 +221,12 @@ function DesktopTable({ rows, isAdmin }: { rows: Receipt[]; isAdmin: boolean }) 
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td className={td}>
+              <td className={`${td} whitespace-nowrap`}>
                 <Link href={`/receipts/${r.id}`} className="font-semibold text-text hover:underline">
                   {r.number}
                 </Link>
               </td>
-              <td className={td}>
+              <td className={`${td} whitespace-nowrap`}>
                 <Link href={`/invoices/${r.invoiceId}`} className="text-lavender-text hover:underline">
                   {r.invoiceNumber}
                 </Link>
@@ -239,7 +239,7 @@ function DesktopTable({ rows, isAdmin }: { rows: Receipt[]; isAdmin: boolean }) 
               </td>
               {isAdmin ? <td className={td}>{r.createdBy.name}</td> : null}
               <td className={td}>{formatDate(r.paymentDate)}</td>
-              <td className={td}>{methodLabel(r.paymentMethod)}</td>
+              <td className={`${td} hidden 2xl:table-cell`}>{methodLabel(r.paymentMethod)}</td>
               <td className={`${td} text-right font-semibold`}>{baht(r.amount)}</td>
               <td className={td}><StatusBadge status={r.status} /></td>
               <td className={td}><RowActions receipt={r} /></td>
@@ -253,14 +253,14 @@ function DesktopTable({ rows, isAdmin }: { rows: Receipt[]; isAdmin: boolean }) 
 
 function MobileCards({ rows, isAdmin }: { rows: Receipt[]; isAdmin: boolean }) {
   return (
-    <ul className="flex flex-col gap-3 md:hidden">
+    <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
       {rows.map((r) => (
         <li
           key={r.id}
           className="flex flex-col gap-2 rounded-[18px] border border-[#E7EAE7] bg-card px-4 py-3.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <Link href={`/receipts/${r.id}`} className="font-semibold">
+            <Link href={`/receipts/${r.id}`} className={`font-semibold ${tapArea}`}>
               {r.number}
             </Link>
             <StatusBadge status={r.status} />

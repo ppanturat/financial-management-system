@@ -52,6 +52,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - From quotation: the percent starts at what is left, and a disabled button says why ([PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
 - Notifications screen: All and Unread tabs, mark one or all as read, and a tap opens the document and marks it read. Rows show only the API message, so the sender, amount and "sent by LINE and email" drawn on the canvas are left out ([PR #43](https://github.com/ppanturat/financial-management-system/pull/43)).
 - Realtime in the frontend ([D18](DECISIONS.md#d18)): notifications and the quotation, invoice and receipt lists and detail pages refetch when a `changed` event arrives, after a reconnect and when the tab is opened again. Edit forms never refetch. Uses `@supabase/realtime-js`. Tested against a fake Supabase server, not the real project yet ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
+- Responsive layout and error messages: the quotation and invoice forms no longer scroll sideways on a phone, item lines and receipts become cards when narrow, lists show cards below 1280 px, a failed Save or Submit jumps to the problem, error texts are clearer and there is a "Page not found" page. Checked at 360, 1024, 1280, 1440 and 1600 px against a fake backend, not on the live site or a real phone ([PR #48](https://github.com/ppanturat/financial-management-system/pull/48)).
 
 **Next**
 - After the deploy, test on the live site: two browsers, submit and approve, and the other page updates by itself ([D18](DECISIONS.md#d18)). Also that the email arrives and the response does not wait for it ([D17](DECISIONS.md#d17)).
@@ -65,6 +66,8 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - For A: receipt numbers on your Activity log page are links now (one line in `activity-logs-screen.tsx`, [PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
 - For A: the red unread badge and header bell on the canvas are not built. They belong in your app layout; `useRealtime` from `frontend/lib/use-realtime.ts` can keep the count live. Optional ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
 - For A: the PLAN item "Activity logs written for every action" still says receipts are not built. `receipt.service.ts` now writes them ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)), so please check and tick it. (done, see 2026-12-12)
+- For A: I changed your quotation list, form and detail for phones (the lines table is now shared in `components/doc/items-view.tsx`) and added `app/not-found.tsx` ([PR #48](https://github.com/ppanturat/financial-management-system/pull/48)).
+- For A: in `frontend/lib/api.ts`, `refreshSession()` returns null when the server fails or is unreachable, so a signed-in user lands on Login as if signed out. Please keep the session and show an error unless the answer is 401.
 - For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
 
 ## 2026-12-11 (Fri)

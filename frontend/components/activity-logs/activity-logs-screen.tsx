@@ -5,7 +5,7 @@ import { useState } from "react";
 import { History } from "lucide-react";
 import { ErrorBanner } from "@/components/doc/error-banner";
 import { formatDateTime } from "@/components/doc/format";
-import { Card, Field, buttonClass, inputClass } from "@/components/doc/ui";
+import { Card, Field, buttonClass, inputClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { listActivityLogs, type ActivityLog, type DocType } from "@/lib/activity-logs-api";
 import { useLoad } from "@/lib/use-load";
@@ -78,7 +78,7 @@ function DocCell({ log }: { log: ActivityLog }) {
   const href = docHref(log);
   if (href) {
     return (
-      <Link href={href} className="font-semibold text-lavender-text underline-offset-2 hover:underline">
+      <Link href={href} className={`font-semibold text-lavender-text underline-offset-2 hover:underline ${tapArea}`}>
         {log.docNumber}
       </Link>
     );

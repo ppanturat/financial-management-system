@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht } from "@/components/doc/format";
-import { Banner, Button, Card, Field, inputClass } from "@/components/doc/ui";
+import { Banner, Button, Card, Field, inputClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { createInvoiceFromQuotation, getQuotation } from "@/lib/from-quotation-api";
 import { estimateTotals } from "@/lib/invoice-estimate";
@@ -27,11 +27,11 @@ export function FromQuotation({ quotationId }: { quotationId: string }) {
 
   const crumbs = (
     <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-      <Link href="/invoices" className="font-medium text-lavender-text hover:underline">
+      <Link href="/invoices" className={`font-medium text-lavender-text hover:underline ${tapArea}`}>
         Invoices
       </Link>{" "}
       <span aria-hidden>/</span>{" "}
-      <Link href="/invoices/from-quotation" className="font-medium text-lavender-text hover:underline">
+      <Link href="/invoices/from-quotation" className={`font-medium text-lavender-text hover:underline ${tapArea}`}>
         From quotation
       </Link>
     </nav>
