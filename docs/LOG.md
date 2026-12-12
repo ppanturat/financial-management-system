@@ -42,6 +42,20 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - The CI Docker build check now runs, because `backend/Dockerfile` exists.
 - Realtime live: migration applied, public access off, SUPABASE_JWT_SECRET in Vercel.
 - LINE live: Vercel variables set, webhook URL set and Use webhook on.
+- End-to-end test on the live backend with one admin and one USER: 43 of 43 checks passed, no code changed ([PR #50](https://github.com/ppanturat/financial-management-system/pull/50)).
+  - Pass: health, login for both roles.
+  - Pass: quotation create (10,000 + 7% VAT = 10,700), submit, approve.
+  - Pass: invoices for 40% (4,000 / 4,280) and 60% (6,000 / 6,420) from it. The quotation then shows 0.00 left.
+  - Pass: a third invoice, even at 1%, gives 409 ([D22](DECISIONS.md#d22)).
+  - Pass: both invoices submitted and approved.
+  - Pass: receipt of 2,000 on invoice 1, submitted and approved. The invoice shows 2,000.00 paid and 2,280.00 left.
+  - Pass: over-paying by 0.01 gives 409 ([D9](DECISIONS.md#d9)).
+  - Pass: USER gets 403 on `/users` and `/activity-logs`.
+  - Pass: activity logs have exactly one CREATE, SUBMIT and APPROVE for each document, and LOGIN rows for both users.
+  - Pass: notifications: USER has 4 "approved" rows, admin has 4 "submitted" rows.
+  - Pass: email ok, LINE ok, invoice PDF ok (checked by hand). Receipt PDF still to check.
+  - Warning: response time. The first calls after a cold start took 400 to 1,140 ms (login was the slowest). After that, every call took 50 to 185 ms (median 103 ms).
+  - Test data has "E2E 12 Dec" in the customer name: Q-20261212-0007, INV-20261212-0004, INV-20261212-0005, RC-20261212-0003.
 **Next**
 - Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project. (done, see 2026-12-12)
 - For B: the frontend subscription can start; the payload and topics are in api.md "Realtime". ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (done, see 2026-12-12)

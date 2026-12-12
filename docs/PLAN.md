@@ -9,7 +9,7 @@ Goal: every required feature works on the live site by the night of 13 Dec. 14 D
 | --- | --- |
 | Thu 10, night | Both apps deployed; the frontend calls backend `/health` |
 | Fri 11, night | A real quotation goes from screen to database to approval on the live site |
-| Sat 12, night | Quotation -> invoice -> receipt works end to end online |
+| Sat 12, night | Quotation -> invoice -> receipt works end to end online (done, e2e test 12 Dec, [PR #50](https://github.com/ppanturat/financial-management-system/pull/50)) |
 | Sun 13, night | All required features online. Stop adding features. |
 | Mon 14 | Buffer: fix bugs, demo video, live link. Dashboard only if everything else is done. |
 | Tue 15 | Hard deadline |
@@ -25,17 +25,18 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] Supabase: check JWT Keys for a usable shared secret ([D18](DECISIONS.md#d18)), note it for Sat (legacy shared secret exists, saved privately)
 - Fri 11
   - [x] Login, refresh cookie, logout, roles, guards, `/api` rewrite ([D12](DECISIONS.md#d12)) (by noon) (done Thu 10)
-  - [x] Stub `notify()` writing in-app rows only ([D20](DECISIONS.md#d20)) (morning) ([PR #15](https://github.com/ppanturat/financial-management-system/pull/15)) (merged, check online)
+  - [x] Stub `notify()` writing in-app rows only ([D20](DECISIONS.md#d20)) (morning) ([PR #15](https://github.com/ppanturat/financial-management-system/pull/15)) (checked online 12 Dec)
   - [x] App layout and navigation (by noon) ([PR #16](https://github.com/ppanturat/financial-management-system/pull/16)) (merged, check online)
   - [x] Admin user management (API [PR #28](https://github.com/ppanturat/financial-management-system/pull/28), screen [PR #30](https://github.com/ppanturat/financial-management-system/pull/30)) (merged, check online)
-  - [x] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies) (API PRs [#17](https://github.com/ppanturat/financial-management-system/pull/17), [#20](https://github.com/ppanturat/financial-management-system/pull/20), screens [PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (merged, check online)
-  - [x] Activity logs written for every action (quotations, invoices, users and login; receipts in [PR #37](https://github.com/ppanturat/financial-management-system/pull/37))
+  - [x] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies) (API PRs [#17](https://github.com/ppanturat/financial-management-system/pull/17), [#20](https://github.com/ppanturat/financial-management-system/pull/20), screens [PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (merged; create, submit and approve checked online 12 Dec; edit, delete and reject still to check)
+  - [x] Activity logs written for every action (quotations, invoices, users and login; receipts in [PR #37](https://github.com/ppanturat/financial-management-system/pull/37)) (create, submit, approve and login checked online 12 Dec)
 - Sat 12
-  - [x] LINE linking and LINE send on submit, approve, reject ([PR #44](https://github.com/ppanturat/financial-management-system/pull/44))
-  - [x] Activity log page for admin, request logging middleware (`GET /activity-logs` and the admin page; middleware already in `main`) ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38))
+  - [x] End-to-end test on the live site: quotation -> invoice -> receipt, caps, 403s, logs, notifications ([PR #50](https://github.com/ppanturat/financial-management-system/pull/50))
+  - [x] LINE linking and LINE send on submit, approve, reject ([PR #44](https://github.com/ppanturat/financial-management-system/pull/44)) (checked online 12 Dec)
+  - [x] Activity log page for admin, request logging middleware (`GET /activity-logs` and the admin page; middleware already in `main`) ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38)) (API checked online 12 Dec)
   - [x] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18)) ([PR #41](https://github.com/ppanturat/financial-management-system/pull/41); A applies the migration and turns off public access in the dashboard)
 - Sun 13
-  - [ ] Permission and input validation check, response time check (<300 ms)
+  - [ ] Permission and input validation check, response time check (<300 ms) (permissions and response time checked online 12 Dec in [PR #50](https://github.com/ppanturat/financial-management-system/pull/50): 403s ok, 50 to 185 ms when warm, 400 to 1,140 ms on a cold start; input validation still to check)
   - [x] Swagger at `/docs`, Dockerfile, `.env.example` (Dockerfiles and `docker-compose.yml` in [PR #49](https://github.com/ppanturat/financial-management-system/pull/49))
 
 ## B: Risa
@@ -45,13 +46,13 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [ ] Sketch invoice and receipt screens
   - [ ] Test that an email sent with waitUntil arrives after the response (proves [D17](DECISIONS.md#d17)) (new)
 - Fri 11
-  - [x] Invoice API: create, list, detail, edit, delete, submit, approve, reject, from quotation with percent (PRs [#11](https://github.com/ppanturat/financial-management-system/pull/11), [#19](https://github.com/ppanturat/financial-management-system/pull/19), [#22](https://github.com/ppanturat/financial-management-system/pull/22))
+  - [x] Invoice API: create, list, detail, edit, delete, submit, approve, reject, from quotation with percent (PRs [#11](https://github.com/ppanturat/financial-management-system/pull/11), [#19](https://github.com/ppanturat/financial-management-system/pull/19), [#22](https://github.com/ppanturat/financial-management-system/pull/22)) (create from quotation, submit and approve checked online 12 Dec)
   - [x] Invoice screens: list, detail, create and edit form, from quotation ([PR #23](https://github.com/ppanturat/financial-management-system/pull/23)) (merged, check online)
   - [x] Company settings and logo upload (backend [PR #24](https://github.com/ppanturat/financial-management-system/pull/24), screen [PR #29](https://github.com/ppanturat/financial-management-system/pull/29)) (merged, check online)
 - Sat 12
-  - [x] Receipt API, payment rules ([D9](DECISIONS.md#d9), [D15](DECISIONS.md#d15)) ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37))
+  - [x] Receipt API, payment rules ([D9](DECISIONS.md#d9), [D15](DECISIONS.md#d15)) ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)) (create, submit, approve and over-pay 409 checked online 12 Dec)
   - [x] Receipt screens ([PR #42](https://github.com/ppanturat/financial-management-system/pull/42)) (merged, check online)
-  - [x] Email sending on submit, approve, reject (document summary) ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)) (merged, check online)
+  - [x] Email sending on submit, approve, reject (document summary) ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)) (checked online 12 Dec)
   - [x] In-app notifications list ([PR #43](https://github.com/ppanturat/financial-management-system/pull/43)) (merged, check online)
 - Sun 13
   - [x] Realtime subscription in the frontend ([D18](DECISIONS.md#d18)) ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (merged, check online). If private is not working by noon, use the [D18](DECISIONS.md#d18) fallback.
@@ -67,7 +68,7 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [x] CI workflow on pull requests into `main` ([PR #14](https://github.com/ppanturat/financial-management-system/pull/14)) (not in the original plan)
   - [x] Quotation PDF with company settings ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (merged, check online)
 - Sat 12
-  - [x] Invoice and receipt PDFs ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (merged, check online; the receipt PDF needs the receipt API)
+  - [x] Invoice and receipt PDFs ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (invoice PDF checked online 12 Dec; receipt PDF still to check)
   - [ ] Sample data seed
   - [ ] Setup guide (README)
   - [ ] Test as User and as Admin
