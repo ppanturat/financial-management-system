@@ -1,0 +1,22 @@
+# Runs the app locally with Docker (spec section 10). The live site stays on Vercel (D14).
+# The database is Supabase: there is no Postgres container. Migrations are not run on start.
+services:
+  backend:
+    build: ./backend
+    env_file: backend/.env
+    ports:
+      - "3001:3001"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # The frontend server forwards /api/* to the backend container.
+        BACKEND_URL: http://backend:3001
+        # Optional realtime values, from your shell or a root .env file.
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend

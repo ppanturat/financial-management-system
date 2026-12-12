@@ -1,0 +1,11 @@
+node_modules
+dist
+src/generated
+coverage
+.vercel
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
