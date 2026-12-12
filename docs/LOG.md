@@ -34,11 +34,18 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Added `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the fms-frontend Vercel project, as B asked ([D18](DECISIONS.md#d18)) (in Vercel, no PR).
 - Gave the admin accounts real email addresses, as B asked (no PR).
 - Checked that `receipt.service.ts` writes an activity log row on every create, update, delete, submit, approve and reject, as B asked, and ticked the PLAN item ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)).
-
+- Docker (spec section 10; the live site stays on Vercel, [D14](DECISIONS.md#d14)) ([PR #49](https://github.com/ppanturat/financial-management-system/pull/49)):
+  - `backend/Dockerfile` and `frontend/Dockerfile`: multi-stage, node:22-alpine, non-root.
+  - `docker-compose.yml` at the root. The database stays on Supabase, and migrations are not run on start.
+  - The frontend uses Next.js standalone output only when `NEXT_OUTPUT=standalone`, which only the Dockerfile sets, so the Vercel build is unchanged.
+  - New root `README.md` with a "Run with Docker" section. C adds the setup guide above it.
+  - The CI Docker build check now runs, because `backend/Dockerfile` exists.
+- Realtime live: migration applied, public access off, SUPABASE_JWT_SECRET in Vercel.
+- LINE live: Vercel variables set, webhook URL set and Use webhook on.
 **Next**
-- Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project.
+- Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project. (done, see 2026-12-12)
 - For B: the frontend subscription can start; the payload and topics are in api.md "Realtime". ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (done, see 2026-12-12)
-- LINE: set the three LINE variables in the backend Vercel project and set the webhook URL to `<backend URL>/line/webhook` in the LINE Developers console (turn on "Use webhook").
+- LINE: set the three LINE variables in the backend Vercel project and set the webhook URL to `<backend URL>/line/webhook` in the LINE Developers console (turn on "Use webhook"). (done, see 2026-12-12)
 - For B: Notifications section in api.md reviewed, OK. (done, see 2026-12-12)
 ### B (Risa)
 **Done**

@@ -36,7 +36,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18)) ([PR #41](https://github.com/ppanturat/financial-management-system/pull/41); A applies the migration and turns off public access in the dashboard)
 - Sun 13
   - [ ] Permission and input validation check, response time check (<300 ms)
-  - [ ] Swagger at `/docs`, Dockerfile, `.env.example` (Swagger and `.env.example` exist; no Dockerfile yet)
+  - [x] Swagger at `/docs`, Dockerfile, `.env.example` (Dockerfiles and `docker-compose.yml` in [PR #49](https://github.com/ppanturat/financial-management-system/pull/49))
 
 ## B: Risa
 Owns: invoices, receipts, company settings and logo upload, email sending, in-app notifications, realtime, responsive UI.
