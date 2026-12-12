@@ -44,11 +44,11 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - The owner can edit or delete only DRAFT or REJECTED documents. Submit is allowed from DRAFT or REJECTED.
 - APPROVED documents are locked. Nobody edits or deletes them.
 - Admin can approve or reject only SUBMITTED documents. Rejecting needs a reason.
-- Edit and delete (quotations and invoices): use `assertOwnerCanChange(doc, user)` from `src/common/`. Admins who are not the owner get 403 too. The order of checks, PUT and DELETE details are in docs/api.md, "Edit and delete rules".
+- Edit and delete (quotations, invoices and receipts): use `assertOwnerCanChange(doc, user)` from `src/common/`. Admins who are not the owner get 403 too. The order of checks, PUT and DELETE details are in docs/api.md, "Edit and delete rules".
 - Invoice: created directly, or from an APPROVED quotation (copy customer and items).
 - One APPROVED quotation may have many invoices ([D22](docs/DECISIONS.md#d22)). The subtotal of its invoices that are not REJECTED must not exceed the quotation subtotal (409 otherwise). Lock the quotation row, then re-sum.
 - Receipt: only from an APPROVED invoice. The total of an invoice's non-rejected receipts must not exceed the invoice total.
-- Receipts: pending, waiting on B.
+- Receipts: rules in docs/api.md, Receipt ([D25](docs/DECISIONS.md#d25)).
 - Numbers: `Q-YYYYMMDD-####`, `INV-YYYYMMDD-####`, `RC-YYYYMMDD-####` from `document_counters`, assigned on create inside a transaction.
 - Every create, update, delete, submit, approve and reject writes an `activity_logs` row in the same transaction.
 - On submit, notify all admins. On approve or reject, notify the owner. Each notification = in-app row + LINE (if linked) + email.
