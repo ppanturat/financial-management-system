@@ -16,6 +16,7 @@ import {
   type AppNotification,
 } from "@/lib/notification-api";
 import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
 
 const PAGE_SIZE = 20;
 
@@ -47,6 +48,7 @@ export function NotificationList() {
     },
     `${unreadOnly}|${page}`,
   );
+  useRealtime(["QUOTATION", "INVOICE", "RECEIPT"], reload);
 
   const rows = data?.list.data ?? [];
   const total = data?.list.total ?? 0;

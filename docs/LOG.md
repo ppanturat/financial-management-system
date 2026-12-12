@@ -33,6 +33,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Set the SMTP variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `APP_URL`) in the Vercel backend project, as B asked ([D17](DECISIONS.md#d17)) (in Vercel, no PR).
 - Added `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the fms-frontend Vercel project, as B asked ([D18](DECISIONS.md#d18)) (in Vercel, no PR).
 - Gave the admin accounts real email addresses, as B asked (no PR).
+- Checked that `receipt.service.ts` writes an activity log row on every create, update, delete, submit, approve and reject, as B asked, and ticked the PLAN item ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)).
 **Next**
 - Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project.
 - For B: the frontend subscription can start; the payload and topics are in api.md "Realtime".
@@ -50,15 +51,20 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Receipt screens: list, detail with submit, approve and reject, and one create and edit form opened from the invoice's Record payment button. The invoice now shows paid, on draft or submitted, and left to record, plus its receipts ([PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
 - From quotation: the percent starts at what is left, and a disabled button says why ([PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
 - Notifications screen: All and Unread tabs, mark one or all as read, and a tap opens the document and marks it read. Rows show only the API message, so the sender, amount and "sent by LINE and email" drawn on the canvas are left out ([PR #43](https://github.com/ppanturat/financial-management-system/pull/43)).
+- Realtime in the frontend ([D18](DECISIONS.md#d18)): notifications and the quotation, invoice and receipt lists and detail pages refetch when a `changed` event arrives, after a reconnect and when the tab is opened again. Edit forms never refetch. Uses `@supabase/realtime-js`. Tested against a fake Supabase server, not the real project yet ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
 
 **Next**
-- Realtime subscription ([D18](DECISIONS.md#d18)). After the deploy: test on the live site that the email arrives and the response does not wait for it ([D17](DECISIONS.md#d17)).
+- After the deploy, test on the live site: two browsers, submit and approve, and the other page updates by itself ([D18](DECISIONS.md#d18)). Also that the email arrives and the response does not wait for it ([D17](DECISIONS.md#d17)).
 - For A: please set these in the Vercel backend project and redeploy, or no email is sent ([D17](DECISIONS.md#d17)): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` (C's Gmail app password, no spaces), `MAIL_FROM`, `APP_URL` (the live frontend URL). Names are in `backend/.env.example`. (done, see 2026-12-12)
-- For A: the realtime frontend needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel frontend project (publishable key only, never the secret key), then a redeploy. Needed by Sun morning, or we use the [D18](DECISIONS.md#d18) fallback at noon. (done, see 2026-12-12)
+- For A: realtime needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel frontend project (publishable key only, never the secret key), then a redeploy. Needed by Sun morning, or we use the [D18](DECISIONS.md#d18) fallback at noon. (done, see 2026-12-12)
+- For A: the [D18](DECISIONS.md#d18) fallback needs more than the Supabase setting. A public subscriber does not get private messages, so `private: true` in your `realtime.service.ts` and `PRIVATE_CHANNELS` in `frontend/lib/realtime.ts` must both change to false ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
+- For A: I added one `useRealtime` line to your quotation list and detail pages, and the two names to `frontend/.env.example` ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
 - For A: admin accounts need real email addresses before the demo; mail to an `@example.com` address bounces. (done, see 2026-12-12)
 - For A: LINE ([D20](DECISIONS.md#d20)): fill `sendLine(lineUserIds, message)` in `backend/src/notifications/line.ts`. It already runs after commit, next to the email, with a 5 s timeout; `notifications.service.ts` needs no change. (done, see 2026-12-12)
 - For A: please review the new response shapes under Notifications in docs/api.md (your file). (done, see 2026-12-12)
 - For A: receipt numbers on your Activity log page are links now (one line in `activity-logs-screen.tsx`, [PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
+- For A: the red unread badge and header bell on the canvas are not built. They belong in your app layout; `useRealtime` from `frontend/lib/use-realtime.ts` can keep the count live. Optional ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
+- For A: the PLAN item "Activity logs written for every action" still says receipts are not built. `receipt.service.ts` now writes them ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)), so please check and tick it. (done, see 2026-12-12)
 - For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
 
 ## 2026-12-11 (Fri)

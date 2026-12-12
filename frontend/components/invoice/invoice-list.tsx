@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { invoiceActions } from "@/lib/invoice-actions";
 import { listInvoices, type InvoiceListItem, type InvoiceListQuery } from "@/lib/invoice-api";
 import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
 
 const PAGE_SIZE = 20;
 
@@ -44,6 +45,7 @@ export function InvoiceList() {
     (signal) => listInvoices({ page, pageSize: PAGE_SIZE, status, search }, signal),
     `${page}|${status}|${search}`,
   );
+  useRealtime(["INVOICE", "RECEIPT"], reload); // The list shows the paid amount.
 
   const rows = data?.data ?? [];
   const total = data?.total ?? 0;

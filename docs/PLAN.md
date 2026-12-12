@@ -29,7 +29,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] App layout and navigation (by noon) ([PR #16](https://github.com/ppanturat/financial-management-system/pull/16)) (merged, check online)
   - [x] Admin user management (API [PR #28](https://github.com/ppanturat/financial-management-system/pull/28), screen [PR #30](https://github.com/ppanturat/financial-management-system/pull/30)) (merged, check online)
   - [x] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies) (API PRs [#17](https://github.com/ppanturat/financial-management-system/pull/17), [#20](https://github.com/ppanturat/financial-management-system/pull/20), screens [PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (merged, check online)
-  - [ ] Activity logs written for every action (done for quotations, invoices, users and login; receipts not built yet)
+  - [x] Activity logs written for every action (quotations, invoices, users and login; receipts in [PR #37](https://github.com/ppanturat/financial-management-system/pull/37))
 - Sat 12
   - [x] LINE linking and LINE send on submit, approve, reject ([PR #44](https://github.com/ppanturat/financial-management-system/pull/44))
   - [x] Activity log page for admin, request logging middleware (`GET /activity-logs` and the admin page; middleware already in `main`) ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38))
@@ -54,7 +54,7 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [x] Email sending on submit, approve, reject (document summary) ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)) (merged, check online)
   - [x] In-app notifications list ([PR #43](https://github.com/ppanturat/financial-management-system/pull/43)) (merged, check online)
 - Sun 13
-  - [ ] Realtime subscription in the frontend ([D18](DECISIONS.md#d18)). If private is not working by noon, use the [D18](DECISIONS.md#d18) fallback.
+  - [x] Realtime subscription in the frontend ([D18](DECISIONS.md#d18)) ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (merged, check online). If private is not working by noon, use the [D18](DECISIONS.md#d18) fallback.
   - [ ] Responsive layout and clear error messages
 
 ## C: P

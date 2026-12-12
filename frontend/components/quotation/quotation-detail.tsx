@@ -22,11 +22,13 @@ import {
   type Quotation,
 } from "@/lib/quotation-api";
 import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
 
 export function QuotationDetail({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const { data: quotation, error, reload } = useLoad((signal) => getQuotation(id, signal), id);
+  useRealtime(["QUOTATION"], reload);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [rejecting, setRejecting] = useState(false);

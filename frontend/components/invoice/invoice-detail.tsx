@@ -25,11 +25,13 @@ import {
 } from "@/lib/invoice-api";
 import { toCents } from "@/lib/money";
 import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
 
 export function InvoiceDetail({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const { data: invoice, error, reload } = useLoad((signal) => getInvoice(id, signal), id);
+  useRealtime(["INVOICE", "RECEIPT"], reload); // Receipts change what is paid.
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [rejecting, setRejecting] = useState(false);

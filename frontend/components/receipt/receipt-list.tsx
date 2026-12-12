@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { invoiceActions } from "@/lib/invoice-actions";
 import { listReceipts, methodLabel, type Receipt, type ReceiptListQuery } from "@/lib/receipt-api";
 import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
 
 const PAGE_SIZE = 20;
 
@@ -44,6 +45,7 @@ export function ReceiptList() {
     (signal) => listReceipts({ page, pageSize: PAGE_SIZE, status, search }, signal),
     `${page}|${status}|${search}`,
   );
+  useRealtime(["RECEIPT"], reload);
 
   const rows = data?.data ?? [];
   const total = data?.total ?? 0;
