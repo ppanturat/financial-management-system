@@ -56,6 +56,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - Pass: email ok, LINE ok, invoice PDF ok (checked by hand). Receipt PDF still to check.
   - Warning: response time. The first calls after a cold start took 400 to 1,140 ms (login was the slowest). After that, every call took 50 to 185 ms (median 103 ms).
   - Test data has "E2E 12 Dec" in the customer name: Q-20261212-0007, INV-20261212-0004, INV-20261212-0005, RC-20261212-0003.
+
 **Next**
 - Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project. (done, see 2026-12-12)
 - For B: the frontend subscription can start; the payload and topics are in api.md "Realtime". ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (done, see 2026-12-12)
