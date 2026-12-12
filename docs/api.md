@@ -114,9 +114,26 @@ Same routes and status rules as invoice under `/receipt`: `POST`, `GET`, `GET /:
 ## Notifications
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | /notifications | own, newest first, `?unread=true` |
-| PUT | /notifications/:id/read | |
-| PUT | /notifications/read-all | |
+| GET | /notifications | `?page=1&pageSize=20&unread=true` -> paged list of `notification`, newest first |
+| PUT | /notifications/:id/read | -> `notification` |
+| PUT | /notifications/read-all | -> `{ "updated": 3 }` |
+
+Login required. Everyone, Admin included, sees only their own notifications; another user's `id` is 404.
+- `unread=true` lists unread only. The unread count is `total` of `?unread=true&pageSize=1`.
+- A second `read` keeps the first `readAt`.
+
+`notification` =
+```json
+{
+  "id": "uuid",
+  "type": "APPROVED",
+  "docType": "INVOICE",
+  "docId": "uuid",
+  "message": "INV-20261212-0001 was approved",
+  "readAt": null,
+  "createdAt": "2026-12-12T03:00:00.000Z"
+}
+```
 
 ## Activity logs (Admin)
 | Method | Path | Notes |
