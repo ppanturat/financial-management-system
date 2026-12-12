@@ -18,7 +18,13 @@ const event = (patch: Partial<NotifyEvent> = {}): NotifyEvent => ({
 function setup(adminIds: string[] = ['admin-1', 'admin-2']) {
   const tx = {
     user: {
-      findMany: vi.fn(async () => adminIds.map((id) => ({ id }))),
+      findMany: vi.fn(async (args: { where: { id?: string } }) =>
+        (args.where.id ? [args.where.id] : adminIds).map((id) => ({
+          id,
+          email: `${id}@test.local`,
+          lineUserId: null,
+        })),
+      ),
     },
     notification: { createMany: vi.fn(async () => ({ count: 0 })) },
   };
@@ -40,7 +46,7 @@ describe('NotificationsService.notify', () => {
 
     expect(tx.user.findMany).toHaveBeenCalledWith({
       where: { role: 'ADMIN', isActive: true },
-      select: { id: true },
+      select: { id: true, email: true, lineUserId: true },
     });
     expect(rows()).toEqual([
       {
@@ -80,7 +86,10 @@ describe('NotificationsService.notify', () => {
         event({ action, docType: 'INVOICE', actorId: 'admin-1', reason: 'x' }),
       );
 
-      expect(tx.user.findMany).not.toHaveBeenCalled();
+      expect(tx.user.findMany).toHaveBeenCalledWith({
+        where: { id: 'owner-1', isActive: true },
+        select: { id: true, email: true, lineUserId: true },
+      });
       expect(rows()).toHaveLength(1);
       expect(rows()[0]).toMatchObject({
         userId: 'owner-1',

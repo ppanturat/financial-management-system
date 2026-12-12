@@ -1,9 +1,13 @@
 import { Module } from '@nestjs/common';
+import { NotificationInboxService } from './notification-inbox.service.js';
+import { NotificationsController } from './notifications.controller.js';
 import { NotificationsService } from './notifications.service.js';
 
-// No controllers: notify() is internal. Import this module where it is needed.
+// notify() is internal (NotificationsService); the controller is the list API.
+// Quotation, invoice and receipt import this module, which registers the routes.
 @Module({
-  providers: [NotificationsService],
+  controllers: [NotificationsController],
+  providers: [NotificationsService, NotificationInboxService],
   exports: [NotificationsService],
 })
 export class NotificationsModule {}
