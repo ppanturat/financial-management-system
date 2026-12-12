@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { quotationActions } from "@/lib/quotation-actions";
 import { listQuotations, type QuotationListItem, type QuotationListQuery } from "@/lib/quotation-api";
 import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
 
 const PAGE_SIZE = 20;
 
@@ -44,6 +45,7 @@ export function QuotationList() {
     (signal) => listQuotations({ page, pageSize: PAGE_SIZE, status, search }, signal),
     `${page}|${status}|${search}`,
   );
+  useRealtime(["QUOTATION"], reload);
 
   const rows = data?.data ?? [];
   const total = data?.total ?? 0;
