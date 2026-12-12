@@ -11,7 +11,7 @@ Goal: every required feature works on the live site by the night of 13 Dec. 14 D
 | Fri 11, night | A real quotation goes from screen to database to approval on the live site |
 | Sat 12, night | Quotation -> invoice -> receipt works end to end online (done, e2e test 12 Dec, [PR #50](https://github.com/ppanturat/financial-management-system/pull/50)) |
 | Sun 13, night | All required features online. Stop adding features. |
-| Mon 14 | Buffer: fix bugs, demo video, live link. Dashboard only if everything else is done. |
+| Mon 14 | Buffer: fix bugs, demo video, live link. (Dashboard already done on 12 Dec, [D28](DECISIONS.md#d28), [PR #55](https://github.com/ppanturat/financial-management-system/pull/55).) |
 | Tue 15 | Hard deadline |
 
 ## A: Dear (lead)
@@ -35,6 +35,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] LINE linking and LINE send on submit, approve, reject ([PR #44](https://github.com/ppanturat/financial-management-system/pull/44)) (checked online 12 Dec)
   - [x] Activity log page for admin, request logging middleware (`GET /activity-logs` and the admin page; middleware already in `main`) ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38)) (API checked online 12 Dec)
   - [x] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18)) ([PR #41](https://github.com/ppanturat/financial-management-system/pull/41); A applies the migration and turns off public access in the dashboard)
+  - [x] (Optional, spec 9) Dashboard: `GET /dashboard` and the dashboard page ([D28](DECISIONS.md#d28)) ([PR #55](https://github.com/ppanturat/financial-management-system/pull/55)) (merged, check online)
 - Sun 13
   - [x] Permission and input validation check, response time check (<300 ms) (review and fixes in [PR #52](https://github.com/ppanturat/financial-management-system/pull/52); permissions and response time checked online 12 Dec in [PR #50](https://github.com/ppanturat/financial-management-system/pull/50): 403s ok, 50 to 185 ms when warm, 400 to 1,140 ms on a cold start)
   - [x] Swagger at `/docs`, Dockerfile, `.env.example` (Dockerfiles and `docker-compose.yml` in [PR #49](https://github.com/ppanturat/financial-management-system/pull/49))

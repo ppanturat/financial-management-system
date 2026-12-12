@@ -1,0 +1,251 @@
+"use client";
+
+import Link from "next/link";
+import { useAuth } from "@/components/auth-provider";
+import { ErrorBanner } from "@/components/doc/error-banner";
+import { baht, formatDate } from "@/components/doc/format";
+import { Card, buttonClass, tapArea } from "@/components/doc/ui";
+import { PageTitle } from "@/components/page-title";
+import { StatusBadge, type DocumentStatus } from "@/components/status-badge";
+import {
+  getDashboard,
+  type Dashboard,
+  type DashboardMonth,
+  type DocType,
+  type WaitingDocument,
+} from "@/lib/dashboard-api";
+import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
+
+const STATUSES: DocumentStatus[] = ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"];
+
+const DOCS: { key: keyof Dashboard["counts"]; label: string; href: string }[] = [
+  { key: "quotation", label: "Quotations", href: "/quotations" },
+  { key: "invoice", label: "Invoices", href: "/invoices" },
+  { key: "receipt", label: "Receipts", href: "/receipts" },
+];
+
+const DOC_PATH: Record<DocType, string> = {
+  QUOTATION: "/quotations",
+  INVOICE: "/invoices",
+  RECEIPT: "/receipts",
+};
+
+const DOC_LABEL: Record<DocType, string> = {
+  QUOTATION: "Quotation",
+  INVOICE: "Invoice",
+  RECEIPT: "Receipt",
+};
+
+// Chart colours: invoiced in the accent (DESIGN.md "chart bars"), received in forest so the two read apart.
+const INVOICED = "bg-lavender-500";
+const RECEIVED = "bg-forest-700";
+
+const monthName = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+const monthLong = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "2026-12" -> "Dec" (or "December 2026" with `long`). */
+function monthLabel(month: string, long = false): string {
+  const d = new Date(`${month}-01T00:00:00Z`);
+  return (long ? monthLong : monthName).format(d);
+}
+
+export function DashboardScreen() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
+  const { data, error, loading, reload } = useLoad((signal) => getDashboard(signal), "dashboard");
+  useRealtime(["QUOTATION", "INVOICE", "RECEIPT"], reload);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <PageTitle>Dashboard</PageTitle>
+        <p className="mt-0.5 text-sm text-muted">
+          {isAdmin ? "Every document in the company." : "Your documents."}
+        </p>
+      </div>
+
+      <ErrorBanner error={error} onRetry={reload} />
+
+      {data ? (
+        <div
+          className={`flex flex-col gap-5 ${loading ? "opacity-60 transition-opacity" : ""}`}
+          aria-busy={loading}
+        >
+          <StatTiles data={data} isAdmin={isAdmin} />
+          <div className="grid gap-5 xl:grid-cols-2">
+            <MonthlyChart months={data.monthly} />
+            <StatusCounts counts={data.counts} />
+          </div>
+          {data.waitingForApproval ? (
+            <WaitingList docs={data.waitingForApproval} total={data.pendingApprovals} />
+          ) : null}
+        </div>
+      ) : !error ? (
+        <p className="text-sm text-muted" aria-live="polite">
+          Loading…
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function StatTiles({ data, isAdmin }: { data: Dashboard; isAdmin: boolean }) {
+  const month = monthLabel(data.thisMonth.month, true);
+  const tiles = [
+    { label: "Invoiced this month", value: baht(data.thisMonth.invoiced), hint: `Approved invoices, ${month}` },
+    { label: "Received this month", value: baht(data.thisMonth.received), hint: `Approved receipts, ${month}` },
+    { label: "Outstanding", value: baht(data.outstanding), hint: "Approved invoices not yet paid" },
+    {
+      label: "Pending approvals",
+      value: String(data.pendingApprovals),
+      hint: isAdmin ? "Submitted, waiting for an admin" : "Your documents waiting for an admin",
+    },
+  ];
+  return (
+    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map((t) => (
+        <li key={t.label} className="flex flex-col gap-1 rounded-[22px] border border-[#E7EAE7] bg-card p-4 md:p-5">
+          <span className="text-[13px] font-medium text-muted">{t.label}</span>
+          <span className="text-xl font-semibold break-all text-forest-900 md:text-2xl">{t.value}</span>
+          <span className="text-xs text-muted">{t.hint}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MonthlyChart({ months }: { months: DashboardMonth[] }) {
+  const max = Math.max(0, ...months.flatMap((m) => [Number(m.invoiced), Number(m.received)]));
+  const height = (value: string) => {
+    const n = Number(value);
+    if (max === 0 || n <= 0) return "0%";
+    return `max(${(n / max) * 100}%, 3px)`; // a small amount stays visible
+  };
+  return (
+    <Card title="Last 6 months">
+      <div className="mb-3 flex flex-wrap gap-4 text-[13px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className={`size-3 rounded-sm ${INVOICED}`} aria-hidden />
+          Invoiced
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className={`size-3 rounded-sm ${RECEIVED}`} aria-hidden />
+          Received
+        </span>
+      </div>
+      <ul className="flex h-48 items-stretch gap-2 border-b border-line">
+        {months.map((m) => (
+          <li key={m.month} className="flex flex-1 flex-col justify-end">
+            <span className="sr-only">
+              {monthLabel(m.month, true)}: invoiced {baht(m.invoiced)}, received {baht(m.received)}
+            </span>
+            <div className="flex h-full items-end justify-center gap-1" aria-hidden>
+              <div
+                className={`w-full max-w-6 rounded-t-md ${INVOICED}`}
+                style={{ height: height(m.invoiced) }}
+                title={`Invoiced ${baht(m.invoiced)}`}
+              />
+              <div
+                className={`w-full max-w-6 rounded-t-md ${RECEIVED}`}
+                style={{ height: height(m.received) }}
+                title={`Received ${baht(m.received)}`}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-2 flex gap-2 text-center text-xs text-muted" aria-hidden>
+        {months.map((m) => (
+          <span key={m.month} className="flex-1">
+            {monthLabel(m.month)}
+          </span>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+const th = "px-2 py-2.5 text-left text-[13px] font-medium text-[#5F6B66]";
+const td = "border-t border-[#EEF0EE] px-2 py-3 text-sm";
+
+function StatusCounts({ counts }: { counts: Dashboard["counts"] }) {
+  return (
+    <Card title="Documents by status">
+      <div className="-mx-2 overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr>
+              <th scope="col" className={th}>
+                <span className="sr-only">Document</span>
+              </th>
+              {STATUSES.map((s) => (
+                <th key={s} scope="col" className={`${th} text-right`}>
+                  <StatusBadge status={s} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {DOCS.map((d) => (
+              <tr key={d.key}>
+                <th scope="row" className={`${td} text-left font-semibold`}>
+                  <Link href={d.href} className={`hover:underline ${tapArea}`}>
+                    {d.label}
+                  </Link>
+                </th>
+                {STATUSES.map((s) => (
+                  <td key={s} className={`${td} text-right tabular-nums`}>
+                    {counts[d.key][s]}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+function WaitingList({ docs, total }: { docs: WaitingDocument[]; total: number }) {
+  return (
+    <Card title="Waiting for approval">
+      {docs.length === 0 ? (
+        <p className="text-sm text-muted">Nothing is waiting for approval.</p>
+      ) : (
+        <>
+          <ul className="flex flex-col">
+            {docs.map((d) => {
+              const href = `${DOC_PATH[d.docType]}/${d.id}`;
+              return (
+                <li
+                  key={`${d.docType}:${d.id}`}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#EEF0EE] py-3 first:border-t-0"
+                >
+                  <div className="min-w-0 flex-1 basis-48">
+                    <Link href={href} className={`font-semibold hover:underline ${tapArea}`}>
+                      {d.number}
+                    </Link>
+                    <p className="text-[13px] text-muted">
+                      {DOC_LABEL[d.docType]} · {d.owner.name} · Submitted {formatDate(d.submittedAt)}
+                    </p>
+                  </div>
+                  <span className="font-semibold">{baht(d.total)}</span>
+                  <Link href={href} className={buttonClass("secondary", "h-10 px-3.5")}>
+                    View
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {total > docs.length ? (
+            <p className="mt-2 text-xs text-muted">
+              The {docs.length} oldest of {total} submitted documents.
+            </p>
+          ) : null}
+        </>
+      )}
+    </Card>
+  );
+}

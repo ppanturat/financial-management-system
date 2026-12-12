@@ -174,6 +174,50 @@ ADMIN only (403 otherwise).
 - `details`: JSON or null, as written by the action (see Users and "Edit and delete rules" for the shapes).
 - `createdAt`: ISO time in UTC.
 
+## Dashboard ([D28](DECISIONS.md#d28))
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| GET | /dashboard | Logged in | read-only summary, no query parameters |
+
+- Admin: counts and sums cover every document. USER: only documents they own (`created_by` = their id; a receipt belongs to the invoice owner, [D25](DECISIONS.md#d25)).
+- `counts`: number of documents in each status, 0 when there are none.
+- `pendingApprovals`: SUBMITTED quotations, invoices and receipts (admin: everyone's; USER: their own waiting for an admin).
+- Months are Bangkok months ([D16](DECISIONS.md#d16)). `invoiced` = sum of APPROVED invoice `total` by `issueDate`; `received` = sum of APPROVED receipt `amount` by `paymentDate`.
+- `monthly`: always the last 6 months, oldest first, the current month last; a month with nothing is `"0.00"`. `thisMonth` is the same as the last entry.
+- `outstanding`: over APPROVED invoices, the sum of (`total` minus that invoice's APPROVED receipts), each invoice never below 0. Unlike `remainingAmount` ([D25](DECISIONS.md#d25)), DRAFT and SUBMITTED receipts do not count as paid.
+- `waitingForApproval`: admin only, the 5 oldest SUBMITTED documents of any type, oldest `submittedAt` first; `[]` when nothing is waiting. **`null` for a USER.** `total` is a receipt's `amount`. `owner` is the document's `createdBy`.
+
+```json
+{
+  "counts": {
+    "quotation": { "DRAFT": 2, "SUBMITTED": 1, "APPROVED": 8, "REJECTED": 0 },
+    "invoice": { "DRAFT": 3, "SUBMITTED": 1, "APPROVED": 5, "REJECTED": 0 },
+    "receipt": { "DRAFT": 0, "SUBMITTED": 1, "APPROVED": 2, "REJECTED": 0 }
+  },
+  "pendingApprovals": 3,
+  "thisMonth": { "month": "2026-12", "invoiced": "10700.00", "received": "2000.00" },
+  "outstanding": "8700.00",
+  "monthly": [
+    { "month": "2026-07", "invoiced": "0.00", "received": "0.00" },
+    { "month": "2026-08", "invoiced": "0.00", "received": "0.00" },
+    { "month": "2026-09", "invoiced": "0.00", "received": "0.00" },
+    { "month": "2026-10", "invoiced": "0.00", "received": "0.00" },
+    { "month": "2026-11", "invoiced": "0.00", "received": "0.00" },
+    { "month": "2026-12", "invoiced": "10700.00", "received": "2000.00" }
+  ],
+  "waitingForApproval": [
+    {
+      "docType": "INVOICE",
+      "id": "uuid",
+      "number": "INV-20261212-0001",
+      "owner": { "id": "uuid", "name": "Risa" },
+      "total": "4280.00",
+      "submittedAt": "2026-12-12T03:00:00.000Z"
+    }
+  ]
+}
+```
+
 ## Company settings
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |

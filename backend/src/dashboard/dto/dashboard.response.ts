@@ -1,0 +1,83 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { UserRefResponse } from '../../common/index.js';
+import { DocType } from '../../generated/prisma/client.js';
+
+/** Number of documents in each status. */
+export class StatusCountsResponse {
+  @ApiProperty() DRAFT: number;
+  @ApiProperty() SUBMITTED: number;
+  @ApiProperty() APPROVED: number;
+  @ApiProperty() REJECTED: number;
+}
+
+export class DashboardCountsResponse {
+  @ApiProperty({ type: StatusCountsResponse }) quotation: StatusCountsResponse;
+  @ApiProperty({ type: StatusCountsResponse }) invoice: StatusCountsResponse;
+  @ApiProperty({ type: StatusCountsResponse }) receipt: StatusCountsResponse;
+}
+
+/** Approved sales in one Bangkok month. */
+export class DashboardMonthResponse {
+  @ApiProperty({ example: '2026-12' }) month: string;
+  @ApiProperty({
+    example: '10700.00',
+    description: 'Sum of APPROVED invoice totals by issueDate',
+  })
+  invoiced: string;
+  @ApiProperty({
+    example: '2000.00',
+    description: 'Sum of APPROVED receipt amounts by paymentDate',
+  })
+  received: string;
+}
+
+export class DashboardWaitingResponse {
+  @ApiProperty({ enum: DocType }) docType: DocType;
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ example: 'INV-20261212-0001' }) number: string;
+  @ApiProperty({ type: UserRefResponse }) owner: UserRefResponse;
+  @ApiProperty({
+    example: '4280.00',
+    description: 'Total; the amount for a receipt',
+  })
+  total: string;
+  @ApiProperty({ example: '2026-12-12T03:00:00.000Z' }) submittedAt: string;
+}
+
+/** GET /dashboard (docs/api.md, Dashboard). */
+export class DashboardResponse {
+  @ApiProperty({ type: DashboardCountsResponse })
+  counts: DashboardCountsResponse;
+
+  @ApiProperty({
+    description:
+      'SUBMITTED documents: everyone’s for an admin, the user’s own otherwise',
+  })
+  pendingApprovals: number;
+
+  @ApiProperty({ type: DashboardMonthResponse })
+  thisMonth: DashboardMonthResponse;
+
+  @ApiProperty({
+    example: '2280.00',
+    description:
+      'Sum over APPROVED invoices of total minus their APPROVED receipts, each never below 0',
+  })
+  outstanding: string;
+
+  @ApiProperty({
+    type: DashboardMonthResponse,
+    isArray: true,
+    description: 'The last 6 Bangkok months, oldest first',
+  })
+  monthly: DashboardMonthResponse[];
+
+  @ApiProperty({
+    type: DashboardWaitingResponse,
+    isArray: true,
+    nullable: true,
+    description:
+      'Admin: the 5 oldest SUBMITTED documents, oldest first. Null for a USER.',
+  })
+  waitingForApproval: DashboardWaitingResponse[] | null;
+}
