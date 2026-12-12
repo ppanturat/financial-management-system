@@ -114,11 +114,15 @@ function setup(
       fn(tx),
     ),
   };
+  const realtime = {
+    broadcast: vi.fn(async (_ownerId: string, _change: unknown) => {}),
+  };
   const service = new InvoiceService(
     prisma as unknown as PrismaService,
     { notify: vi.fn() } as unknown as NotificationsService,
+    realtime as unknown as RealtimeService,
   );
-  return { service, prisma, tx, order };
+  return { service, realtime, prisma, tx, order };
 }
 
 const updateArgs = (tx: ReturnType<typeof setup>['tx']) =>

@@ -31,6 +31,8 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
+import type { RealtimeStatus } from '../realtime/realtime.types.js';
 import type {
   CreateQuotationDto,
   UpdateQuotationDto,
@@ -144,7 +146,22 @@ export class QuotationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly realtime: RealtimeService,
   ) {}
+
+  /** After commit: tells the owner and admins that this quotation changed (D18). */
+  private broadcastChange(
+    ownerId: string,
+    id: string,
+    status: RealtimeStatus,
+  ): void {
+    runAfterCommit(
+      () =>
+        this.realtime.broadcast(ownerId, { docType: 'QUOTATION', id, status }),
+      this.logger,
+      `realtime quotation ${id} ${status}`,
+    );
+  }
 
   /**
    * Creates a DRAFT quotation. Everything that can be rejected is checked first
@@ -183,6 +200,7 @@ export class QuotationService {
       });
       return quotation;
     });
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toQuotation(row);
   }
 
@@ -261,12 +279,13 @@ export class QuotationService {
         return quotation;
       })
       .catch(statusChangedToConflict);
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toQuotation(row);
   }
 
   /** DELETE /quotation/:id: owner only, DRAFT or REJECTED only. Lines go with it (cascade). */
   async remove(user: AuthUser, id: string): Promise<void> {
-    await this.prisma
+    const ownerId = await this.prisma
       .$transaction(async (tx) => {
         const current = await this.findForChange(tx, user, id);
         await tx.quotation.delete({ where: { id, ...changeable } });
@@ -279,8 +298,10 @@ export class QuotationService {
             details: { number: current.number },
           },
         });
+        return current.createdById;
       })
       .catch(statusChangedToConflict);
+    this.broadcastChange(ownerId, id, 'DELETED');
   }
 
   /** PUT /quotation/:id/submit: owner only (admins included), DRAFT or REJECTED -> SUBMITTED. */
@@ -373,6 +394,7 @@ export class QuotationService {
       return { row, after };
     });
     runAfterCommit(after, this.logger, `${action} quotation ${row.number}`);
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toQuotation(row);
   }
 

@@ -24,7 +24,8 @@
     "prisma:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "realtime:listen": "tsx scripts/realtime-listen.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -50,6 +51,7 @@
     "@nestjs/mau": "^0.2.6",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
+    "@supabase/supabase-js": "^2.120.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "^24.0.0",

@@ -149,13 +149,17 @@ function setup(
     },
   };
   const notify = vi.fn(async (_tx: unknown, _event: unknown) => async () => {});
+  const realtime = {
+    broadcast: vi.fn(async (_ownerId: string, _change: unknown) => {}),
+  };
   const service = new ReceiptService(
     prisma as unknown as PrismaService,
     { notify } as unknown as NotificationsService,
+    realtime as unknown as RealtimeService,
   );
   const arg = (mock: { mock: { calls: unknown[][] } }, i = 0) =>
     mock.mock.calls[i][0] as Record<string, any>;
-  return { service, tx, prisma, order, notify, arg };
+  return { service, realtime, tx, prisma, order, notify, arg };
 }
 
 describe('ReceiptService.create', () => {
@@ -477,5 +481,46 @@ describe('buildReceiptListWhere', () => {
     expect(buildReceiptListWhere(admin, { status: 'SUBMITTED' })).toEqual({
       status: 'SUBMITTED',
     });
+  });
+});
+
+describe('ReceiptService realtime (D18)', () => {
+  beforeEach(() => waitUntil.mockClear());
+  const flush = () =>
+    Promise.all(waitUntil.mock.calls.map((call) => call[0] as Promise<void>));
+
+  it('create: broadcasts to the invoice owner, not to the admin who recorded it', async () => {
+    const { service, realtime } = setup({
+      invoice: invoice({ createdById: OTHER_USER_ID }),
+    });
+    const json = await service.create(admin, body(), NOW);
+    await flush();
+    expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(OTHER_USER_ID, {
+      docType: 'RECEIPT',
+      id: json.id,
+      status: 'DRAFT',
+    });
+  });
+
+  it('delete: broadcasts DELETED to the owner', async () => {
+    const { service, realtime } = setup();
+    await service.remove(user, RECEIPT_ID);
+    await flush();
+    expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(USER_ID, {
+      docType: 'RECEIPT',
+      id: RECEIPT_ID,
+      status: 'DELETED',
+    });
+  });
+
+  it('submit: broadcasts after the notification job', async () => {
+    const { service, realtime } = setup();
+    await service.submit(user, RECEIPT_ID, NOW);
+    expect(waitUntil).toHaveBeenCalledTimes(2);
+    await flush();
+    expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(
+      USER_ID,
+      expect.objectContaining({ docType: 'RECEIPT', id: RECEIPT_ID }),
+    );
   });
 });

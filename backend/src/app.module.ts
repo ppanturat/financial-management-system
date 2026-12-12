@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module.js';
 import { InvoiceModule } from './invoice/invoice.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { QuotationModule } from './quotation/quotation.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { ReceiptModule } from './receipt/receipt.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -21,6 +22,7 @@ import { UsersModule } from './users/users.module.js';
     SettingsModule,
     UsersModule,
     ActivityLogsModule,
+    RealtimeModule,
   ],
 })
 export class AppModule implements NestModule {

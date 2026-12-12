@@ -26,6 +26,8 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
+import type { RealtimeStatus } from '../realtime/realtime.types.js';
 import type { CreateReceiptDto } from './dto/create-receipt.dto.js';
 import type { ReceiptListQueryDto } from './dto/receipt-list-query.dto.js';
 import type { ReceiptResponse } from './dto/receipt-response.dto.js';
@@ -118,7 +120,22 @@ export class ReceiptService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly realtime: RealtimeService,
   ) {}
+
+  /** After commit: tells the owner and admins that this receipt changed (D18). */
+  private broadcastChange(
+    ownerId: string,
+    id: string,
+    status: RealtimeStatus,
+  ): void {
+    runAfterCommit(
+      () =>
+        this.realtime.broadcast(ownerId, { docType: 'RECEIPT', id, status }),
+      this.logger,
+      `realtime receipt ${id} ${status}`,
+    );
+  }
 
   /**
    * POST /receipt (D9, D15). Checks in this order: 404 (no such invoice), 403
@@ -194,6 +211,7 @@ export class ReceiptService {
       });
       return receipt;
     });
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toReceipt(row);
   }
 
@@ -274,12 +292,13 @@ export class ReceiptService {
         return receipt;
       })
       .catch(statusChangedToConflict('receipt'));
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toReceipt(row);
   }
 
   /** DELETE /receipt/:id: owner only (admins included), DRAFT or REJECTED only. */
   async remove(user: AuthUser, id: string): Promise<void> {
-    await this.prisma
+    const ownerId = await this.prisma
       .$transaction(async (tx) => {
         const current = await this.findForChange(tx, user, id);
         await tx.receipt.delete({ where: { id, ...ownerChangeableWhere } });
@@ -292,8 +311,10 @@ export class ReceiptService {
             details: { number: current.number },
           },
         });
+        return current.createdById;
       })
       .catch(statusChangedToConflict('receipt'));
+    this.broadcastChange(ownerId, id, 'DELETED');
   }
 
   /** PUT /receipt/:id/submit: owner only (admins included), DRAFT or REJECTED -> SUBMITTED. */
@@ -406,6 +427,7 @@ export class ReceiptService {
       return { row, after };
     });
     runAfterCommit(after, this.logger, `${action} receipt ${row.number}`);
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toReceipt(row);
   }
 
