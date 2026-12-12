@@ -12,13 +12,33 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 **Done**
 - Activity logs: `GET /activity-logs` (admin only), with filters for doc type, document, user and Bangkok dates ([D16](DECISIONS.md#d16)), and `docNumber` looked up for quotations, invoices and receipts (null once deleted). The admin page shows a table with filters. Response shape is in api.md. Checked that every create, update, delete, submit, approve and reject on quotations and invoices writes a log row: no gaps ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38)).
 - Confirmed [D25](DECISIONS.md#d25) ([PR #39](https://github.com/ppanturat/financial-management-system/pull/39)).
-- Realtime backend ([D18](DECISIONS.md#d18)): `GET /realtime/token` (HS256 Supabase token, 1 hour, `app_role`), `RealtimeService.broadcast` sends `changed` to `user:<owner>` and `admins` (private, REST, 5 s timeout, never throws) after commit on every create, update, delete and status move of quotations, invoices and receipts. Delete sends `DELETED`; api.md updated. RLS migration on `realtime.messages` (select only). Dev script `npm run realtime:listen -- <email> <password>`. Added `SUPABASE_JWT_SECRET` and `SUPABASE_PUBLISHABLE_KEY` (dev script only) to `backend/.env.example`.
-- LINE ([D13](DECISIONS.md#d13), [D20](DECISIONS.md#d20)): `sendLine` pushes to one user or multicasts to several and throws on a non-2xx. New `line` module: `POST /line/link-code` (6-character code, 10 min, returns `{ code, expiresAt, addFriendUrl }`), `POST /line/webhook` (no login, HMAC-SHA256 signature over the raw body, 401 if bad, otherwise 200; a matching code saves the LINE user id and replies "Linked"), `DELETE /line/link`. `rawBody` on in `main.ts`. New Profile page (`/settings/profile`, in the nav for everyone) with a "LINE notifications" card that checks `/auth/me` every 3 s while a code is shown. api.md "LINE" updated. Added `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_ADD_FRIEND_URL` to `backend/.env.example` (PR: TODO).
+- Realtime backend ([D18](DECISIONS.md#d18), [PR #41](https://github.com/ppanturat/financial-management-system/pull/41)):
+  - `GET /realtime/token`: HS256 Supabase token, 1 hour, with `app_role`.
+  - `RealtimeService.broadcast` sends `changed` to `user:<owner>` and `admins` (private, REST, 5 s timeout, never throws). It runs after commit on every create, update, delete and status move of quotations, invoices and receipts.
+  - Delete sends `DELETED`. api.md updated.
+  - RLS migration on `realtime.messages` (select only).
+  - Dev script: `npm run realtime:listen -- <email> <password>`.
+  - Added `SUPABASE_JWT_SECRET` and `SUPABASE_PUBLISHABLE_KEY` (dev script only) to `backend/.env.example`.
+- LINE ([D13](DECISIONS.md#d13), [D20](DECISIONS.md#d20), [PR #44](https://github.com/ppanturat/financial-management-system/pull/44)):
+  - `sendLine` pushes to one user or multicasts to several. It throws on a non-2xx.
+  - New `line` module: `POST /line/link-code` (6-character code, 10 min, returns `{ code, expiresAt, addFriendUrl }`).
+  - `POST /line/webhook`: no login, HMAC-SHA256 signature over the raw body, 401 if bad, otherwise 200. A matching code saves the LINE user id and replies "Linked".
+  - `DELETE /line/link`.
+  - `rawBody` on in `main.ts`.
+  - New Profile page (`/settings/profile`, in the nav for everyone). Its "LINE notifications" card checks `/auth/me` every 3 s while a code is shown.
+  - api.md "LINE" updated.
+  - Added `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN` and `LINE_ADD_FRIEND_URL` to `backend/.env.example`.
+- Filled `sendLine(lineUserIds, message)` in `backend/src/notifications/line.ts`, as B asked ([PR #44](https://github.com/ppanturat/financial-management-system/pull/44)).
+- Reviewed the new response shapes under Notifications in docs/api.md, as B asked: OK ([PR #44](https://github.com/ppanturat/financial-management-system/pull/44)).
+- Set the SMTP variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `APP_URL`) in the Vercel backend project, as B asked ([D17](DECISIONS.md#d17)) (in Vercel, no PR).
+- Added `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the fms-frontend Vercel project, as B asked ([D18](DECISIONS.md#d18)) (in Vercel, no PR).
+- Gave the admin accounts real email addresses, as B asked (no PR).
+- Checked that `receipt.service.ts` writes an activity log row on every create, update, delete, submit, approve and reject, as B asked, and ticked the PLAN item ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)).
 **Next**
 - Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project.
-- For B: the frontend subscription can start; the payload and topics are in api.md "Realtime".
+- For B: the frontend subscription can start; the payload and topics are in api.md "Realtime". ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (done, see 2026-12-12)
 - LINE: set the three LINE variables in the backend Vercel project and set the webhook URL to `<backend URL>/line/webhook` in the LINE Developers console (turn on "Use webhook").
-- For B: Notifications section in api.md reviewed, OK.
+- For B: Notifications section in api.md reviewed, OK. (done, see 2026-12-12)
 ### B (Risa)
 **Done**
 - Receipt API ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)): `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` on `/receipt`, plus `submit`, `approve` and `reject`. Activity logs and notifications as for invoices.
@@ -35,13 +55,16 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 **Next**
 - After the deploy, test on the live site: two browsers, submit and approve, and the other page updates by itself ([D18](DECISIONS.md#d18)). Also that the email arrives and the response does not wait for it ([D17](DECISIONS.md#d17)).
-- For A: realtime needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel frontend project (publishable key only, never the secret key), then a redeploy. Needed by Sun morning, or we use the [D18](DECISIONS.md#d18) fallback at noon.
+- For A: please set these in the Vercel backend project and redeploy, or no email is sent ([D17](DECISIONS.md#d17)): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` (C's Gmail app password, no spaces), `MAIL_FROM`, `APP_URL` (the live frontend URL). Names are in `backend/.env.example`. (done, see 2026-12-12)
+- For A: realtime needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel frontend project (publishable key only, never the secret key), then a redeploy. Needed by Sun morning, or we use the [D18](DECISIONS.md#d18) fallback at noon. (done, see 2026-12-12)
 - For A: the [D18](DECISIONS.md#d18) fallback needs more than the Supabase setting. A public subscriber does not get private messages, so `private: true` in your `realtime.service.ts` and `PRIVATE_CHANNELS` in `frontend/lib/realtime.ts` must both change to false ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
 - For A: I added one `useRealtime` line to your quotation list and detail pages, and the two names to `frontend/.env.example` ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
-- For A: admin accounts need real email addresses before the demo; mail to an `@example.com` address bounces.
+- For A: admin accounts need real email addresses before the demo; mail to an `@example.com` address bounces. (done, see 2026-12-12)
+- For A: LINE ([D20](DECISIONS.md#d20)): fill `sendLine(lineUserIds, message)` in `backend/src/notifications/line.ts`. It already runs after commit, next to the email, with a 5 s timeout; `notifications.service.ts` needs no change. (done, see 2026-12-12)
+- For A: please review the new response shapes under Notifications in docs/api.md (your file). (done, see 2026-12-12)
 - For A: receipt numbers on your Activity log page are links now (one line in `activity-logs-screen.tsx`, [PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
 - For A: the red unread badge and header bell on the canvas are not built. They belong in your app layout; `useRealtime` from `frontend/lib/use-realtime.ts` can keep the count live. Optional ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
-- For A: the PLAN item "Activity logs written for every action" still says receipts are not built. `receipt.service.ts` now writes them ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)), so please check and tick it.
+- For A: the PLAN item "Activity logs written for every action" still says receipts are not built. `receipt.service.ts` now writes them ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)), so please check and tick it. (done, see 2026-12-12)
 - For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
 
 ## 2026-12-11 (Fri)
@@ -52,6 +75,9 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Quotation API: create, list, detail, edit, delete ([PR #17](https://github.com/ppanturat/financial-management-system/pull/17)) (from git).
 - Quotation submit, approve and reject, with activity logs and notify ([PR #20](https://github.com/ppanturat/financial-management-system/pull/20)). Shared approval code in `backend/src/common/approval.ts` and `reject.dto.ts` (from git).
 - Quotation screens: list, form, detail and approval actions ([PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (from git).
+- Quotation screens reuse B's shared pieces in `frontend/components/doc/`, as B asked ([PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (from git).
+- CLAUDE.md: typed API functions for each feature live in `lib/<feature>-api.ts` and call `api()`, as B suggested ([PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (from git).
+- Approved B's FormData commit in `lib/api.ts` ([PR #29](https://github.com/ppanturat/financial-management-system/pull/29)) (from git).
 - Confirmed [D22](DECISIONS.md#d22) ([PR #26](https://github.com/ppanturat/financial-management-system/pull/26)). Migration `20261211000000_invoice_quotation_many` drops the unique index on `invoices.quotation_id` and adds a normal index. Quotation detail now returns `invoicedSubtotal` and `remainingSubtotal`. CLAUDE.md, DECISIONS.md, api.md and schema.md updated (from git).
 - Admin user management API: `GET`, `POST`, `PATCH /users` ([PR #28](https://github.com/ppanturat/financial-management-system/pull/28)) (from git).
 - Admin users screen ([PR #30](https://github.com/ppanturat/financial-management-system/pull/30)) (from git).
@@ -102,9 +128,9 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - The logo works online only after the [D23](DECISIONS.md#d23) bucket and env vars exist.
 - Default VAT rate and quote validity are not on the settings screen: no form reads them yet.
 - For A: `quotation.service.ts` has private copies of `ownerChangeableWhere` and `statusChangedToConflict`. After the deadline they can switch to the common ones. Not urgent.
-- For A: the quotation screens are still a placeholder, so reuse the shared pieces instead of making new ones.
-- For A: `lib/invoice-api.ts` calls `api()`, so every request still goes through it. CLAUDE.md could say "typed functions per feature live in lib/<feature>-api.ts and call api()".
-- For A: the FormData commit in `lib/api.ts` needs your approval.
+- For A: the quotation screens are still a placeholder, so reuse the shared pieces instead of making new ones. (done, see 2026-12-11)
+- For A: `lib/invoice-api.ts` calls `api()`, so every request still goes through it. CLAUDE.md could say "typed functions per feature live in lib/<feature>-api.ts and call api()". (done, see 2026-12-11)
+- For A: the FormData commit in `lib/api.ts` needs your approval. (done, see 2026-12-11)
 
 ### C (P) (from git)
 **Done**

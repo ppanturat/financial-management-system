@@ -22,7 +22,7 @@ Postgres on Supabase, managed with Prisma. Changes go through A only.
 | is_active | bool | default true; inactive users cannot log in |
 | line_user_id | text | nullable, set after LINE linking |
 | line_link_code | text | nullable, one-time code shown in profile |
-| line_link_expires_at | timestamptz | nullable, code expiry (15 min after issue) |
+| line_link_expires_at | timestamptz | nullable, code expiry (10 min after issue) |
 
 ## refresh_tokens
 | column | type | notes |

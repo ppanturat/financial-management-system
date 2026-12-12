@@ -72,7 +72,7 @@ Detail response adds: `id, number, status, subtotal, vatAmount, total, items[].l
 
 Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoices that are not REJECTED) and `remainingSubtotal` (quotation subtotal minus that, never below 0), both money strings ([D22](DECISIONS.md#d22)). The list does not.
 
-## Edit and delete rules (quotation and invoice)
+## Edit and delete rules (quotation, invoice and receipt)
 - Backend: use `assertOwnerCanChange(doc, user)` from `src/common/`.
 - Order of checks: body validation (400) -> not found (404) -> not the owner, admins included (403) -> not DRAFT or REJECTED (409).
 - The write also filters on the status, so a status change made in between gives 409.
@@ -87,7 +87,10 @@ Same routes and rules as quotation under `/invoice`, plus:
 | --- | --- | --- | --- |
 | POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100); 409 if the invoices from this quotation would exceed its subtotal ([D22](DECISIONS.md#d22)) |
 
-Body adds `dueDate`, `paymentTerms`, and drops `validUntil`. Response adds `quotationId, quotationNumber, paidAmount, remainingAmount` (list and detail). `paidAmount` is the sum of its APPROVED receipts. `remainingAmount` is the most a new receipt may be: the total minus its receipts that are not REJECTED, never below 0 ([D9](DECISIONS.md#d9)).
+- Body adds `dueDate` and `paymentTerms`, and drops `validUntil`.
+- Response (list and detail) adds `quotationId, quotationNumber, paidAmount, remainingAmount`.
+- `paidAmount` is the sum of its APPROVED receipts.
+- `remainingAmount` is the most a new receipt may be: the total minus its receipts that are not REJECTED, never below 0 ([D9](DECISIONS.md#d9)).
 
 ## Receipt
 Same routes and status rules as invoice under `/receipt`: `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` and `PUT /:id/submit`, `/approve`, `/reject` ([D25](DECISIONS.md#d25)). Create body:
@@ -184,7 +187,11 @@ ADMIN only (403 otherwise).
 
 - `code`: 6 characters from `A-Z` and `2-9` without look-alikes (no `0 O 1 I L`). Saved in `users.line_link_code`, with `line_link_expires_at` = now + 10 min. A new request replaces the old code.
 - `expiresAt`: when the code stops working (ISO 8601). `addFriendUrl`: `LINE_ADD_FRIEND_URL`, `""` if not set.
-- Webhook: the `x-line-signature` header must be the base64 HMAC-SHA256 of the raw body with `LINE_CHANNEL_SECRET`, otherwise 401. With a valid signature the answer is always 200. A text message is trimmed and upper-cased; if it matches an unexpired code, the sender's LINE user id is saved, the code is cleared, and the bot replies "Linked" (reply API). Anything else is ignored.
+- Webhook:
+  - The `x-line-signature` header must be the base64 HMAC-SHA256 of the raw body with `LINE_CHANNEL_SECRET`, otherwise 401.
+  - With a valid signature the answer is always 200.
+  - A text message is trimmed and upper-cased. If it matches an unexpired code, the sender's LINE user id is saved, the code is cleared, and the bot replies "Linked" (reply API).
+  - Anything else is ignored.
 - `user.lineLinked` (`GET /auth/me`) is true when a LINE user id is saved. The frontend checks it to see when linking is done.
 - Sending (internal): on each notification, admins or the owner who linked LINE get the same text as the in-app row, by push (one user) or multicast (several), with `LINE_CHANNEL_ACCESS_TOKEN`.
 
