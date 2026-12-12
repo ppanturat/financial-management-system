@@ -134,7 +134,9 @@ describe('handleWebhook', () => {
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
-  it('ignores a body of an unexpected shape instead of throwing (G2)', async () => {
+  // Found in the spec section 8 review (PR #52): the webhook body is a type, not a DTO, so the
+  // ValidationPipe does not check it. A body signed by LINE but of an odd shape used to give 500.
+  it('ignores a body of an unexpected shape instead of throwing', async () => {
     const { prisma, service } = setup({
       id: USER_ID,
       lineLinkCode: 'K7Q2MX',

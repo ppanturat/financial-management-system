@@ -70,7 +70,9 @@ describe('LINE (e2e)', () => {
       .expect(200);
   });
 
-  it('webhook: 200 for a signed body of an unexpected shape (G2)', async () => {
+  // Found in the spec section 8 review (PR #52): the webhook body is a type, not a DTO, so the
+  // ValidationPipe does not check it. A body signed by LINE but of an odd shape used to give 500.
+  it('webhook: 200 for a signed body of an unexpected shape', async () => {
     // Not 'null': Express's JSON parser (strict) answers 400 to a non-object body before
     // the controller runs. LINE always sends an object; the unit test covers null.
     for (const raw of [
