@@ -54,7 +54,7 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [x] Email sending on submit, approve, reject (document summary) ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)) (merged, check online)
   - [x] In-app notifications list ([PR #43](https://github.com/ppanturat/financial-management-system/pull/43)) (merged, check online)
 - Sun 13
-  - [ ] Realtime subscription in the frontend ([D18](DECISIONS.md#d18)). If private is not working by noon, use the [D18](DECISIONS.md#d18) fallback.
+  - [x] Realtime subscription in the frontend ([D18](DECISIONS.md#d18)) ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (merged, check online). If private is not working by noon, use the [D18](DECISIONS.md#d18) fallback.
   - [ ] Responsive layout and clear error messages
 
 ## C: P

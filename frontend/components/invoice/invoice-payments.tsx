@@ -9,6 +9,7 @@ import type { Invoice } from "@/lib/invoice-api";
 import { centsToString, toCents } from "@/lib/money";
 import { listReceipts, methodLabel, type Receipt } from "@/lib/receipt-api";
 import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
 
 const th = "bg-[#F4F6F3] px-3.5 py-3 text-left text-[13px] font-medium text-[#5F6B66]";
 const td = "border-b border-[#EEF0EE] px-3.5 py-3 text-sm align-top";
@@ -24,6 +25,7 @@ export function InvoicePayments({ invoice }: { invoice: Invoice }) {
     (signal) => listReceipts({ invoiceId: invoice.id, pageSize: 100 }, signal),
     invoice.id,
   );
+  useRealtime(["RECEIPT"], reload);
 
   const total = toCents(invoice.total) ?? 0;
   const paid = toCents(invoice.paidAmount) ?? 0;

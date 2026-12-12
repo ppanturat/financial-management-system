@@ -26,11 +26,13 @@ import {
   type Receipt,
 } from "@/lib/receipt-api";
 import { useLoad } from "@/lib/use-load";
+import { useRealtime } from "@/lib/use-realtime";
 
 export function ReceiptDetail({ id }: { id: string }) {
   const router = useRouter();
   const { user } = useAuth();
   const { data: receipt, error, reload } = useLoad((signal) => getReceipt(id, signal), id);
+  useRealtime(["RECEIPT"], reload);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const [rejecting, setRejecting] = useState(false);
@@ -207,6 +209,7 @@ function InvoiceProgress({ receipt }: { receipt: Receipt }) {
     (signal) => getInvoice(receipt.invoiceId, signal),
     receipt.invoiceId,
   );
+  useRealtime(["INVOICE", "RECEIPT"], reload);
   if (!invoice) {
     return error ? <ErrorBanner error={error} onRetry={reload} /> : null;
   }
