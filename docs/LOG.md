@@ -36,7 +36,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Checked that `receipt.service.ts` writes an activity log row on every create, update, delete, submit, approve and reject, as B asked, and ticked the PLAN item ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)).
 **Next**
 - Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project.
-- For B: the frontend subscription can start; the payload and topics are in api.md "Realtime".
+- For B: the frontend subscription can start; the payload and topics are in api.md "Realtime". ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (done, see 2026-12-12)
 - LINE: set the three LINE variables in the backend Vercel project and set the webhook URL to `<backend URL>/line/webhook` in the LINE Developers console (turn on "Use webhook").
 - For B: Notifications section in api.md reviewed, OK. (done, see 2026-12-12)
 ### B (Risa)
