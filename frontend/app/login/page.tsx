@@ -10,6 +10,9 @@ function loginErrorMessage(err: unknown): string {
     if (err.status === 401) return "Email or password is incorrect. Check them and try again.";
     if (err.status === 403) return "This account is disabled. Ask an admin to turn it back on.";
     if (err.status === 400) return "Enter a valid email address and your password.";
+    if (err.status >= 500)
+      return "Something went wrong on the server. Try again in a moment. If it keeps happening, tell the team.";
+    return "Sign in didn't work. Wait a moment and try again.";
   }
   return "Could not reach the server. Check your connection and try again.";
 }
@@ -65,7 +68,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-11 rounded-xl border border-line px-3 text-[15px] outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-lavender-500"
+              className="h-11 rounded-xl border border-line px-3 text-base outline-none placeholder:text-muted md:text-[15px] focus-visible:ring-2 focus-visible:ring-lavender-500"
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -76,7 +79,7 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-11 rounded-xl border border-line px-3 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-lavender-500"
+              className="h-11 rounded-xl border border-line px-3 text-base outline-none md:text-[15px] focus-visible:ring-2 focus-visible:ring-lavender-500"
             />
           </label>
 

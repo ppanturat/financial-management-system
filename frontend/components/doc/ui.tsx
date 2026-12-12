@@ -4,6 +4,9 @@ import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 
 // Shared pieces for the document screens. Styles follow docs/DESIGN.md.
 
+/** Gives a small text link a 44px tall tap area without moving anything around it. */
+export const tapArea = "relative after:absolute after:-inset-x-1 after:-inset-y-3.5 after:content-['']";
+
 export type ButtonVariant = "primary" | "approve" | "secondary" | "reject" | "delete" | "accent";
 
 const buttonBase =
@@ -89,7 +92,7 @@ export function Card({
 }
 
 export function inputClass(invalid = false): string {
-  return `w-full min-w-0 rounded-xl border px-3.5 text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-lavender-500 disabled:opacity-60 ${
+  return `w-full min-w-0 rounded-xl border px-3.5 text-base text-text outline-none md:text-sm focus-visible:ring-2 focus-visible:ring-lavender-500 disabled:opacity-60 ${
     invalid ? "border-[#C2261D] bg-[#FFF8F7]" : "border-[#DCE1DD] bg-card"
   }`;
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useId, useState, type ChangeEvent } from "react";
+import { useId, useRef, useState, type ChangeEvent } from "react";
 import { ErrorBanner } from "@/components/doc/error-banner";
+import { focusFirstError } from "@/components/doc/focus-error";
 import { Banner, Button, Card, Field, inputClass } from "@/components/doc/ui";
 import {
   updateCompanySettings,
@@ -113,6 +114,7 @@ export function CompanyForm({ initial }: { initial: CompanySettingsFull }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [justSaved, setJustSaved] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const errors = attempted ? validate(form) : {};
   const hasErrors = Object.keys(errors).length > 0;
@@ -125,7 +127,10 @@ export function CompanyForm({ initial }: { initial: CompanySettingsFull }) {
 
   async function save() {
     setAttempted(true);
-    if (Object.keys(validate(form)).length > 0) return;
+    if (Object.keys(validate(form)).length > 0) {
+      focusFirstError(formRef.current);
+      return;
+    }
     const patch = toPatch(form, saved);
     if (Object.keys(patch).length === 0) return;
     setBusy(true);
@@ -145,6 +150,7 @@ export function CompanyForm({ initial }: { initial: CompanySettingsFull }) {
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();

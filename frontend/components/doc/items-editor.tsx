@@ -22,7 +22,11 @@ export function newItem(values: Partial<Omit<ItemDraft, "key">> = {}): ItemDraft
   return { key: `item-${counter}`, description: "", quantity: "1", unitPrice: "", ...values };
 }
 
-const cell = "border-b border-[#EEF0EE] px-2 py-2.5 align-top";
+// Narrower than 40rem each line is a small card; from 40rem it is a table row.
+const cell =
+  "block @min-[40rem]:table-cell @min-[40rem]:border-b @min-[40rem]:border-[#EEF0EE] @min-[40rem]:px-2 @min-[40rem]:py-2.5 @min-[40rem]:align-top";
+/** Column name above a field, only in the card layout (the table has a header row). */
+const cardLabel = "mb-1 block text-xs text-muted @min-[40rem]:hidden";
 const head = "bg-[#F4F6F3] px-2 py-3 text-left text-[13px] font-medium text-[#5F6B66]";
 
 /** The lines table of a document form. Quantity and price are strings, as in docs/api.md. */
@@ -46,9 +50,9 @@ export function ItemsEditor({
 
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] border-separate border-spacing-0">
-          <thead>
+      <div className="@container">
+        <table className="block w-full @min-[40rem]:table @min-[40rem]:border-separate @min-[40rem]:border-spacing-0">
+          <thead className="hidden @min-[40rem]:table-header-group">
             <tr>
               <th scope="col" className={`${head} w-1/2 rounded-tl-[14px]`}>Description</th>
               <th scope="col" className={`${head} w-[12%] text-right`}>Qty</th>
@@ -59,13 +63,17 @@ export function ItemsEditor({
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="flex flex-col gap-3 @min-[40rem]:table-row-group">
             {items.map((item, i) => {
               const err = errors[item.key] ?? {};
               const n = i + 1;
               return (
-                <tr key={item.key}>
-                  <td className={cell}>
+                <tr
+                  key={item.key}
+                  className="grid grid-cols-2 gap-3 rounded-[14px] border border-[#E7EAE7] p-3 @min-[40rem]:table-row"
+                >
+                  <td className={`${cell} col-span-2`}>
+                    <span aria-hidden className={cardLabel}>Description</span>
                     <input
                       aria-label={`Line ${n} description`}
                       value={item.description}
@@ -77,6 +85,7 @@ export function ItemsEditor({
                     {err.description ? <p className="mt-1 text-xs text-danger">{err.description}</p> : null}
                   </td>
                   <td className={cell}>
+                    <span aria-hidden className={cardLabel}>Qty</span>
                     <input
                       aria-label={`Line ${n} quantity`}
                       inputMode="decimal"
@@ -89,6 +98,7 @@ export function ItemsEditor({
                     {err.quantity ? <p className="mt-1 text-xs text-danger">{err.quantity}</p> : null}
                   </td>
                   <td className={cell}>
+                    <span aria-hidden className={cardLabel}>Unit price</span>
                     <input
                       aria-label={`Line ${n} unit price`}
                       inputMode="decimal"
@@ -100,10 +110,11 @@ export function ItemsEditor({
                     />
                     {err.unitPrice ? <p className="mt-1 text-xs text-danger">{err.unitPrice}</p> : null}
                   </td>
-                  <td className={`${cell} pt-[22px] text-right text-sm font-semibold`}>
+                  <td className={`${cell} self-center text-sm font-semibold @min-[40rem]:pt-[22px] @min-[40rem]:text-right`}>
+                    <span aria-hidden className={cardLabel}>Line total</span>
                     {lineTotals[i] ? baht(lineTotals[i]) : "-"}
                   </td>
-                  <td className={cell}>
+                  <td className={`${cell} justify-self-end self-end`}>
                     <button
                       type="button"
                       aria-label={`Remove line ${n}`}
