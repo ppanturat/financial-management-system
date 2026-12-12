@@ -53,7 +53,7 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 
 ## Printing (UI)
 - "Download PDF" (secondary button; icon button on mobile) sits on each document's detail screen.
-- Who: a User for their own documents, an Admin for any document (D5).
+- Who: a User for their own documents, an Admin for any document ([D5](DECISIONS.md#d5)).
 - Draft, Submitted or Rejected print with a DRAFT watermark and a blank "Approved by" (templates.md). Approved prints clean.
 
 ## Building the screens (frontend)
@@ -61,6 +61,6 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - Typed API functions go in `frontend/lib/<feature>-api.ts` and call `api()` from `lib/api.ts`.
 - Forms use the browser's date picker; dates shown as text are DD/MM/YYYY. Totals typed in a form are labelled "Estimated. The server recalculates when you save."
 - Not built yet from the canvas:
-  - The "Issued by" company block on document screens. Company settings now exist (PRs #24, #29), so it can be built.
+  - The "Issued by" company block on document screens. Company settings now exist (PRs [#24](https://github.com/ppanturat/financial-management-system/pull/24), [#29](https://github.com/ppanturat/financial-management-system/pull/29)), so it can be built.
   - The History panel (needs the activity logs page).
   - Record payment and Email to customer (need receipts and email).

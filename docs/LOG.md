@@ -10,59 +10,59 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 ## 2026-12-11 (Fri)
 ### A (Dear)
 **Done**
-- `notify()` stub that writes in-app rows only (D20) (PR #15) (from git).
-- App layout, navigation and placeholder pages (PR #16) (from git).
-- Quotation API: create, list, detail, edit, delete (PR #17) (from git).
-- Quotation submit, approve and reject, with activity logs and notify (PR #20). Shared approval code in `backend/src/common/approval.ts` and `reject.dto.ts` (from git).
-- Quotation screens: list, form, detail and approval actions (PR #25) (from git).
-- Confirmed D22 (PR #26). Migration `20261211000000_invoice_quotation_many` drops the unique index on `invoices.quotation_id` and adds a normal index. Quotation detail now returns `invoicedSubtotal` and `remainingSubtotal`. CLAUDE.md, DECISIONS.md, api.md and schema.md updated (from git).
-- Admin user management API: `GET`, `POST`, `PATCH /users` (PR #28) (from git).
-- Admin users screen (PR #30) (from git).
-- Confirmed D23 and wrote the company settings contract in api.md (PR #31) (from git).
-- D23 follow-ups (Supabase dashboard and A's files, needed for the logo upload). All done: bucket and env vars set up, FormData change merged in `frontend/lib/api.ts` (PR #29), api.md updated (from git). The checklist was:
+- `notify()` stub that writes in-app rows only ([D20](DECISIONS.md#d20)) ([PR #15](https://github.com/ppanturat/financial-management-system/pull/15)) (from git).
+- App layout, navigation and placeholder pages ([PR #16](https://github.com/ppanturat/financial-management-system/pull/16)) (from git).
+- Quotation API: create, list, detail, edit, delete ([PR #17](https://github.com/ppanturat/financial-management-system/pull/17)) (from git).
+- Quotation submit, approve and reject, with activity logs and notify ([PR #20](https://github.com/ppanturat/financial-management-system/pull/20)). Shared approval code in `backend/src/common/approval.ts` and `reject.dto.ts` (from git).
+- Quotation screens: list, form, detail and approval actions ([PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (from git).
+- Confirmed [D22](DECISIONS.md#d22) ([PR #26](https://github.com/ppanturat/financial-management-system/pull/26)). Migration `20261211000000_invoice_quotation_many` drops the unique index on `invoices.quotation_id` and adds a normal index. Quotation detail now returns `invoicedSubtotal` and `remainingSubtotal`. CLAUDE.md, DECISIONS.md, api.md and schema.md updated (from git).
+- Admin user management API: `GET`, `POST`, `PATCH /users` ([PR #28](https://github.com/ppanturat/financial-management-system/pull/28)) (from git).
+- Admin users screen ([PR #30](https://github.com/ppanturat/financial-management-system/pull/30)) (from git).
+- Confirmed [D23](DECISIONS.md#d23) and wrote the company settings contract in api.md ([PR #31](https://github.com/ppanturat/financial-management-system/pull/31)) (from git).
+- [D23](DECISIONS.md#d23) follow-ups (Supabase dashboard and A's files, needed for the logo upload). All done: bucket and env vars set up, FormData change merged in `frontend/lib/api.ts` ([PR #29](https://github.com/ppanturat/financial-management-system/pull/29)), api.md updated (from git). The checklist was:
   - Supabase Storage: create the bucket `company-assets` with Public ON, file size limit 2 MB, allowed MIME types `image/png` and `image/jpeg`. Add no policies: the backend uploads with the secret key, which bypasses RLS.
-  - Environment: set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the Vercel backend project and in your local `backend/.env` (backend only, never in the frontend). Confirm the names, because D18 reuses the secret key. Only the logo upload needs them (it answers 503 without them). Both are already in `backend/.env.example`.
+  - Environment: set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the Vercel backend project and in your local `backend/.env` (backend only, never in the frontend). Confirm the names, because [D18](DECISIONS.md#d18) reuses the secret key. Only the logo upload needs them (it answers 503 without them). Both are already in `backend/.env.example`.
   - `frontend/lib/api.ts`, in `send()`: when `opts.body instanceof FormData`, send it as is, with no `Content-Type` header and no `JSON.stringify` (the browser adds the multipart boundary). B adds this as its own commit in the frontend PR; approve it there.
   - `docs/api.md`, Company settings: PATCH takes the fields of docs/schema.md except `logo_url` (a `logoUrl` in the body is a 400). The logo route can answer 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused) and 503 (storage not configured). GET also returns `defaultVatRate` (string, "7.00"), `defaultQuoteValidDays` and `updatedAt`.
 - Docs cleanup: all docs rewritten in short plain sentences, LOG in this shared format. No decision, ID, API contract, field name or number changed.
 - CLAUDE.md and `backend/.env.example`: removed `?pgbouncer=true&connection_limit=1` from `DATABASE_URL` to match the 10 Dec fix (PrismaPg does not use them).
 - CLAUDE.md: added docs/DESIGN.md to the docs list. Passwords are hashed with bcrypt through the `bcryptjs` package.
 - The full edit/delete rules moved from CLAUDE.md to docs/api.md ("Edit and delete rules"). CLAUDE.md keeps a summary and a link.
-- api.md: 409 now reads "conflict with the current state" (wrong status, the D22 cap, or a duplicate unique value). This is what the API already did.
-- DECISIONS.md: D6 moved to a new "Replaced" section (same ID). Added "D19: not used". The D23 follow-ups are now one done line.
+- api.md: 409 now reads "conflict with the current state" (wrong status, the [D22](DECISIONS.md#d22) cap, or a duplicate unique value). This is what the API already did.
+- DECISIONS.md: [D6](DECISIONS.md#d6) moved to a new "Replaced" section (same ID). Added "[D19](DECISIONS.md#d19): not used". The [D23](DECISIONS.md#d23) follow-ups are now one done line.
 - DESIGN.md: notification text now matches the code (`notificationMessage`): `NUMBER was approved`, or `NUMBER was rejected: reason`.
 - PLAN.md: ticked everything merged so far; items not yet checked on the live site say "(merged, check online)".
 - TEAM-WORKFLOW.md: CI must pass before merge.
 
 **Problems and fixes**
-- Problem: the login button stayed stuck after logout. Cause: `cacheComponents` keeps the login page's state after you navigate away. Fix: clear the password and error on logout, and always reset "submitting" in `finally` (PR #27) (from git).
-- Problem: Download PDF on the quotation detail showed "We couldn't load this document", and the error sat beside the buttons, not under them. Cause: `loadPdfData` fetched the document and `GET /settings/company` together with `Promise.all`; that route was not on the branch yet (B, PR #24), so its 404 failed the whole download. The button wrapped itself and the error in its own `inline-flex flex-col` box, so the error stayed inside that box in the action row. Fix: a 404 from settings now falls back to empty company details (the PDF prints without the header and bank details). The wrapper is now `contents` and the error is `order-last basis-full`, so it drops to its own line under the flex-wrap action row (PR #25) (from git).
+- Problem: the login button stayed stuck after logout. Cause: `cacheComponents` keeps the login page's state after you navigate away. Fix: clear the password and error on logout, and always reset "submitting" in `finally` ([PR #27](https://github.com/ppanturat/financial-management-system/pull/27)) (from git).
+- Problem: Download PDF on the quotation detail showed "We couldn't load this document", and the error sat beside the buttons, not under them. Cause: `loadPdfData` fetched the document and `GET /settings/company` together with `Promise.all`; that route was not on the branch yet (B, [PR #24](https://github.com/ppanturat/financial-management-system/pull/24)), so its 404 failed the whole download. The button wrapped itself and the error in its own `inline-flex flex-col` box, so the error stayed inside that box in the action row. Fix: a 404 from settings now falls back to empty company details (the PDF prints without the header and bank details). The wrapper is now `contents` and the error is `order-last basis-full`, so it drops to its own line under the flex-wrap action row ([PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (from git).
 
 **Next**
-- Open flag: api.md names `SUPABASE_JWT_SECRET` (realtime token, D18), but it is not in `backend/.env.example` yet. Add it with the realtime work.
+- Open flag: api.md names `SUPABASE_JWT_SECRET` (realtime token, [D18](DECISIONS.md#d18)), but it is not in `backend/.env.example` yet. Add it with the realtime work.
 
 ### B (Risa)
 **Done**
-- Shared backend helpers `bangkokToday`, `nextNumber` and `calcTotals`, with tests (PR #9) (from git).
-- Invoice module merged (PR #11): `POST /invoice`, `GET /invoice`, `GET /invoice/:id`, plus shared helpers in `backend/src/common`.
-- Proposed D22 (PR #18): one quotation can have many invoices, capped at the quotation subtotal. Waiting for A. It needs a schema change and doc updates that only A may make (listed in D22). (confirmed in PR #26)
-- From-quotation merged (PR #19): `POST /invoice/from-quotation/:quotationId` with optional `percent` and the D22 cap.
-- `PUT /invoice/:id` and `DELETE /invoice/:id`: owner only, DRAFT or REJECTED. The D22 cap is re-checked on every save.
+- Shared backend helpers `bangkokToday`, `nextNumber` and `calcTotals`, with tests ([PR #9](https://github.com/ppanturat/financial-management-system/pull/9)) (from git).
+- Invoice module merged ([PR #11](https://github.com/ppanturat/financial-management-system/pull/11)): `POST /invoice`, `GET /invoice`, `GET /invoice/:id`, plus shared helpers in `backend/src/common`.
+- Proposed [D22](DECISIONS.md#d22) ([PR #18](https://github.com/ppanturat/financial-management-system/pull/18)): one quotation can have many invoices, capped at the quotation subtotal. Waiting for A. It needs a schema change and doc updates that only A may make (listed in [D22](DECISIONS.md#d22)). (confirmed in [PR #26](https://github.com/ppanturat/financial-management-system/pull/26))
+- From-quotation merged ([PR #19](https://github.com/ppanturat/financial-management-system/pull/19)): `POST /invoice/from-quotation/:quotationId` with optional `percent` and the [D22](DECISIONS.md#d22) cap.
+- `PUT /invoice/:id` and `DELETE /invoice/:id`: owner only, DRAFT or REJECTED. The [D22](DECISIONS.md#d22) cap is re-checked on every save.
 - New shared helpers `ownerChangeableWhere` and `statusChangedToConflict(label)` in `backend/src/common/document-write.ts`.
-- Invoice approval: `PUT /invoice/:id/submit`, `/approve` and `/reject`. Same rules and notifications as quotation (via `common/approval.ts`). `InvoiceModule` now imports `NotificationsModule`. (PUT, DELETE and approval: PR #22.)
-- The D22 cap is re-checked only on resubmit from REJECTED. A REJECTED invoice is outside the sum, so submitting adds it back. Submit from DRAFT and approve add nothing, so they skip it.
-- Invoice screens (frontend, PR #23): list, detail with submit/approve/reject and the reject-reason dialog, create and edit form, and "from quotation" with the percent field.
+- Invoice approval: `PUT /invoice/:id/submit`, `/approve` and `/reject`. Same rules and notifications as quotation (via `common/approval.ts`). `InvoiceModule` now imports `NotificationsModule`. (PUT, DELETE and approval: [PR #22](https://github.com/ppanturat/financial-management-system/pull/22).)
+- The [D22](DECISIONS.md#d22) cap is re-checked only on resubmit from REJECTED. A REJECTED invoice is outside the sum, so submitting adds it back. Submit from DRAFT and approve add nothing, so they skip it.
+- Invoice screens (frontend, [PR #23](https://github.com/ppanturat/financial-management-system/pull/23)): list, detail with submit/approve/reject and the reject-reason dialog, create and edit form, and "from quotation" with the percent field.
 - Shared frontend pieces for everyone: `frontend/components/doc/` (Button, Banner, Card, Field, Dialog, reject and delete dialogs, items editor, error banner), `lib/use-load.ts` and `lib/invoice-api.ts`.
-- Company settings backend (PR #24): `GET` and `PATCH /settings/company`, and `POST /settings/company/logo` (Supabase Storage, PNG or JPG, max 2 MB).
-- Proposed D23. A's to-do (bucket, env vars, `lib/api.ts` FormData, `docs/api.md`) was in docs/DECISIONS.md; it is now in A's section above. (confirmed in PR #31)
-- Company settings screen (frontend, `/settings/company`, admins only, PR #29): edit company details, printed text and bank details (only changed fields are sent), and upload the logo (choose, preview, Upload).
-- `send()` in `lib/api.ts` now passes a FormData body through without `JSON.stringify` and without a `Content-Type` header (its own commit in PR #29).
+- Company settings backend ([PR #24](https://github.com/ppanturat/financial-management-system/pull/24)): `GET` and `PATCH /settings/company`, and `POST /settings/company/logo` (Supabase Storage, PNG or JPG, max 2 MB).
+- Proposed [D23](DECISIONS.md#d23). A's to-do (bucket, env vars, `lib/api.ts` FormData, `docs/api.md`) was in docs/DECISIONS.md; it is now in A's section above. (confirmed in [PR #31](https://github.com/ppanturat/financial-management-system/pull/31))
+- Company settings screen (frontend, `/settings/company`, admins only, [PR #29](https://github.com/ppanturat/financial-management-system/pull/29)): edit company details, printed text and bank details (only changed fields are sent), and upload the logo (choose, preview, Upload).
+- `send()` in `lib/api.ts` now passes a FormData body through without `JSON.stringify` and without a `Content-Type` header (its own commit in [PR #29](https://github.com/ppanturat/financial-management-system/pull/29)).
 
 **Next**
 - Not built yet: History (activity logs) and Record payment (receipts).
-- The "left to invoice" amount shows once the quotation response has `invoicedSubtotal` and `remainingSubtotal` (D22, A).
+- The "left to invoice" amount shows once the quotation response has `invoicedSubtotal` and `remainingSubtotal` ([D22](DECISIONS.md#d22), A).
 - The PDF buttons work once the company settings backend is merged and deployed.
-- The logo works online only after the D23 bucket and env vars exist.
+- The logo works online only after the [D23](DECISIONS.md#d23) bucket and env vars exist.
 - Default VAT rate and quote validity are not on the settings screen: no form reads them yet.
 - For A: `quotation.service.ts` has private copies of `ownerChangeableWhere` and `statusChangedToConflict`. After the deadline they can switch to the common ones. Not urgent.
 - For A: the quotation screens are still a placeholder, so reuse the shared pieces instead of making new ones.
@@ -71,21 +71,21 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 ### C (P) (from git)
 **Done**
-- Test templates for the LINE OA and Gmail messages in `test/message-test/` (`.example` files; the real files are git-ignored) (PR #10).
-- CI workflow `.github/workflows/ci.yml` (PR #14). It runs on every PR into `main` and every push to `main`, for frontend and backend: `npm ci`, lint, build, backend unit tests, and a Docker build once `backend/Dockerfile` exists.
-- PDFs for quotation, invoice and receipt with `@react-pdf/renderer` (PR #21): print pages at `/quotation/[id]/print`, `/invoice/[id]/print`, `/receipt/[id]/print`, and a Download PDF button. Code in `frontend/components/pdf/`. Font: Poppins (Latin).
+- Test templates for the LINE OA and Gmail messages in `test/message-test/` (`.example` files; the real files are git-ignored) ([PR #10](https://github.com/ppanturat/financial-management-system/pull/10)).
+- CI workflow `.github/workflows/ci.yml` ([PR #14](https://github.com/ppanturat/financial-management-system/pull/14)). It runs on every PR into `main` and every push to `main`, for frontend and backend: `npm ci`, lint, build, backend unit tests, and a Docker build once `backend/Dockerfile` exists.
+- PDFs for quotation, invoice and receipt with `@react-pdf/renderer` ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)): print pages at `/quotation/[id]/print`, `/invoice/[id]/print`, `/receipt/[id]/print`, and a Download PDF button. Code in `frontend/components/pdf/`. Font: Poppins (Latin).
 
 **Problems and fixes**
-- Problem: the first CI PR (#12) was merged, then reverted (#13). Fix: merged again in PR #14. The reason is not in git.
+- Problem: the first CI PR ([#12](https://github.com/ppanturat/financial-management-system/pull/12)) was merged, then reverted ([#13](https://github.com/ppanturat/financial-management-system/pull/13)). Fix: merged again in [PR #14](https://github.com/ppanturat/financial-management-system/pull/14). The reason is not in git.
 
 ## 2026-12-10 (Thu)
 ### Team
 **Done**
 - Repo created with docs/ and CLAUDE.md (no app code yet).
 - Team meeting. Roles: A = Dear (lead), B = Risa, C = P.
-  - Confirmed as proposed: D1-D7, D9-D11, D13, D14.
-  - Decided: D8 (Admin may approve own documents), D15 (lock the invoice row for receipts), D16 (Bangkok business dates), D18 (private realtime channel).
-  - Proposed, waiting for A: D12 (refresh token in an httpOnly cookie), D17 (LINE and email after the response; changes D11), D18 rollout.
+  - Confirmed as proposed: [D1](DECISIONS.md#d1)-[D7](DECISIONS.md#d7), [D9](DECISIONS.md#d9)-[D11](DECISIONS.md#d11), [D13](DECISIONS.md#d13), [D14](DECISIONS.md#d14).
+  - Decided: [D8](DECISIONS.md#d8) (Admin may approve own documents), [D15](DECISIONS.md#d15) (lock the invoice row for receipts), [D16](DECISIONS.md#d16) (Bangkok business dates), [D18](DECISIONS.md#d18) (private realtime channel).
+  - Proposed, waiting for A: [D12](DECISIONS.md#d12) (refresh token in an httpOnly cookie), [D17](DECISIONS.md#d17) (LINE and email after the response; changes [D11](DECISIONS.md#d11)), [D18](DECISIONS.md#d18) rollout.
 
 **Next**
 - A scaffolds frontend/ and backend/ and deploys.
@@ -95,24 +95,24 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 ### B (Risa)
 **Done**
 - Added docs/DECISIONS.md and docs/LOG.md.
-- PR #1 (decisions, log) merged by B.
+- [PR #1](https://github.com/ppanturat/financial-management-system/pull/1) (decisions, log) merged by B.
 - PLAN.md reorganized by person; CLAUDE.md Ownership now points to it.
 - Original assignment moved to docs/assignment/.
-- Opened D20 (notifications module owner).
-- Added docs/DESIGN.md: design rules from the canvas (PR #4) (from git).
+- Opened [D20](DECISIONS.md#d20) (notifications module owner).
+- Added docs/DESIGN.md: design rules from the canvas ([PR #4](https://github.com/ppanturat/financial-management-system/pull/4)) (from git).
 
 ### A (Dear)
 **Done**
-- Confirmed D12 (refresh token cookie, `/api` rewrite), D17 (sends after the response with waitUntil), D18 (private realtime from the start; A sets up, B builds UI), D20 (B owns notifications, A writes the stub).
-- New D21: API paths follow the spec (singular, PUT). api.md updated to match.
+- Confirmed [D12](DECISIONS.md#d12) (refresh token cookie, `/api` rewrite), [D17](DECISIONS.md#d17) (sends after the response with waitUntil), [D18](DECISIONS.md#d18) (private realtime from the start; A sets up, B builds UI), [D20](DECISIONS.md#d20) (B owns notifications, A writes the stub).
+- New [D21](DECISIONS.md#d21): API paths follow the spec (singular, PUT). api.md updated to match.
 - Nothing proposed or open.
-- Evening: docs clarified D8, D13, the LINE link expiry and the refresh cookie path.
+- Evening: docs clarified [D8](DECISIONS.md#d8), [D13](DECISIONS.md#d13), the LINE link expiry and the refresh cookie path.
 - Evening: Supabase project in Singapore. Scaffolded `frontend/` (Next.js) and `backend/` (NestJS).
 - Evening: Prisma 7 chosen. Client generated to `backend/src/generated/prisma`, pg driver adapter (`PrismaPg`), URLs in `prisma.config.ts`. Init and RLS migrations applied, one admin seeded.
 - Evening: deployed two Vercel projects, both in sin1:
   - fms-frontend: https://fms-frontend-bbtea.vercel.app
   - fms-backend: https://fms-backend-bbtea.vercel.app
-- Evening: Auth (D12) merged (PR #7) and verified on the live site: login, refresh with rotation, logout, `/auth/me`. Guards are global, so every route needs a login unless it is marked `@Public()`.
+- Evening: Auth ([D12](DECISIONS.md#d12)) merged ([PR #7](https://github.com/ppanturat/financial-management-system/pull/7)) and verified on the live site: login, refresh with rotation, logout, `/auth/me`. Guards are global, so every route needs a login unless it is marked `@Public()`.
 
 **Problems and fixes**
 - Fixes for Vercel:
