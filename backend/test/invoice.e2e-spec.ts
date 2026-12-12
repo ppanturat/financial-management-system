@@ -738,7 +738,11 @@ describe('Invoice (e2e)', () => {
       expect(prisma.tx.invoice.updateMany.mock.calls[0][0]).toMatchObject({
         data: { status: 'APPROVED', approvedById: ADMIN_ID },
       });
-      expect(prisma.tx.user.findMany).not.toHaveBeenCalled();
+      // Only the owner is looked up, for the email and LINE sends.
+      expect(prisma.tx.user.findMany).toHaveBeenCalledWith({
+        where: { id: USER_ID, isActive: true },
+        select: { id: true, email: true, lineUserId: true },
+      });
       expect(prisma.tx.notification.createMany.mock.calls[0][0]).toMatchObject({
         data: [{ userId: USER_ID, type: 'APPROVED' }],
       });
