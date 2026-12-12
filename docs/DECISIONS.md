@@ -35,7 +35,9 @@ Architecture and process decisions and their status. History is in docs/LOG.md.
 [D23](#d23) follow-ups for A: all done (bucket, env vars, `lib/api.ts` FormData in [PR #29](https://github.com/ppanturat/financial-management-system/pull/29), api.md in [PR #31](https://github.com/ppanturat/financial-management-system/pull/31)). The full checklist is in docs/LOG.md, 2026-12-11, A.
 
 ## Proposed (waiting for A)
-(none)
+| ID | Decision | Owner |
+| --- | --- | --- |
+| <a id="d25"></a>D25 | Receipts (step 7). A receipt belongs to the invoice owner (`created_by` = invoice owner), also when an Admin records the payment: the owner submits it and an Admin approves it, as for an invoice made from a quotation. The activity log names whoever recorded it. `invoiceId` and the customer are fixed on create (`PUT` rejects `invoiceId`). The [D9](#d9) cap counts DRAFT, SUBMITTED and APPROVED receipts, so a forgotten DRAFT holds its amount until the owner deletes it. Invoice responses add `remainingAmount` (total minus the receipts that are not REJECTED, never below 0) for the receipt form. `GET /receipt?invoiceId=` lists the receipts of one invoice. | B (owner), A |
 
 ## Open
 (none)

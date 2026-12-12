@@ -39,6 +39,12 @@ export class InvoiceListItemResponse {
     description: 'Sum of this invoice’s APPROVED receipts',
   })
   paidAmount: string;
+  @ApiProperty({
+    example: '10700.00',
+    description:
+      'The most a new receipt may be: total minus this invoice’s receipts that are not REJECTED (D9, D15), never below 0',
+  })
+  remainingAmount: string;
   @ApiProperty({ type: UserRefResponse }) createdBy: UserRefResponse;
   @ApiProperty({ type: UserRefResponse, nullable: true })
   approvedBy: UserRefResponse | null;
