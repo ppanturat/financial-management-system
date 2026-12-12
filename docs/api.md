@@ -90,7 +90,7 @@ Same routes and rules as quotation under `/invoice`, plus:
 Body adds `dueDate`, `paymentTerms`, and drops `validUntil`. Response adds `quotationId, quotationNumber, paidAmount, remainingAmount` (list and detail). `paidAmount` is the sum of its APPROVED receipts. `remainingAmount` is the most a new receipt may be: the total minus its receipts that are not REJECTED, never below 0 ([D9](DECISIONS.md#d9)).
 
 ## Receipt
-Same routes and status rules as invoice under `/receipt`: `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` and `PUT /:id/submit`, `/approve`, `/reject` ([D25](DECISIONS.md#d25), proposed). Create body:
+Same routes and status rules as invoice under `/receipt`: `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` and `PUT /:id/submit`, `/approve`, `/reject` ([D25](DECISIONS.md#d25)). Create body:
 ```json
 {
   "invoiceId": "uuid",
