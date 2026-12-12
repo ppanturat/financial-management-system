@@ -290,6 +290,23 @@ describe('InvoiceService.update, dates and amounts (400, no transaction)', () =>
     ).rejects.toThrow(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
+
+  it('answers 400 when every line totals 0 (D27), without a transaction', async () => {
+    const { service, prisma } = setup();
+    await expect(
+      service.update(
+        user,
+        INVOICE_ID,
+        dto({
+          items: [
+            { description: 'Free setup', quantity: '1', unitPrice: '0' },
+            { description: 'Free support', quantity: '2', unitPrice: '0.00' },
+          ],
+        }),
+      ),
+    ).rejects.toThrow('The subtotal must be above 0.00');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
 });
 
 describe('InvoiceService.update, the D22 cap', () => {

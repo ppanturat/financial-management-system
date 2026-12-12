@@ -234,6 +234,33 @@ describe('Invoice (e2e)', () => {
       expect(res.body.message).toContain('too large');
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
+
+    it('rejects a subtotal of 0 with a clear message, but allows one free line (D27)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/invoice')
+        .set('Authorization', await asUser())
+        .send({
+          ...validBody(),
+          items: [
+            { description: 'Free setup', quantity: '1', unitPrice: '0' },
+            { description: 'Free support', quantity: '2', unitPrice: '0.00' },
+          ],
+        })
+        .expect(400);
+      expect(res.body.message).toContain('The subtotal must be above 0.00');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      await request(app.getHttpServer())
+        .post('/invoice')
+        .set('Authorization', await asUser())
+        .send({
+          ...validBody(),
+          items: [
+            { description: 'Website', quantity: '1', unitPrice: '1000.00' },
+            { description: 'Free setup', quantity: '1', unitPrice: '0' },
+          ],
+        })
+        .expect(201);
+    });
   });
 
   describe('GET /invoice', () => {

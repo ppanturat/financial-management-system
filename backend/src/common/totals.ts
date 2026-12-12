@@ -93,3 +93,7 @@ export function fitsMoney(totals: Totals): boolean {
     totals.total,
   ].every((amount) => amount.lte(MAX_MONEY));
 }
+
+/** 400 message when every line totals 0 (D27). A single line with unit price 0 is allowed. */
+export const SUBTOTAL_ZERO_MESSAGE =
+  'The subtotal must be above 0.00. A line may have a unit price of 0 (a free item), but not every line.';

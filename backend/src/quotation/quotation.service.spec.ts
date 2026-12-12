@@ -282,6 +282,37 @@ describe('QuotationService.create', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
+
+  it('answers 400 when every line totals 0 (D27), without a transaction', async () => {
+    const { service, prisma } = setup();
+    await expect(
+      service.create(
+        user,
+        body({
+          items: [
+            { description: 'Free setup', quantity: '1', unitPrice: '0' },
+            { description: 'Free support', quantity: '2', unitPrice: '0.00' },
+          ],
+        }),
+      ),
+    ).rejects.toThrow('The subtotal must be above 0.00');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('allows one free line (unit price 0) next to a paid line (D27)', async () => {
+    const { service } = setup();
+    await expect(
+      service.create(
+        user,
+        body({
+          items: [
+            { description: 'Website', quantity: '1', unitPrice: '1000.00' },
+            { description: 'Free setup', quantity: '1', unitPrice: '0' },
+          ],
+        }),
+      ),
+    ).resolves.toBeDefined();
+  });
 });
 
 describe('buildListWhere', () => {
@@ -549,6 +580,23 @@ describe('QuotationService.update', () => {
         }),
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 when every line totals 0 (D27), without a transaction', async () => {
+    const { service, prisma } = setup();
+    await expect(
+      service.update(
+        user,
+        QUOTATION_ID,
+        body({
+          items: [
+            { description: 'Free setup', quantity: '1', unitPrice: '0' },
+            { description: 'Free support', quantity: '2', unitPrice: '0.00' },
+          ],
+        }),
+      ),
+    ).rejects.toThrow('The subtotal must be above 0.00');
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
