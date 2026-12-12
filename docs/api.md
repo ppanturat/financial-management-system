@@ -173,6 +173,9 @@ ADMIN only (403 otherwise).
 - Token claims: `sub` = user id, `role` = `authenticated`, `aud` = `authenticated`, `app_role` = `ADMIN` or `USER`, `exp` = 1 hour. Signed with the Supabase JWT signing secret (`SUPABASE_JWT_SECRET`, backend only).
 - Topics: `user:<id>` (owner of the document) and `admins` (all admins). Channels are private (`config: { private: true }`).
 - Event `changed`, payload `{ docType, id, status }`. The frontend refetches through the API.
+  - `docType`: `QUOTATION`, `INVOICE` or `RECEIPT` (uppercase, as in activity logs).
+  - `status`: the status after the change (`DRAFT`, `SUBMITTED`, `APPROVED`, `REJECTED`), or `DELETED` after a delete.
+  - Sent after commit on create, update, delete, submit, approve and reject of quotations, invoices and receipts. An admin who owns the document gets it twice (own topic and `admins`).
 - The backend sends broadcasts with the Supabase secret key (bypasses RLS) to the owner's topic and to `admins`.
 - Frontend: get the token, pass it to the Supabase client before subscribing, and fetch a new one before it expires.
 - RLS on `realtime.messages` (select, extension `broadcast`): allowed when the topic is `'user:' || auth.jwt()->>'sub'`, or the topic is `admins` and `auth.jwt()->>'app_role' = 'ADMIN'`. No insert policy: clients cannot send.

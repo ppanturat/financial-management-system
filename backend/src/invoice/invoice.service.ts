@@ -33,6 +33,8 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
+import type { RealtimeStatus } from '../realtime/realtime.types.js';
 import type { CreateInvoiceDto } from './dto/create-invoice.dto.js';
 import type { FromQuotationDto } from './dto/from-quotation.dto.js';
 import type {
@@ -173,7 +175,22 @@ export class InvoiceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly realtime: RealtimeService,
   ) {}
+
+  /** After commit: tells the owner and admins that this invoice changed (D18). */
+  private broadcastChange(
+    ownerId: string,
+    id: string,
+    status: RealtimeStatus,
+  ): void {
+    runAfterCommit(
+      () =>
+        this.realtime.broadcast(ownerId, { docType: 'INVOICE', id, status }),
+      this.logger,
+      `realtime invoice ${id} ${status}`,
+    );
+  }
 
   /**
    * Creates a DRAFT invoice. Everything that can be rejected is checked first
@@ -212,6 +229,7 @@ export class InvoiceService {
       });
       return invoice;
     });
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toInvoice(row);
   }
 
@@ -295,6 +313,7 @@ export class InvoiceService {
       });
       return invoice;
     });
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toInvoice(row);
   }
 
@@ -383,6 +402,7 @@ export class InvoiceService {
         return invoice;
       })
       .catch(statusChangedToConflict('invoice'));
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toInvoice(row);
   }
 
@@ -392,7 +412,7 @@ export class InvoiceService {
    * APPROVED invoice, and an APPROVED invoice is never deletable.
    */
   async remove(user: AuthUser, id: string): Promise<void> {
-    await this.prisma
+    const ownerId = await this.prisma
       .$transaction(async (tx) => {
         const current = await this.findForChange(tx, user, id);
         await tx.invoice.delete({ where: { id, ...ownerChangeableWhere } });
@@ -405,8 +425,10 @@ export class InvoiceService {
             details: { number: current.number },
           },
         });
+        return current.createdById;
       })
       .catch(statusChangedToConflict('invoice'));
+    this.broadcastChange(ownerId, id, 'DELETED');
   }
 
   /** PUT /invoice/:id/submit: owner only (admins included), DRAFT or REJECTED -> SUBMITTED. */
@@ -523,6 +545,7 @@ export class InvoiceService {
       return { row, after };
     });
     runAfterCommit(after, this.logger, `${action} invoice ${row.number}`);
+    this.broadcastChange(row.createdById, row.id, row.status);
     return toInvoice(row);
   }
 

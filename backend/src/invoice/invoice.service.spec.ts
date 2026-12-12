@@ -68,11 +68,15 @@ function setup() {
     ),
     invoice: { findMany: vi.fn(), count: vi.fn(), findUnique: vi.fn() },
   };
+  const realtime = {
+    broadcast: vi.fn(async (_ownerId: string, _change: unknown) => {}),
+  };
   const service = new InvoiceService(
     prisma as unknown as PrismaService,
     { notify: vi.fn() } as unknown as NotificationsService,
+    realtime as unknown as RealtimeService,
   );
-  return { service, prisma, tx, order, counterArgs };
+  return { service, realtime, prisma, tx, order, counterArgs };
 }
 
 const createdData = (tx: ReturnType<typeof setup>['tx']) =>
@@ -311,6 +315,20 @@ describe('InvoiceService.get', () => {
     prisma.invoice.findUnique.mockResolvedValue(null);
     await expect(service.get(user, INVOICE_ID)).rejects.toBeInstanceOf(
       NotFoundException,
+    );
+  });
+});
+
+describe('InvoiceService.create, realtime (D18)', () => {
+  it('broadcasts the new DRAFT to the owner after the transaction', async () => {
+    const { service, realtime } = setup();
+    const json = await service.create(user, body());
+    await vi.waitFor(() =>
+      expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(USER_ID, {
+        docType: 'INVOICE',
+        id: json.id,
+        status: 'DRAFT',
+      }),
     );
   });
 });

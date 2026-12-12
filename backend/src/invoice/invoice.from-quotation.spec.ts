@@ -85,11 +85,15 @@ function setup(
     ),
     quotation: { findUnique: vi.fn(async (_args: unknown) => quotation) },
   };
+  const realtime = {
+    broadcast: vi.fn(async (_ownerId: string, _change: unknown) => {}),
+  };
   const service = new InvoiceService(
     prisma as unknown as PrismaService,
     { notify: vi.fn() } as unknown as NotificationsService,
+    realtime as unknown as RealtimeService,
   );
-  return { service, prisma, tx, order, lockArgs };
+  return { service, realtime, prisma, tx, order, lockArgs };
 }
 
 const createdData = (tx: ReturnType<typeof setup>['tx']) =>
@@ -385,6 +389,26 @@ describe('assertWithinQuotationCap', () => {
     await call('1.00');
     expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       tx.invoice.aggregate.mock.invocationCallOrder[0],
+    );
+  });
+});
+
+describe('InvoiceService.createFromQuotation, realtime (D18)', () => {
+  it('broadcasts the new DRAFT to the quotation owner, not to the admin who made it', async () => {
+    const { service, realtime } = setup({
+      quotation: fakeQuotationRow({ createdById: OTHER_USER_ID }),
+    });
+    const json = await service.createFromQuotation(
+      admin,
+      QUOTATION_ID,
+      {},
+      NOW,
+    );
+    await vi.waitFor(() =>
+      expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(
+        OTHER_USER_ID,
+        { docType: 'INVOICE', id: json.id, status: 'DRAFT' },
+      ),
     );
   });
 });

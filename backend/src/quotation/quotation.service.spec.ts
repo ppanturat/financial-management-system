@@ -120,11 +120,24 @@ function setup() {
       return after;
     }),
   };
+  const realtime = {
+    broadcast: vi.fn(async (_ownerId: string, _change: unknown) => {}),
+  };
   const service = new QuotationService(
     prisma as unknown as PrismaService,
     notifications as unknown as NotificationsService,
+    realtime as unknown as RealtimeService,
   );
-  return { service, prisma, tx, order, counterArgs, notifications, after };
+  return {
+    service,
+    realtime,
+    prisma,
+    tx,
+    order,
+    counterArgs,
+    notifications,
+    after,
+  };
 }
 
 const createdData = (tx: ReturnType<typeof setup>['tx']) =>
@@ -351,7 +364,9 @@ describe('QuotationService.get', () => {
   it('loads only the subtotals of non-REJECTED invoices and returns what is left (D22)', async () => {
     const { service, prisma } = setup();
     prisma.quotation.findUnique.mockResolvedValue(
-      fakeQuotationRow({ invoices: [{ subtotal: new Prisma.Decimal('4000') }] }),
+      fakeQuotationRow({
+        invoices: [{ subtotal: new Prisma.Decimal('4000') }],
+      }),
     );
     const json = await service.get(user, QUOTATION_ID);
     expect(prisma.quotation.findUnique).toHaveBeenCalledWith({
@@ -823,7 +838,7 @@ describe('QuotationService.submit / approve / reject', () => {
   it('passes the after-commit function to waitUntil after the transaction', async () => {
     const { service, after } = setup();
     await service.submit(user, QUOTATION_ID, NOW);
-    expect(waitUntil).toHaveBeenCalledTimes(1);
+    expect(waitUntil).toHaveBeenCalledTimes(2);
     await waitUntil.mock.calls[0][0];
     expect(after).toHaveBeenCalledTimes(1);
   });
@@ -922,4 +937,73 @@ describe('QuotationService.submit / approve / reject', () => {
       expect(waitUntil).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('QuotationService realtime broadcasts (D18)', () => {
+  beforeEach(() => waitUntil.mockClear());
+  /** Waits for every after-commit job, so the broadcast has run. */
+  const flush = () =>
+    Promise.all(waitUntil.mock.calls.map((call) => call[0] as Promise<void>));
+
+  it('create: broadcasts DRAFT to the owner after the transaction', async () => {
+    const { service, realtime } = setup();
+    const json = await service.create(user, body(), NOW);
+    await flush();
+    expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(USER_ID, {
+      docType: 'QUOTATION',
+      id: json.id,
+      status: 'DRAFT',
+    });
+  });
+
+  it('update: broadcasts the saved status', async () => {
+    const { service, realtime } = setup();
+    await service.update(user, QUOTATION_ID, body());
+    await flush();
+    expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(USER_ID, {
+      docType: 'QUOTATION',
+      id: QUOTATION_ID,
+      status: 'DRAFT',
+    });
+  });
+
+  it('delete: broadcasts DELETED to the owner read inside the transaction', async () => {
+    const { service, realtime } = setup();
+    await service.remove(user, QUOTATION_ID);
+    await flush();
+    expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(USER_ID, {
+      docType: 'QUOTATION',
+      id: QUOTATION_ID,
+      status: 'DELETED',
+    });
+  });
+
+  it('approve: broadcasts the new status to the owner, even when the actor is an admin', async () => {
+    const { service, realtime, tx } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'SUBMITTED' }),
+    );
+    tx.quotation.findUniqueOrThrow.mockResolvedValueOnce(
+      fakeQuotationRow({ status: 'APPROVED' }),
+    );
+    await service.approve(admin, QUOTATION_ID, NOW);
+    await flush();
+    expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(USER_ID, {
+      docType: 'QUOTATION',
+      id: QUOTATION_ID,
+      status: 'APPROVED',
+    });
+  });
+
+  it('does not broadcast when the change fails', async () => {
+    const { service, realtime, tx } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'APPROVED' }),
+    );
+    await expect(service.remove(user, QUOTATION_ID)).rejects.toThrow(
+      ConflictException,
+    );
+    expect(waitUntil).not.toHaveBeenCalled();
+    expect(realtime.broadcast).not.toHaveBeenCalled();
+  });
 });

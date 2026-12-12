@@ -12,6 +12,10 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 **Done**
 - Activity logs: `GET /activity-logs` (admin only), with filters for doc type, document, user and Bangkok dates ([D16](DECISIONS.md#d16)), and `docNumber` looked up for quotations, invoices and receipts (null once deleted). The admin page shows a table with filters. Response shape is in api.md. Checked that every create, update, delete, submit, approve and reject on quotations and invoices writes a log row: no gaps ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38)).
 - Confirmed [D25](DECISIONS.md#d25) ([PR #39](https://github.com/ppanturat/financial-management-system/pull/39)).
+- Realtime backend ([D18](DECISIONS.md#d18)): `GET /realtime/token` (HS256 Supabase token, 1 hour, `app_role`), `RealtimeService.broadcast` sends `changed` to `user:<owner>` and `admins` (private, REST, 5 s timeout, never throws) after commit on every create, update, delete and status move of quotations, invoices and receipts. Delete sends `DELETED`; api.md updated. RLS migration on `realtime.messages` (select only). Dev script `npm run realtime:listen -- <email> <password>`. Added `SUPABASE_JWT_SECRET` and `SUPABASE_PUBLISHABLE_KEY` (dev script only) to `backend/.env.example`.
+**Next**
+- Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project.
+- For B: the frontend subscription can start; the payload and topics are in api.md "Realtime".
 ### B (Risa)
 **Done**
 - Receipt API ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)): `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` on `/receipt`, plus `submit`, `approve` and `reject`. Activity logs and notifications as for invoices.
@@ -59,7 +63,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Problem: Download PDF on the quotation detail showed "We couldn't load this document", and the error sat beside the buttons, not under them. Cause: `loadPdfData` fetched the document and `GET /settings/company` together with `Promise.all`; that route was not on the branch yet (B, [PR #24](https://github.com/ppanturat/financial-management-system/pull/24)), so its 404 failed the whole download. The button wrapped itself and the error in its own `inline-flex flex-col` box, so the error stayed inside that box in the action row. Fix: a 404 from settings now falls back to empty company details (the PDF prints without the header and bank details). The wrapper is now `contents` and the error is `order-last basis-full`, so it drops to its own line under the flex-wrap action row ([PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (from git).
 
 **Next**
-- Open flag: api.md names `SUPABASE_JWT_SECRET` (realtime token, [D18](DECISIONS.md#d18)), but it is not in `backend/.env.example` yet. Add it with the realtime work.
+- Open flag: api.md names `SUPABASE_JWT_SECRET` (realtime token, [D18](DECISIONS.md#d18)), but it is not in `backend/.env.example` yet. Add it with the realtime work. Closed 12 Dec: added with the realtime work.
 
 ### B (Risa)
 **Done**

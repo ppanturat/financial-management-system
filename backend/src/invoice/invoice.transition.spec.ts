@@ -106,11 +106,15 @@ function setup(
       return after;
     }),
   };
+  const realtime = {
+    broadcast: vi.fn(async (_ownerId: string, _change: unknown) => {}),
+  };
   const service = new InvoiceService(
     prisma as unknown as PrismaService,
     notifications as unknown as NotificationsService,
+    realtime as unknown as RealtimeService,
   );
-  return { service, prisma, tx, order, after, notifications };
+  return { service, realtime, prisma, tx, order, after, notifications };
 }
 
 type Setup = ReturnType<typeof setup>;
@@ -301,7 +305,7 @@ describe('InvoiceService.submit / approve / reject, what is saved', () => {
   it('passes the after-commit function to waitUntil, once the transaction is over', async () => {
     const { service, after } = setup();
     await service.submit(user, INVOICE_ID, NOW);
-    expect(waitUntil).toHaveBeenCalledTimes(1);
+    expect(waitUntil).toHaveBeenCalledTimes(2);
     await waitUntil.mock.calls[0][0];
     expect(after).toHaveBeenCalledTimes(1);
   });
