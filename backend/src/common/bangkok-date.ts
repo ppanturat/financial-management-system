@@ -16,3 +16,19 @@ export function bangkokToday(now: Date = new Date()): string {
   );
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The instant a Bangkok business day starts (00:00 at UTC+7), for filtering
+ * UTC timestamps by a `YYYY-MM-DD` day (D16). Bangkok has no daylight saving.
+ * Expects a date already checked by `isDateOnly`.
+ */
+export function bangkokDayStart(date: string): Date {
+  return new Date(`${date}T00:00:00.000+07:00`);
+}
+
+/** The instant the next Bangkok day starts: use with `lt` so the whole day is included. */
+export function bangkokDayEnd(date: string): Date {
+  return new Date(bangkokDayStart(date).getTime() + DAY_MS);
+}

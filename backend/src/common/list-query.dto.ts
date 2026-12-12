@@ -15,7 +15,7 @@ export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 100;
 
 /** `?status=&search=` (empty values, as in docs/api.md) means "not given", not an error. */
-const blankToUndefined = ({ value }: { value: unknown }): unknown => {
+export const blankToUndefined = ({ value }: { value: unknown }): unknown => {
   const text = typeof value === 'string' ? value.trim() : value;
   return text === '' ? undefined : text;
 };

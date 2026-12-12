@@ -8,6 +8,10 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 11 Dec cleanup also come from git.
 
 ## 2026-12-12 (Sat)
+### A (Dear)
+**Done**
+- Activity logs: `GET /activity-logs` (admin only), with filters for doc type, document, user and Bangkok dates ([D16](DECISIONS.md#d16)), and `docNumber` looked up for quotations, invoices and receipts (null once deleted). The admin page shows a table with filters. Response shape is in api.md. Checked that every create, update, delete, submit, approve and reject on quotations and invoices writes a log row: no gaps ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38)).
+- Confirmed [D25](DECISIONS.md#d25) ([PR #39](https://github.com/ppanturat/financial-management-system/pull/39)).
 ### B (Risa)
 **Done**
 - Receipt API ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)): `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` on `/receipt`, plus `submit`, `approve` and `reject`. Activity logs and notifications as for invoices.
@@ -20,7 +24,6 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 **Next**
 - Receipt screens, then the notifications screen (may move to Sun morning). After the deploy: test on the live site that the email arrives and the response does not wait for it ([D17](DECISIONS.md#d17)).
-- For A: please review the docs/api.md Receipt section and the invoice `remainingAmount` line in [PR #37](https://github.com/ppanturat/financial-management-system/pull/37) (your file), and confirm or change [D25](DECISIONS.md#d25). CLAUDE.md "Receipts: pending, waiting on B" can then point to api.md.
 - For A: please set these in the Vercel backend project and redeploy, or no email is sent ([D17](DECISIONS.md#d17)): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` (C's Gmail app password, no spaces), `MAIL_FROM`, `APP_URL` (the live frontend URL). Names are in `backend/.env.example`.
 - For A: admin accounts need real email addresses before the demo; mail to an `@example.com` address bounces.
 - For A: LINE ([D20](DECISIONS.md#d20)): fill `sendLine(lineUserIds, message)` in `backend/src/notifications/line.ts`. It already runs after commit, next to the email, with a 5 s timeout; `notifications.service.ts` needs no change.
