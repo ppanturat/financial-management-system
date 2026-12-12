@@ -20,7 +20,8 @@ export function FromQuotation({ quotationId }: { quotationId: string }) {
   const router = useRouter();
   const percentId = useId();
   const { data: q, error, reload } = useLoad((signal) => getQuotation(quotationId, signal), quotationId);
-  const [percent, setPercent] = useState("100");
+  // null = not typed yet: the field then starts at what is left of the quotation.
+  const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [createError, setCreateError] = useState<unknown>(null);
 
@@ -56,21 +57,31 @@ export function FromQuotation({ quotationId }: { quotationId: string }) {
     );
   }
 
-  const cents = toCents(percent);
-  const invalid = cents === null || cents <= 0 || cents > ONE_HUNDRED_PERCENT;
   const remaining = q.remainingSubtotal;
   const limit = remaining !== undefined ? maxPercent(q.subtotal, remaining) : null;
   const limitCents = limit !== null ? toCents(limit) : null;
-  const nothingLeft = remaining !== undefined && toCents(remaining) === 0;
+  // A limit of 0.00 also means nothing: the remainder is under 0.01% of the subtotal.
+  const nothingLeft = limitCents === 0;
+  const percent = typed ?? (limit !== null && limit !== "100.00" ? limit : "100");
+  const cents = toCents(percent);
+  const invalid = cents === null || cents <= 0 || cents > ONE_HUNDRED_PERCENT;
   const overLimit = limitCents !== null && cents !== null && cents > limitCents;
 
   let message: string | null = null;
   if (invalid) message = "Enter a percent above 0 and up to 100, with at most 2 decimals.";
   else if (overLimit) message = `Only ${limit}% of this quotation is left to invoice.`;
 
+  let blocked: string | null = message;
+  if (nothingLeft) {
+    blocked =
+      toCents(remaining ?? "0") === 0
+        ? "Nothing is left to invoice. Drafts count too: edit or delete a draft invoice to free some up."
+        : `Only ${baht(remaining)} is left, less than 0.01% of the quotation. Create a normal invoice for it instead.`;
+  }
+
   // A preview of the new invoice. The server calculates the real amounts.
   let preview: { subtotal: string; vat: string; total: string } | null = null;
-  if (!invalid) {
+  if (!invalid && !nothingLeft) {
     if (cents === ONE_HUNDRED_PERCENT) {
       preview = { subtotal: q.subtotal, vat: q.vatAmount, total: q.total };
     } else {
@@ -106,32 +117,34 @@ export function FromQuotation({ quotationId }: { quotationId: string }) {
 
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_30rem] flex-col gap-5">
-          <Card title="How much do you want to invoice?">
-            <div className="flex max-w-xs flex-col gap-3">
-              <Field
-                label="Share of the quotation (%)"
-                htmlFor={percentId}
-                required
-                error={message}
-                hint="100 copies every line. Less makes one line with that share of the subtotal."
-              >
-                <input
-                  id={percentId}
-                  inputMode="decimal"
-                  value={percent}
-                  onChange={(e) => setPercent(e.target.value)}
-                  aria-invalid={!!message}
-                  aria-describedby={message ? `${percentId}-error` : undefined}
-                  className={`${inputClass(!!message)} h-11`}
-                />
-              </Field>
-              {limit !== null && limit !== "100.00" ? (
-                <Button variant="accent" className="self-start" onClick={() => setPercent(limit)}>
-                  Use the whole remainder ({limit}%)
-                </Button>
-              ) : null}
-            </div>
-          </Card>
+          {nothingLeft ? null : (
+            <Card title="How much do you want to invoice?">
+              <div className="flex max-w-xs flex-col gap-3">
+                <Field
+                  label="Share of the quotation (%)"
+                  htmlFor={percentId}
+                  required
+                  error={message}
+                  hint="100 copies every line. Less makes one line with that share of the subtotal."
+                >
+                  <input
+                    id={percentId}
+                    inputMode="decimal"
+                    value={percent}
+                    onChange={(e) => setTyped(e.target.value)}
+                    aria-invalid={!!message}
+                    aria-describedby={message ? `${percentId}-error` : undefined}
+                    className={`${inputClass(!!message)} h-11`}
+                  />
+                </Field>
+                {limit !== null && limit !== "100.00" && percent !== limit ? (
+                  <Button variant="accent" className="self-start" onClick={() => setTyped(limit)}>
+                    Use the whole remainder ({limit}%)
+                  </Button>
+                ) : null}
+              </div>
+            </Card>
+          )}
 
           {remaining !== undefined && q.invoicedSubtotal !== undefined ? (
             <Banner tone={nothingLeft ? "warn" : "info"}>
@@ -176,6 +189,7 @@ export function FromQuotation({ quotationId }: { quotationId: string }) {
             >
               {busy ? "Creating..." : "Create draft invoice"}
             </Button>
+            {blocked ? <p className="mt-2 text-xs text-danger">{blocked}</p> : null}
             <p className="mt-3 text-xs text-muted">
               It opens as a draft you can change before you submit. The quotation stays as it was.
             </p>

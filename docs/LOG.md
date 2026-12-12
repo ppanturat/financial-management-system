@@ -25,13 +25,16 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Email on submit, approve and reject ([D17](DECISIONS.md#d17)): plain text with number, customer, total, reason and link, sent after the response, 5 s timeout, skipped without SMTP variables ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)).
 - Notifications list API: `GET /notifications`, `PUT /notifications/:id/read`, `PUT /notifications/read-all` ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)).
 - A applied the [D22](DECISIONS.md#d22) migration: a second invoice for one quotation is now capped instead of returning 500.
+- Receipt screens: list, detail with submit, approve and reject, and one create and edit form opened from the invoice's Record payment button. The invoice now shows paid, on draft or submitted, and left to record, plus its receipts ([PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
+- From quotation: the percent starts at what is left, and a disabled button says why ([PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
 
 **Next**
-- Receipt screens, then the notifications screen (may move to Sun morning). After the deploy: test on the live site that the email arrives and the response does not wait for it ([D17](DECISIONS.md#d17)).
+- Notifications screen (may move to Sun morning), then the realtime subscription ([D18](DECISIONS.md#d18)). After the deploy: test on the live site that the email arrives and the response does not wait for it ([D17](DECISIONS.md#d17)).
 - For A: please set these in the Vercel backend project and redeploy, or no email is sent ([D17](DECISIONS.md#d17)): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` (C's Gmail app password, no spaces), `MAIL_FROM`, `APP_URL` (the live frontend URL). Names are in `backend/.env.example`.
 - For A: admin accounts need real email addresses before the demo; mail to an `@example.com` address bounces.
 - For A: LINE ([D20](DECISIONS.md#d20)): fill `sendLine(lineUserIds, message)` in `backend/src/notifications/line.ts`. It already runs after commit, next to the email, with a 5 s timeout; `notifications.service.ts` needs no change.
 - For A: please review the new response shapes under Notifications in docs/api.md (your file).
+- For A: receipt numbers on your Activity log page are links now (one line in `activity-logs-screen.tsx`, [PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
 - For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
 
 ## 2026-12-11 (Fri)

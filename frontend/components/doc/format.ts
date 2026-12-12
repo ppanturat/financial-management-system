@@ -26,3 +26,8 @@ export function formatDateTime(value: string | null | undefined): string {
   const p = Object.fromEntries(bangkokDateTime.formatToParts(d).map((x) => [x.type, x.value]));
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
+
+/** Today in Bangkok as YYYY-MM-DD, which is what <input type="date"> and the API use (D16). */
+export function todayBangkok(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+}
