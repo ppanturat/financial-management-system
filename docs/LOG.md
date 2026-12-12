@@ -34,6 +34,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Added `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the fms-frontend Vercel project, as B asked ([D18](DECISIONS.md#d18)) (in Vercel, no PR).
 - Gave the admin accounts real email addresses, as B asked (no PR).
 - Checked that `receipt.service.ts` writes an activity log row on every create, update, delete, submit, approve and reject, as B asked, and ticked the PLAN item ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)).
+
 **Next**
 - Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project.
 - For B: the frontend subscription can start; the payload and topics are in api.md "Realtime". ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (done, see 2026-12-12)
