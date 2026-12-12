@@ -8,6 +8,9 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 11 Dec cleanup also come from git.
 
 ## 2026-12-12 (Sat)
+### A (Dear)
+**Done**
+- Activity logs: `GET /activity-logs` (admin only), with filters for doc type, document, user and Bangkok dates ([D16](DECISIONS.md#d16)), and `docNumber` looked up for quotations, invoices and receipts (null once deleted). The admin page shows a table with filters. Response shape is in api.md. Checked that every create, update, delete, submit, approve and reject on quotations and invoices writes a log row: no gaps (PR link TBD).
 ### B (Risa)
 **Done**
 - Receipt API ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)): `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` on `/receipt`, plus `submit`, `approve` and `reject`. Activity logs and notifications as for invoices.

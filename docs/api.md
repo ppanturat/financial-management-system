@@ -121,7 +121,31 @@ Same routes and status rules as invoice under `/receipt`: `POST`, `GET`, `GET /:
 ## Activity logs (Admin)
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | /activity-logs | `?docType=&docId=&actorId=&from=&to=` |
+| GET | /activity-logs | `?page=1&pageSize=20&docType=&docId=&actorId=&from=&to=` -> paged list of `activityLog`, newest first |
+
+ADMIN only (403 otherwise).
+- `docType` is `QUOTATION`, `INVOICE` or `RECEIPT`. `docId` and `actorId` are UUIDs. No `status` or `search`.
+- `from` and `to` are `YYYY-MM-DD` days in Asia/Bangkok ([D16](DECISIONS.md#d16)): `from` starts at 00:00 Bangkok time, `to` includes its whole day. 400 if `from` is after `to`.
+- Empty values mean "not given", as in the other lists.
+
+`activityLog` =
+```json
+{
+  "id": "uuid",
+  "action": "REJECT",
+  "docType": "QUOTATION",
+  "docId": "uuid",
+  "docNumber": "Q-20261212-0001",
+  "actor": { "id": "uuid", "name": "Admin", "email": "admin@example.com" },
+  "details": { "from": "SUBMITTED", "to": "REJECTED", "number": "Q-20261212-0001", "reason": "Wrong price" },
+  "createdAt": "2026-12-12T03:00:00.000Z"
+}
+```
+- `action`: CREATE, UPDATE, DELETE, SUBMIT, APPROVE, REJECT, LOGIN, USER_CREATE, USER_UPDATE.
+- `docType`, `docId`: null for rows that are not about a document (LOGIN, USER_CREATE, USER_UPDATE).
+- `docNumber`: the document's current number, looked up from its table. Null when `docType` is null or the document was deleted (DELETE rows still have the number in `details.number`).
+- `details`: JSON or null, as written by the action (see Users and "Edit and delete rules" for the shapes).
+- `createdAt`: ISO time in UTC.
 
 ## Company settings
 | Method | Path | Role | Notes |

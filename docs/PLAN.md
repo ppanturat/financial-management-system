@@ -32,7 +32,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [ ] Activity logs written for every action (done for quotations, invoices, users and login; receipts not built yet)
 - Sat 12
   - [ ] LINE linking and LINE send on submit, approve, reject
-  - [ ] Activity log page for admin, request logging middleware (middleware already in `main`; the page is a placeholder)
+  - [x] Activity log page for admin, request logging middleware (`GET /activity-logs` and the admin page; middleware already in `main`) (PR link TBD)
   - [ ] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18))
 - Sun 13
   - [ ] Permission and input validation check, response time check (<300 ms)
