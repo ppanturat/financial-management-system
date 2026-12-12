@@ -1,10 +1,10 @@
+import { ActivityLogsScreen } from "@/components/activity-logs/activity-logs-screen";
 import { AdminOnly } from "@/components/admin-only";
-import { PageTitle } from "@/components/page-title";
 
 export default function Page() {
   return (
     <AdminOnly>
-      <PageTitle>Activity logs</PageTitle>
+      <ActivityLogsScreen />
     </AdminOnly>
   );
 }
