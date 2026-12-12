@@ -43,13 +43,14 @@ const DOC_LABEL: Record<DocType, string> = {
 const INVOICED = "bg-lavender-500";
 const RECEIVED = "bg-forest-700";
 
-const monthName = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+// Fixed 3-letter names: en-GB's Intl short month is "Sept", which is wider and inconsistent.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthLong = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** "2026-12" -> "Dec" (or "December 2026" with `long`). */
 function monthLabel(month: string, long = false): string {
-  const d = new Date(`${month}-01T00:00:00Z`);
-  return (long ? monthLong : monthName).format(d);
+  if (!long) return MONTHS[Number(month.slice(5, 7)) - 1] ?? month;
+  return monthLong.format(new Date(`${month}-01T00:00:00Z`));
 }
 
 export function DashboardScreen() {
@@ -75,16 +76,20 @@ export function DashboardScreen() {
           aria-busy={loading}
         >
           <StatTiles data={data} isAdmin={isAdmin} />
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <MonthlyChart months={data.monthly} />
             <StatusCounts counts={data.counts} />
           </div>
-          <div className="grid gap-5 xl:grid-cols-2">
-            {data.waitingForApproval ? (
-              <WaitingList docs={data.waitingForApproval} total={data.pendingApprovals} />
-            ) : null}
+          {/* Admin: the approval card always sits next to the notifications (empty state at 0),
+              so the row is never half empty. A USER has no approval card: notifications span the row. */}
+          {isAdmin ? (
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+              <WaitingList docs={data.waitingForApproval ?? []} total={data.pendingApprovals} />
+              <LatestNotifications />
+            </div>
+          ) : (
             <LatestNotifications />
-          </div>
+          )}
         </div>
       ) : !error ? (
         <p className="text-sm text-muted" aria-live="polite">
@@ -108,11 +113,16 @@ function StatTiles({ data, isAdmin }: { data: Dashboard; isAdmin: boolean }) {
     },
   ];
   return (
-    <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
       {tiles.map((t) => (
-        <li key={t.label} className="flex flex-col gap-1 rounded-[22px] border border-[#E7EAE7] bg-card p-4 md:p-5">
+        <li
+          key={t.label}
+          className="flex min-w-0 flex-col gap-1 rounded-[22px] border border-[#E7EAE7] bg-card p-4 md:p-5"
+        >
           <span className="text-[13px] font-medium text-muted">{t.label}</span>
-          <span className="text-xl font-semibold break-all text-forest-900 md:text-2xl">{t.value}</span>
+          <span className="text-xl font-semibold whitespace-nowrap text-forest-900 tabular-nums md:text-2xl">
+            {t.value}
+          </span>
           <span className="text-xs text-muted">{t.hint}</span>
         </li>
       ))}
@@ -128,7 +138,7 @@ function MonthlyChart({ months }: { months: DashboardMonth[] }) {
     return `max(${(n / max) * 100}%, 3px)`; // a small amount stays visible
   };
   return (
-    <Card title="Last 6 months">
+    <Card title="Last 6 months" className="min-w-0">
       <div className="mb-3 flex flex-wrap gap-4 text-[13px] text-muted">
         <span className="flex items-center gap-1.5">
           <span className={`size-3 rounded-sm ${INVOICED}`} aria-hidden />
@@ -142,9 +152,9 @@ function MonthlyChart({ months }: { months: DashboardMonth[] }) {
       {max === 0 ? (
         <p className="mb-2 text-sm text-muted">No approved invoices or receipts in these 6 months yet.</p>
       ) : null}
-      <ul className="flex h-48 items-stretch gap-2 border-b border-line">
+      <ul className="flex h-48 items-stretch gap-1 border-b border-line sm:gap-2">
         {months.map((m) => (
-          <li key={m.month} className="flex flex-1 flex-col justify-end">
+          <li key={m.month} className="flex min-w-0 flex-1 flex-col justify-end">
             <span className="sr-only">
               {monthLabel(m.month, true)}: invoiced {baht(m.invoiced)}, received {baht(m.received)}
             </span>
@@ -163,9 +173,9 @@ function MonthlyChart({ months }: { months: DashboardMonth[] }) {
           </li>
         ))}
       </ul>
-      <div className="mt-2 flex gap-2 text-center text-xs text-muted" aria-hidden>
+      <div className="mt-2 flex gap-1 text-center text-[11px] text-muted sm:gap-2 sm:text-xs" aria-hidden>
         {months.map((m) => (
-          <span key={m.month} className="flex-1">
+          <span key={m.month} className="min-w-0 flex-1">
             {monthLabel(m.month)}
           </span>
         ))}
@@ -179,8 +189,27 @@ const td = "border-t border-[#EEF0EE] px-2 py-3 text-sm";
 
 function StatusCounts({ counts }: { counts: Dashboard["counts"] }) {
   return (
-    <Card title="Documents by status">
-      <div className="-mx-2 overflow-x-auto">
+    <Card title="Documents by status" className="min-w-0">
+      <ul className="flex flex-col gap-4 md:hidden">
+        {DOCS.map((d) => (
+          <li key={d.key}>
+            <Link href={d.href} className={`text-sm font-semibold hover:underline ${tapArea}`}>
+              {d.label}
+            </Link>
+            <dl className="mt-2 grid grid-cols-2 gap-2">
+              {STATUSES.map((s) => (
+                <div key={s} className="flex min-w-0 flex-col items-start gap-1 rounded-xl bg-[#F4F6F3] px-3 py-2">
+                  <dt>
+                    <StatusBadge status={s} />
+                  </dt>
+                  <dd className="pl-1 text-base font-semibold tabular-nums">{counts[d.key][s]}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className="-mx-2 hidden overflow-x-auto md:block">
         <table className="w-full border-collapse">
           <thead>
             <tr>
@@ -218,7 +247,7 @@ function StatusCounts({ counts }: { counts: Dashboard["counts"] }) {
 
 function WaitingList({ docs, total }: { docs: WaitingDocument[]; total: number }) {
   return (
-    <Card title="Waiting for approval">
+    <Card title="Waiting for approval" className="min-w-0">
       {docs.length === 0 ? (
         // Same look as the list empty states (icon tile, title, hint); with the card title on top
         // the whole card is about as tall as theirs (min-h-72).
@@ -243,12 +272,12 @@ function WaitingList({ docs, total }: { docs: WaitingDocument[]; total: number }
                     <Link href={href} className={`font-semibold hover:underline ${tapArea}`}>
                       {d.number}
                     </Link>
-                    <p className="text-[13px] text-muted">
+                    <p className="text-[13px] break-words text-muted">
                       {DOC_LABEL[d.docType]} · {d.owner.name} · Submitted {formatDate(d.submittedAt)}
                     </p>
                   </div>
-                  <span className="font-semibold">{baht(d.total)}</span>
-                  <Link href={href} className={buttonClass("secondary", "h-10 px-3.5")}>
+                  <span className="font-semibold whitespace-nowrap tabular-nums">{baht(d.total)}</span>
+                  <Link href={href} className={buttonClass("secondary", "px-3.5")}>
                     View
                   </Link>
                 </li>
@@ -286,7 +315,7 @@ function LatestNotifications() {
 
   const rows = data?.data ?? [];
   return (
-    <Card>
+    <Card className="min-w-0">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold">Latest notifications</h2>
         <Link href="/notifications" className={`text-[13px] font-semibold text-lavender-text hover:underline ${tapArea}`}>
