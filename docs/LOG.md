@@ -18,8 +18,8 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - [D9](DECISIONS.md#d9) and [D15](DECISIONS.md#d15): lock the invoice row (`SELECT ... FOR UPDATE`), then re-sum its receipts that are not REJECTED. Runs on create, edit and resubmit from REJECTED; submit from DRAFT and approve add nothing, so they skip it.
 - Proposed [D25](DECISIONS.md#d25): a receipt belongs to the invoice owner, its invoice and customer are fixed on create, invoice responses add `remainingAmount`, and `GET /receipt?invoiceId=` lists one invoice's receipts.
 - Tests: unit and e2e for the receipt module. A mutation pass on the lock, the cap, ownership and `remainingAmount` killed 12 of 12 mutants.
-- Email on submit, approve and reject ([D17](DECISIONS.md#d17)): plain text with number, customer, total, reason and link, sent after the response, 5 s timeout, skipped without SMTP variables (PR link TBD).
-- Notifications list API: `GET /notifications`, `PUT /notifications/:id/read`, `PUT /notifications/read-all` (PR link TBD).
+- Email on submit, approve and reject ([D17](DECISIONS.md#d17)): plain text with number, customer, total, reason and link, sent after the response, 5 s timeout, skipped without SMTP variables ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)).
+- Notifications list API: `GET /notifications`, `PUT /notifications/:id/read`, `PUT /notifications/read-all` ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)).
 - A applied the [D22](DECISIONS.md#d22) migration: a second invoice for one quotation is now capped instead of returning 500.
 
 **Next**
