@@ -50,7 +50,7 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [x] Company settings and logo upload (backend [PR #24](https://github.com/ppanturat/financial-management-system/pull/24), screen [PR #29](https://github.com/ppanturat/financial-management-system/pull/29)) (merged, check online)
 - Sat 12
   - [x] Receipt API, payment rules ([D9](DECISIONS.md#d9), [D15](DECISIONS.md#d15)) ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37))
-  - [ ] Receipt screens
+  - [x] Receipt screens ([PR #42](https://github.com/ppanturat/financial-management-system/pull/42)) (merged, check online)
   - [x] Email sending on submit, approve, reject (document summary) ([PR #40](https://github.com/ppanturat/financial-management-system/pull/40)) (merged, check online)
   - [ ] In-app notifications list
 - Sun 13

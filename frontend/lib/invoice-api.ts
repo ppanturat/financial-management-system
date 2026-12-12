@@ -37,6 +37,8 @@ export type InvoiceListItem = {
   total: string;
   /** Sum of this invoice's APPROVED receipts. */
   paidAmount: string;
+  /** The most a new receipt may be: total minus the receipts that are not REJECTED (D9). */
+  remainingAmount: string;
   createdBy: PersonRef;
   approvedBy: PersonRef | null;
   approvedAt: string | null;

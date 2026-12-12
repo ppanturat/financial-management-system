@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Pencil, Send, Trash2, X } from "lucide-react";
+import { Check, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { DeleteDialog } from "@/components/doc/delete-dialog";
 import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht, formatDate, formatQty } from "@/components/doc/format";
 import { RejectDialog } from "@/components/doc/reject-dialog";
-import { Banner, Button, Card, LinkButton } from "@/components/doc/ui";
+import { StatusBanner } from "@/components/doc/status-banner";
+import { Button, Card, LinkButton } from "@/components/doc/ui";
+import { InvoicePayments } from "@/components/invoice/invoice-payments";
 import { DownloadPdfButton } from "@/components/pdf/download-pdf-button";
 import { StatusBadge } from "@/components/status-badge";
 import { invoiceActions } from "@/lib/invoice-actions";
@@ -21,7 +23,7 @@ import {
   submitInvoice,
   type Invoice,
 } from "@/lib/invoice-api";
-import { centsToString, toCents } from "@/lib/money";
+import { toCents } from "@/lib/money";
 import { useLoad } from "@/lib/use-load";
 
 export function InvoiceDetail({ id }: { id: string }) {
@@ -43,6 +45,11 @@ export function InvoiceDetail({ id }: { id: string }) {
   }
 
   const can = invoiceActions(invoice, user);
+  // POST /receipt allows the owner and any admin; the receipt always belongs to the owner (D25).
+  const canRecordPayment =
+    invoice.status === "APPROVED" &&
+    (toCents(invoice.remainingAmount) ?? 0) > 0 &&
+    (can.isOwner || user?.role === "ADMIN");
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
@@ -71,6 +78,12 @@ export function InvoiceDetail({ id }: { id: string }) {
       </header>
 
       <div className="flex flex-wrap items-center gap-2.5">
+        {canRecordPayment ? (
+          <LinkButton href={`/receipts/new?invoiceId=${id}`} variant="primary">
+            <Plus size={18} aria-hidden />
+            Record payment
+          </LinkButton>
+        ) : null}
         {can.canSubmit ? (
           <Button variant="primary" disabled={busy} onClick={() => void run(() => submitInvoice(id))}>
             <Send size={18} aria-hidden />
@@ -105,11 +118,11 @@ export function InvoiceDetail({ id }: { id: string }) {
       </div>
 
       <ErrorBanner error={actionError} onRetry={reload} />
-      <StatusBanner invoice={invoice} isOwner={can.isOwner} />
+      <StatusBanner doc={invoice} isOwner={can.isOwner} />
 
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_34rem] flex-col gap-5">
-          {invoice.status === "APPROVED" ? <PaymentCard invoice={invoice} /> : null}
+          {invoice.status === "APPROVED" ? <InvoicePayments invoice={invoice} /> : null}
           <Card>
             <div className="mb-5">
               <p className="mb-1.5 text-xs font-semibold tracking-wider text-muted">BILL TO</p>
@@ -182,80 +195,6 @@ function Breadcrumb({ label }: { label: string }) {
       </Link>{" "}
       <span aria-hidden>/</span> {label}
     </nav>
-  );
-}
-
-function StatusBanner({ invoice, isOwner }: { invoice: Invoice; isOwner: boolean }) {
-  if (invoice.status === "REJECTED") {
-    return (
-      <Banner tone="error">
-        <b>Rejected.</b> Reason: {invoice.rejectReason ?? "none given"}.{" "}
-        {isOwner
-          ? "Fix it and submit it again."
-          : `Only ${invoice.createdBy.name} can fix it and submit it again.`}
-      </Banner>
-    );
-  }
-  if (invoice.status === "SUBMITTED") {
-    return (
-      <Banner tone="warn">
-        Waiting for an admin to decide. Editing is locked until they do.
-      </Banner>
-    );
-  }
-  if (invoice.status === "APPROVED") {
-    return (
-      <Banner tone="success">
-        Approved{invoice.approvedBy ? <> by <b>{invoice.approvedBy.name}</b></> : null}
-        {invoice.approvedAt ? ` on ${formatDate(invoice.approvedAt)}` : ""}. It is locked: nobody can
-        edit or delete it.
-      </Banner>
-    );
-  }
-  if (!isOwner) {
-    return (
-      <Banner tone="info">
-        This draft belongs to {invoice.createdBy.name}. Only they can edit or submit it.
-      </Banner>
-    );
-  }
-  return null;
-}
-
-function PaymentCard({ invoice }: { invoice: Invoice }) {
-  const total = toCents(invoice.total) ?? 0;
-  const paid = toCents(invoice.paidAmount) ?? 0;
-  const left = Math.max(0, total - paid);
-  const percent = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
-  return (
-    <Card>
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="flex-1">
-          <p className="text-sm text-muted">Paid</p>
-          <p className="text-[28px] font-semibold text-forest-900">
-            {baht(invoice.paidAmount)}{" "}
-            <span className="text-[15px] font-medium text-muted">of {baht(invoice.total)}</span>
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-sm text-muted">Left to receive</p>
-          <p className="text-xl font-semibold text-lavender-text">{baht(centsToString(left))}</p>
-        </div>
-      </div>
-      <div
-        className="mt-4 h-2.5 rounded-full bg-[#EEF0EE]"
-        role="progressbar"
-        aria-label="Paid"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-      >
-        <div
-          className="h-2.5 rounded-full bg-linear-to-r from-lavender-500 to-lavender-600"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-    </Card>
   );
 }
 

@@ -40,11 +40,11 @@ const sentence = (word: string) => word.charAt(0) + word.slice(1).toLowerCase();
 const text = (value: unknown): string | null =>
   typeof value === "string" && value !== "" ? value : typeof value === "number" ? String(value) : null;
 
-// Receipts have no detail screen yet (B), so their numbers are plain text for now.
 function docHref(log: ActivityLog): string | null {
   if (!log.docId || !log.docNumber) return null;
   if (log.docType === "QUOTATION") return `/quotations/${log.docId}`;
   if (log.docType === "INVOICE") return `/invoices/${log.docId}`;
+  if (log.docType === "RECEIPT") return `/receipts/${log.docId}`;
   return null;
 }
 

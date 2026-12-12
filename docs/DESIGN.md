@@ -63,4 +63,4 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - Not built yet from the canvas:
   - The "Issued by" company block on document screens. Company settings now exist (PRs [#24](https://github.com/ppanturat/financial-management-system/pull/24), [#29](https://github.com/ppanturat/financial-management-system/pull/29)), so it can be built.
   - The History panel (needs the activity logs page).
-  - Record payment and Email to customer (need receipts and email).
+  - Email to customer (needs a route that sends a document to the customer).

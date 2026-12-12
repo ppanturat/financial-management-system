@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ErrorBanner } from "@/components/doc/error-banner";
-import { baht } from "@/components/doc/format";
+import { baht, todayBangkok } from "@/components/doc/format";
 import { ItemsEditor, newItem, type ItemDraft, type ItemErrors } from "@/components/doc/items-editor";
 import { Banner, Button, Card, Field, inputClass } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
@@ -35,11 +35,6 @@ type FormState = {
 type FieldName = "customerName" | "issueDate" | "dueDate" | "paymentTerms" | "vatRate";
 
 type Errors = { fields: Partial<Record<FieldName, string>>; items: ItemErrors; itemsMessage?: string };
-
-function todayBangkok(): string {
-  // en-CA formats as YYYY-MM-DD, which is what <input type="date"> and the API use.
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
-}
 
 function addDays(isoDate: string, days: number): string {
   const d = new Date(`${isoDate}T00:00:00Z`);
