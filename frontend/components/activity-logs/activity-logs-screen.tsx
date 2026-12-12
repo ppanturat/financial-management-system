@@ -27,7 +27,7 @@ const ACTION_LABELS: Record<string, string> = {
   SUBMIT: "Submitted",
   APPROVE: "Approved",
   REJECT: "Rejected",
-  LOGIN: "Logged in",
+  LOGIN: "Signed in",
   USER_CREATE: "Added a user",
   USER_UPDATE: "Changed a user",
 };
@@ -190,6 +190,11 @@ export function ActivityLogsScreen() {
             />
           </Field>
         </div>
+        {filtered ? (
+          <button type="button" onClick={clearFilters} className={buttonClass("secondary", "self-start")}>
+            Clear filters
+          </button>
+        ) : null}
       </div>
 
       <ErrorBanner error={users.error} onRetry={users.reload} />
@@ -258,7 +263,7 @@ const td = "border-b border-[#EEF0EE] px-3.5 py-3.5 align-top text-sm";
 function DesktopTable({ rows }: { rows: ActivityLog[] }) {
   if (rows.length === 0) return null;
   return (
-    <div className="hidden overflow-x-auto rounded-[22px] border border-[#E7EAE7] bg-card md:block">
+    <div className="hidden overflow-x-auto rounded-[22px] border border-[#E7EAE7] bg-card xl:block">
       <table className="w-full border-separate border-spacing-0">
         <thead>
           <tr>
@@ -292,7 +297,7 @@ function DesktopTable({ rows }: { rows: ActivityLog[] }) {
 
 function MobileCards({ rows }: { rows: ActivityLog[] }) {
   return (
-    <ul className="flex flex-col gap-3 md:hidden">
+    <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
       {rows.map((log) => {
         const details = describeDetails(log);
         return (

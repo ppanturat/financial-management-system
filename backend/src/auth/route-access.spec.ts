@@ -2,6 +2,7 @@ import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { Reflector } from '@nestjs/core';
 import { ActivityLogsController } from '../activity-logs/activity-logs.controller.js';
+import { DashboardController } from '../dashboard/dashboard.controller.js';
 import { HealthController } from '../health/health.controller.js';
 import { InvoiceController } from '../invoice/invoice.controller.js';
 import { LineController } from '../line/line.controller.js';
@@ -52,6 +53,8 @@ const EXPECTED: Record<string, 'public' | 'admin' | 'user'> = {
   'POST /line/webhook': 'public',
 
   'GET /realtime/token': 'user',
+
+  'GET /dashboard': 'user',
 };
 
 function docRoutes(doc: string): Record<string, 'admin' | 'user'> {
@@ -70,6 +73,7 @@ function docRoutes(doc: string): Record<string, 'admin' | 'user'> {
 const CONTROLLERS = [
   ActivityLogsController,
   AuthController,
+  DashboardController,
   HealthController,
   InvoiceController,
   LineController,

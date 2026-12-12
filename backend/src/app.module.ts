@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ActivityLogsModule } from './activity-logs/activity-logs.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { RequestLoggerMiddleware } from './common/request-logger.middleware.js';
 import { HealthModule } from './health/health.module.js';
 import { InvoiceModule } from './invoice/invoice.module.js';
@@ -25,6 +26,7 @@ import { UsersModule } from './users/users.module.js';
     ActivityLogsModule,
     RealtimeModule,
     LineModule,
+    DashboardModule,
   ],
 })
 export class AppModule implements NestModule {

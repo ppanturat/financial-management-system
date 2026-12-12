@@ -209,7 +209,11 @@ export function EditUserDialog({
           autoComplete="off"
           required
         />
-        {isSelf ? null : (
+        {isSelf ? (
+          <p className="text-xs text-muted">
+            You can&apos;t change your own role or deactivate yourself. Ask another admin.
+          </p>
+        ) : (
           <>
             <RoleSelect value={role} onChange={setRole} />
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
