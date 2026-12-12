@@ -7,7 +7,7 @@ import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht, formatDate, formatDateTime } from "@/components/doc/format";
 import { Card, buttonClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
-import { StatusBadge, type DocumentStatus } from "@/components/status-badge";
+import type { DocumentStatus } from "@/components/status-badge";
 import {
   getDashboard,
   type Dashboard,
@@ -76,7 +76,8 @@ export function DashboardScreen() {
           aria-busy={loading}
         >
           <StatTiles data={data} isAdmin={isAdmin} />
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          {/* The status table gets a bit more room than the chart so its 5 columns fit (no sideways scroll). */}
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
             <MonthlyChart months={data.monthly} />
             <StatusCounts counts={data.counts} />
           </div>
@@ -184,13 +185,35 @@ function MonthlyChart({ months }: { months: DashboardMonth[] }) {
   );
 }
 
-const th = "px-2 py-2.5 text-left text-[13px] font-medium text-[#5F6B66]";
-const td = "border-t border-[#EEF0EE] px-2 py-3 text-sm";
+// DESIGN.md "Status colours": the dot colour carries the status; the word stays plain.
+const STATUS_DOT: Record<DocumentStatus, { label: string; dot: string }> = {
+  DRAFT: { label: "Draft", dot: "#C9CFCB" },
+  SUBMITTED: { label: "Submitted", dot: "#F2A81B" },
+  APPROVED: { label: "Approved", dot: "#2E9E4F" },
+  REJECTED: { label: "Rejected", dot: "#D93A2F" },
+};
 
+function StatusLabel({ status }: { status: DocumentStatus }) {
+  const s = STATUS_DOT[status];
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: s.dot }} aria-hidden />
+      {s.label}
+    </span>
+  );
+}
+
+const th = "px-1 py-2.5 text-center text-xs font-medium whitespace-nowrap text-[#5F6B66]";
+const td = "border-t border-[#EEF0EE] px-1 py-3 text-center text-sm tabular-nums";
+
+/**
+ * Never scrolls sideways. Below lg (1024) one block per document type; from lg an
+ * equal-width table (about 95 px a column even in the half-width card at 1280).
+ */
 function StatusCounts({ counts }: { counts: Dashboard["counts"] }) {
   return (
     <Card title="Documents by status" className="min-w-0">
-      <ul className="flex flex-col gap-4 md:hidden">
+      <ul className="flex flex-col gap-4 lg:hidden">
         {DOCS.map((d) => (
           <li key={d.key}>
             <Link href={d.href} className={`text-sm font-semibold hover:underline ${tapArea}`}>
@@ -198,49 +221,50 @@ function StatusCounts({ counts }: { counts: Dashboard["counts"] }) {
             </Link>
             <dl className="mt-2 grid grid-cols-2 gap-2">
               {STATUSES.map((s) => (
-                <div key={s} className="flex min-w-0 flex-col items-start gap-1 rounded-xl bg-[#F4F6F3] px-3 py-2">
-                  <dt>
-                    <StatusBadge status={s} />
+                <div
+                  key={s}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 rounded-xl bg-[#F4F6F3] px-3 py-2 text-[13px]"
+                >
+                  <dt className="text-[#5F6B66]">
+                    <StatusLabel status={s} />
                   </dt>
-                  <dd className="pl-1 text-base font-semibold tabular-nums">{counts[d.key][s]}</dd>
+                  <dd className="text-sm font-semibold tabular-nums">{counts[d.key][s]}</dd>
                 </div>
               ))}
             </dl>
           </li>
         ))}
       </ul>
-      <div className="-mx-2 hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th scope="col" className={th}>
-                <span className="sr-only">Document</span>
+      <table className="hidden w-full table-fixed border-collapse lg:table">
+        <thead>
+          <tr>
+            <th scope="col" className={th}>
+              <span className="sr-only">Document</span>
+            </th>
+            {STATUSES.map((s) => (
+              <th key={s} scope="col" className={th}>
+                <StatusLabel status={s} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {DOCS.map((d) => (
+            <tr key={d.key}>
+              <th scope="row" className={`${td} text-left text-[13px] font-semibold`}>
+                <Link href={d.href} className={`hover:underline ${tapArea}`}>
+                  {d.label}
+                </Link>
               </th>
               {STATUSES.map((s) => (
-                <th key={s} scope="col" className={`${th} text-right`}>
-                  <StatusBadge status={s} />
-                </th>
+                <td key={s} className={td}>
+                  {counts[d.key][s]}
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {DOCS.map((d) => (
-              <tr key={d.key}>
-                <th scope="row" className={`${td} text-left font-semibold`}>
-                  <Link href={d.href} className={`hover:underline ${tapArea}`}>
-                    {d.label}
-                  </Link>
-                </th>
-                {STATUSES.map((s) => (
-                  <td key={s} className={`${td} text-right tabular-nums`}>
-                    {counts[d.key][s]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </Card>
   );
 }
