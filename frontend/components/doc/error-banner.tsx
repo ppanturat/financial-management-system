@@ -24,7 +24,8 @@ function readable(message: string): string {
 
 /** Turns any error into "what happened, then what to do" (DESIGN.md, Words). */
 export function describeError(err: unknown): DescribedError {
-  if (err instanceof ApiError) {
+  // Status 0: the request never reached the server (refreshSession), same as a non-ApiError below.
+  if (err instanceof ApiError && err.status !== 0) {
     switch (err.status) {
       case 400: {
         // Validation failures arrive as a list of messages.
