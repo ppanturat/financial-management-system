@@ -70,11 +70,11 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
 - Sat 12
   - [x] Invoice and receipt PDFs ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (invoice PDF checked online 12 Dec; receipt PDF still to check)
   - [ ] Sample data seed
-  - [ ] Setup guide (README)
-  - [ ] Test as User and as Admin
+  - [ ] Setup guide (README) (partly done by A, see LOG 12 Dec)
+  - [ ] Test as User and as Admin (partly done by A, see LOG 12 Dec)
   - [ ] (Optional) per-company template editor
 - Sun 13
-  - [ ] More detailed swagger docs
+  - [ ] More detailed swagger docs (partly done by A, see LOG 12 Dec)
   - [ ] Technical documentation (each endpoint does what, result of e2e test (?))
   - [ ] Frontend test
   - [ ] Architecture/pipeline diagram

@@ -62,6 +62,11 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 **Next**
 - For C: README has the infra setup guide and Docker section; add your parts in the marked places, don't replace existing sections.
+- For C: A already did part of three of your PLAN items:
+  - Setup guide (README): the infra setup guide ([PR #51](https://github.com/ppanturat/financial-management-system/pull/51)) and the "Run with Docker" section ([PR #49](https://github.com/ppanturat/financial-management-system/pull/49)). You still write the intro, local dev steps, seed data and test accounts in the marked places.
+  - Test as User and as Admin: A ran a live API end-to-end test, 43 of 43 checks passed, and email, LINE and the invoice PDF were OK ([PR #50](https://github.com/ppanturat/financial-management-system/pull/50)). You still click through the screens as a user and as an admin, and check the quotation and receipt PDFs.
+  - More detailed swagger docs: every route already has basic Swagger decorators (tags and response types), added with each feature PR, for example [PR #17](https://github.com/ppanturat/financial-management-system/pull/17), [PR #28](https://github.com/ppanturat/financial-management-system/pull/28), [PR #37](https://github.com/ppanturat/financial-management-system/pull/37) and [PR #44](https://github.com/ppanturat/financial-management-system/pull/44). You still add descriptions and examples.
+  - Please double-check these and tick your PLAN items yourself.
 - Realtime: run `npm run db:migrate`, turn off "Allow public access" in Supabase Realtime settings, and set `SUPABASE_JWT_SECRET` in the backend Vercel project. (done, see 2026-12-12)
 - For B: the frontend subscription can start; the payload and topics are in api.md "Realtime". ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)) (done, see 2026-12-12)
 - LINE: set the three LINE variables in the backend Vercel project and set the webhook URL to `<backend URL>/line/webhook` in the LINE Developers console (turn on "Use webhook"). (done, see 2026-12-12)
