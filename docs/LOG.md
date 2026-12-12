@@ -79,6 +79,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - Receipt detail: "for INV-..." under the title is plain text; a link to the invoice would match the progress card.
   - Company settings: "Upload logo" and "Save changes" are both primary (lime). DESIGN.md allows one primary per screen; make Upload secondary.
   - Detail screens (invoice, receipt): after a failed Submit or Approve, the error's retry button reloads the document instead of trying the action again. Consider no retry button there, since the action button is right above. A's quotation detail has the same pattern; A will change it to match whatever you choose.
+- For B: Invoice from quotation page (invoices/from-quotation) is a dead end when the quotation is fully invoiced (Left to invoice ฿0.00): it shows only the banner and a disabled Create button. Suggest: hide the form and show the quotation's lines, its invoices (with links) and a Back to quotation button. Low priority, since the quotation page already hides Create invoice at 0.
 - For C: UX review findings on the PDFs ([PR #55](https://github.com/ppanturat/financial-management-system/pull/55)), not changed:
   - `download-pdf-button.tsx`: `URL.revokeObjectURL` runs right after `a.click()`; Firefox and Safari can cancel the download. Revoke it after a short delay (for example `setTimeout(..., 1000)`).
   - Print preview (`/quotation/:id/print` and the others): on an error the page has only a red line, no way back. Add a link back to the document.
