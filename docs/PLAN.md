@@ -31,7 +31,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies) (API PRs [#17](https://github.com/ppanturat/financial-management-system/pull/17), [#20](https://github.com/ppanturat/financial-management-system/pull/20), screens [PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (merged, check online)
   - [ ] Activity logs written for every action (done for quotations, invoices, users and login; receipts not built yet)
 - Sat 12
-  - [ ] LINE linking and LINE send on submit, approve, reject
+  - [x] LINE linking and LINE send on submit, approve, reject (PR: TODO)
   - [x] Activity log page for admin, request logging middleware (`GET /activity-logs` and the admin page; middleware already in `main`) (PR link TBD)
   - [x] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18)) (PR link TBD; A applies the migration and turns off public access in the dashboard)
 - Sun 13

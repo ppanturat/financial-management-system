@@ -178,9 +178,15 @@ ADMIN only (403 otherwise).
 ## LINE ([D13](DECISIONS.md#d13))
 | Method | Path | Notes |
 | --- | --- | --- |
-| POST | /line/link-code | logged in user gets `{ code, addFriendUrl }` |
-| POST | /line/webhook | Called by LINE directly at the backend URL (not through `/api`). Verify the signature. When a user sends their code, save their LINE user id and reply "Linked". |
-| DELETE | /line/link | unlink |
+| POST | /line/link-code | Logged in -> 201 `{ code, expiresAt, addFriendUrl }` |
+| POST | /line/webhook | Called by LINE directly at the backend URL (not through `/api`). No login. Verify the signature. When a user sends their code, save their LINE user id and reply "Linked". |
+| DELETE | /line/link | Logged in -> 204. Clears the user's LINE user id. |
+
+- `code`: 6 characters from `A-Z` and `2-9` without look-alikes (no `0 O 1 I L`). Saved in `users.line_link_code`, with `line_link_expires_at` = now + 10 min. A new request replaces the old code.
+- `expiresAt`: when the code stops working (ISO 8601). `addFriendUrl`: `LINE_ADD_FRIEND_URL`, `""` if not set.
+- Webhook: the `x-line-signature` header must be the base64 HMAC-SHA256 of the raw body with `LINE_CHANNEL_SECRET`, otherwise 401. With a valid signature the answer is always 200. A text message is trimmed and upper-cased; if it matches an unexpired code, the sender's LINE user id is saved, the code is cleared, and the bot replies "Linked" (reply API). Anything else is ignored.
+- `user.lineLinked` (`GET /auth/me`) is true when a LINE user id is saved. The frontend checks it to see when linking is done.
+- Sending (internal): on each notification, admins or the owner who linked LINE get the same text as the in-app row, by push (one user) or multicast (several), with `LINE_CHANNEL_ACCESS_TOKEN`.
 
 ## Realtime ([D18](DECISIONS.md#d18))
 | Method | Path | Notes |

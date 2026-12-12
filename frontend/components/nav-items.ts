@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Receipt,
   ScrollText,
+  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -19,6 +20,7 @@ export const mainNav: NavItem[] = [
   { href: "/invoices", label: "Invoices", icon: ScrollText },
   { href: "/receipts", label: "Receipts", icon: Receipt },
   { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/settings/profile", label: "Profile", icon: UserRound },
 ];
 
 export const adminNav: NavItem[] = [
