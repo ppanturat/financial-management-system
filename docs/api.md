@@ -87,10 +87,10 @@ Same routes and rules as quotation under `/invoice`, plus:
 | --- | --- | --- | --- |
 | POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100); 409 if the invoices from this quotation would exceed its subtotal ([D22](DECISIONS.md#d22)) |
 
-Body adds `dueDate`, `paymentTerms`, and drops `validUntil`. Response adds `quotationId, quotationNumber, paidAmount`.
+Body adds `dueDate`, `paymentTerms`, and drops `validUntil`. Response adds `quotationId, quotationNumber, paidAmount, remainingAmount` (list and detail). `paidAmount` is the sum of its APPROVED receipts. `remainingAmount` is the most a new receipt may be: the total minus its receipts that are not REJECTED, never below 0 ([D9](DECISIONS.md#d9)).
 
 ## Receipt
-Same routes and rules under `/receipt`. Create body:
+Same routes and status rules as invoice under `/receipt`: `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` and `PUT /:id/submit`, `/approve`, `/reject` ([D25](DECISIONS.md#d25), proposed). Create body:
 ```json
 {
   "invoiceId": "uuid",
@@ -102,7 +102,14 @@ Same routes and rules under `/receipt`. Create body:
   "receivedBy": "Somchai"
 }
 ```
-Invoice must be APPROVED. Amount cannot exceed what is left unpaid ([D9](DECISIONS.md#d9), [D15](DECISIONS.md#d15)). Customer is copied from the invoice. Response adds `invoiceNumber`.
+- `invoiceId`: an APPROVED invoice you own (Admin: any). 404 if it does not exist, 403 if it is not yours, 409 if it is not APPROVED.
+- `receiptDate` is optional (Bangkok today on create, kept on edit). `paymentDate` is required. Both are YYYY-MM-DD.
+- `amount`: a string above 0 with at most 2 decimals. With the invoice's other receipts that are not REJECTED it may not exceed the invoice total, otherwise 409 with the amount left ([D9](DECISIONS.md#d9), [D15](DECISIONS.md#d15)). Checked on create, edit and resubmit from REJECTED.
+- `paymentMethod`: `BANK_TRANSFER`, `CASH` or `CREDIT_CARD`. `transactionRef` and `receivedBy` are optional; `""` is stored as null.
+- The customer is copied from the invoice. The receipt belongs to the invoice owner (`createdBy`), also when an Admin records it, so the owner submits it and an Admin approves it ([D25](DECISIONS.md#d25)).
+- `PUT /receipt/:id` takes the create body without `invoiceId` (400 if sent): the invoice and the customer never change. The edit and delete rules above apply (there are no items).
+- `GET /receipt` also takes `?invoiceId=` (the receipts of one invoice). `search` matches the number or the customer name.
+- Response (list rows and detail are the same): `id, number, status, invoiceId, invoiceNumber, customerName, customerAddress, customerContact, customerTaxId, receiptDate, paymentDate, amount, paymentMethod, transactionRef, receivedBy, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
 
 ## Notifications
 | Method | Path | Notes |

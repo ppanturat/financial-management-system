@@ -2,6 +2,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { fakeInvoiceRow, USER_ID } from '../../test/invoice-fixtures.js';
 import {
   paidAmountOf,
+  remainingAmountOf,
   toInvoice,
   toInvoiceListItem,
 } from './invoice.mapper.js';
@@ -29,6 +30,7 @@ describe('toInvoice', () => {
       vatAmount: '700.00',
       total: '10700.00',
       paidAmount: '0.00',
+      remainingAmount: '10700.00',
       createdBy: { id: USER_ID, name: 'Somchai' },
       approvedBy: null,
       approvedAt: null,
@@ -124,20 +126,69 @@ describe('paidAmountOf', () => {
     expect(paidAmountOf([]).toFixed(2)).toBe('0.00');
   });
 
-  it('adds the receipts exactly (no float drift)', () => {
+  it('adds the APPROVED receipts exactly (no float drift)', () => {
     const paid = paidAmountOf([
-      { amount: dec('0.10') },
-      { amount: dec('0.20') },
+      { amount: dec('0.10'), status: 'APPROVED' },
+      { amount: dec('0.20'), status: 'APPROVED' },
     ]);
     expect(paid.toFixed(2)).toBe('0.30');
+  });
+
+  it('leaves out receipts that are not APPROVED', () => {
+    const paid = paidAmountOf([
+      { amount: dec('100'), status: 'APPROVED' },
+      { amount: dec('20'), status: 'DRAFT' },
+      { amount: dec('3'), status: 'SUBMITTED' },
+      { amount: dec('0.40'), status: 'REJECTED' },
+    ]);
+    expect(paid.toFixed(2)).toBe('100.00');
   });
 
   it('shows up as paidAmount in the JSON', () => {
     const json = toInvoice(
       fakeInvoiceRow({
-        receipts: [{ amount: dec('5000') }, { amount: dec('700.50') }],
+        receipts: [
+          { amount: dec('5000'), status: 'APPROVED' },
+          { amount: dec('700.50'), status: 'APPROVED' },
+        ],
       }),
     );
     expect(json.paidAmount).toBe('5700.50');
+  });
+});
+
+describe('remainingAmountOf', () => {
+  it('is the whole total with no receipts', () => {
+    expect(remainingAmountOf(dec('10700'), []).toFixed(2)).toBe('10700.00');
+  });
+
+  it('subtracts DRAFT, SUBMITTED and APPROVED receipts but not REJECTED ones (D9)', () => {
+    const left = remainingAmountOf(dec('10700'), [
+      { amount: dec('1000'), status: 'DRAFT' },
+      { amount: dec('2000'), status: 'SUBMITTED' },
+      { amount: dec('3000'), status: 'APPROVED' },
+      { amount: dec('4000'), status: 'REJECTED' },
+    ]);
+    expect(left.toFixed(2)).toBe('4700.00');
+  });
+
+  it('is 0.00, never negative, when fully received', () => {
+    const left = remainingAmountOf(dec('10700'), [
+      { amount: dec('10700'), status: 'APPROVED' },
+    ]);
+    expect(left.toFixed(2)).toBe('0.00');
+  });
+
+  it('shows up as remainingAmount in the JSON', () => {
+    const json = toInvoice(
+      fakeInvoiceRow({
+        receipts: [
+          { amount: dec('5000'), status: 'SUBMITTED' },
+          { amount: dec('700.50'), status: 'APPROVED' },
+        ],
+      }),
+    );
+    expect(json.remainingAmount).toBe('4999.50');
+    expect(json.paidAmount).toBe('700.50');
   });
 });

@@ -7,6 +7,22 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Notes for another person go under Next and start with "For A:", "For B:" or "For C:".
 - "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 11 Dec cleanup also come from git.
 
+## 2026-12-12 (Sat)
+### B (Risa)
+**Done**
+- Receipt API ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)): `POST`, `GET`, `GET /:id`, `PUT /:id`, `DELETE /:id` on `/receipt`, plus `submit`, `approve` and `reject`. Activity logs and notifications as for invoices.
+- [D9](DECISIONS.md#d9) and [D15](DECISIONS.md#d15): lock the invoice row (`SELECT ... FOR UPDATE`), then re-sum its receipts that are not REJECTED. Runs on create, edit and resubmit from REJECTED; submit from DRAFT and approve add nothing, so they skip it.
+- Proposed [D25](DECISIONS.md#d25): a receipt belongs to the invoice owner, its invoice and customer are fixed on create, invoice responses add `remainingAmount`, and `GET /receipt?invoiceId=` lists one invoice's receipts.
+- Tests: unit and e2e for the receipt module. A mutation pass on the lock, the cap, ownership and `remainingAmount` killed 12 of 12 mutants.
+
+**Next**
+- Email on submit, approve and reject plus the notifications list API, then the receipt screens, then the notifications screen (may move to Sun morning).
+- For A: please review the docs/api.md Receipt section and the invoice `remainingAmount` line in [PR #37](https://github.com/ppanturat/financial-management-system/pull/37) (your file), and confirm or change [D25](DECISIONS.md#d25). CLAUDE.md "Receipts: pending, waiting on B" can then point to api.md.
+- For A: email ([D17](DECISIONS.md#d17)) needs these in the Vercel backend project: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` (C's Gmail app password), `MAIL_FROM`, `APP_URL` (the live frontend URL, for links in the email). B adds them to `backend/.env.example` in the email PR.
+- For A: LINE ([D20](DECISIONS.md#d20)): the email PR adds a seam in the after-commit function of `notify()` (email and LINE in parallel, 5 s each). Please add `sendLine` after it is merged, so `notifications.service.ts` does not conflict.
+- For A: is the [D22](DECISIONS.md#d22) migration applied to the shared database? Before it, a second invoice for one APPROVED quotation returned 500.
+- For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
+
 ## 2026-12-11 (Fri)
 ### A (Dear)
 **Done**
