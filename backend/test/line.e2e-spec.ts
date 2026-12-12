@@ -70,6 +70,26 @@ describe('LINE (e2e)', () => {
       .expect(200);
   });
 
+  // Found in the spec section 8 review (PR #52): the webhook body is a type, not a DTO, so the
+  // ValidationPipe does not check it. A body signed by LINE but of an odd shape used to give 500.
+  it('webhook: 200 for a signed body of an unexpected shape', async () => {
+    // Not 'null': Express's JSON parser (strict) answers 400 to a non-object body before
+    // the controller runs. LINE always sends an object; the unit test covers null.
+    for (const raw of [
+      '{"events":"K7Q2MX"}',
+      '{"events":{"a":1}}',
+      '{"events":[{"type":"message","source":{"userId":"U1"},"message":{"type":"text","text":123}}]}',
+    ]) {
+      await request(app.getHttpServer())
+        .post('/line/webhook')
+        .set('Content-Type', 'application/json')
+        .set('x-line-signature', sign(raw))
+        .send(raw)
+        .expect(200);
+    }
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+  });
+
   it('webhook: 401 for a bad or missing signature', async () => {
     const raw = '{"events":[]}';
     await request(app.getHttpServer())

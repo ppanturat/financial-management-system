@@ -10,6 +10,11 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
 const CODE_PATTERN = new RegExp(`^[${ALPHABET}]{${CODE_LENGTH}}$`);
 
+/** A plain JSON object (not null, not an array). */
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function newLinkCode(): string {
   let code = '';
   for (let i = 0; i < CODE_LENGTH; i++)
@@ -60,15 +65,30 @@ export class LineService {
     });
   }
 
-  /** Links the sender of each text message that is an unexpired code. Never throws for one event. */
+  /**
+   * Links the sender of each text message that is an unexpired code. Never throws for one event.
+   * The body is not checked by the ValidationPipe (it is a type, not a DTO), so every field is
+   * checked here: a signed body of an unexpected shape is ignored, and the answer stays 200.
+   */
   async handleWebhook(body: LineWebhookBody, now = new Date()): Promise<void> {
-    for (const event of body.events ?? []) {
-      if (event.type !== 'message' || event.message?.type !== 'text') continue;
-      const lineUserId = event.source?.userId;
-      const code = event.message.text?.trim().toUpperCase() ?? '';
-      if (!lineUserId || !CODE_PATTERN.test(code)) continue;
+    const events: unknown = isObject(body) ? body.events : undefined;
+    if (!Array.isArray(events)) return;
+    for (const event of events as unknown[]) {
+      if (!isObject(event) || event.type !== 'message') continue;
+      const { message, source, replyToken } = event;
+      if (!isObject(message) || message.type !== 'text') continue;
+      if (typeof message.text !== 'string') continue;
+      const lineUserId = isObject(source) ? source.userId : undefined;
+      if (typeof lineUserId !== 'string' || !lineUserId) continue;
+      const code = message.text.trim().toUpperCase();
+      if (!CODE_PATTERN.test(code)) continue;
       try {
-        await this.link(lineUserId, code, event.replyToken, now);
+        await this.link(
+          lineUserId,
+          code,
+          typeof replyToken === 'string' ? replyToken : undefined,
+          now,
+        );
       } catch (error) {
         this.logger.error(
           `LINE link failed: ${error instanceof Error ? error.message : String(error)}`,

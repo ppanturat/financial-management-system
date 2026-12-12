@@ -49,6 +49,7 @@ export type { Paged } from './list-query.dto.js';
 export {
   calcTotals,
   fitsMoney,
+  SUBTOTAL_ZERO_MESSAGE,
   MAX_MONEY,
   MONEY_INT_DIGITS,
 } from './totals.js';

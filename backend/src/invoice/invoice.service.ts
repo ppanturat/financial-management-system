@@ -15,6 +15,7 @@ import {
   calcTotals,
   conditionalTransition,
   fitsMoney,
+  SUBTOTAL_ZERO_MESSAGE,
   formatDateOnly,
   nextNumber,
   ownerChangeableWhere,
@@ -64,13 +65,19 @@ function assertDueNotBeforeIssue(issueDate: string, dueDate: string): void {
   }
 }
 
-/** Totals from the client's lines; 400 if any amount overflows numeric(12,2). */
+/**
+ * Totals from the client's lines; 400 if any amount overflows numeric(12,2),
+ * or if the subtotal is 0 (D27: one free line is fine, a document of only free lines is not).
+ */
 function totalsOf(dto: CreateInvoiceDto): Totals {
   const totals = calcTotals(dto.items, dto.vatRate);
   if (!fitsMoney(totals)) {
     throw new BadRequestException(
       'Amounts are too large: a line total, the subtotal or the total is above 9,999,999,999.99',
     );
+  }
+  if (totals.subtotal.lte(0)) {
+    throw new BadRequestException(SUBTOTAL_ZERO_MESSAGE);
   }
   return totals;
 }
