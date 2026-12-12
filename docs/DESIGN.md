@@ -5,7 +5,8 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - If the canvas and this file disagree, ask B (Risa).
 
 ## Type
-- Poppins (Latin) + Prompt (Thai), from Google Fonts. Weights 400, 500, 600.
+- Screens: Poppins (Latin) + Prompt (Thai), from Google Fonts. Weights 400, 500, 600.
+- PDFs: Poppins only. No Thai text in PDFs for now ([D26](DECISIONS.md#d26)).
 - Page title 30 / 600 / forest 900. Section title 16 / 600. Body 14-15. Labels 13 / 500. Hints 12, muted.
 
 ## Colours
@@ -42,13 +43,19 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 ## Layout
 - Desktop: white sidebar. The selected item is a forest gradient with white icon and text. Admin items sit under an "ADMIN" label.
 - Mobile (390 wide): bottom tab bar (Home, Quotations, Invoices, Receipts, More). The selected tab is a forest pill with a white icon. No company block on mobile screens.
-- Every list has an Actions column. Long lists on the dashboard show up to 5 rows; with more, a "Show all N" button expands the list in place (there is no "all documents" screen).
+- Every list has an Actions column.
+- Long lists on the dashboard show up to 5 rows. With more, a "Show all N" button expands the list in place (there is no "all documents" screen).
 - Contrast: text at least 4.5:1. Touch targets at least 44px.
 
 ## Words
-- Notifications (in-app, email, LINE) and toasts: `NUMBER was submitted`, `NUMBER was approved`, or `NUMBER was rejected: reason`, for example `INV-20261210-0001 was approved`. This matches `notificationMessage` in `backend/src/notifications/notifications.service.ts`; the reason is left out when there is none.
+- Notifications (in-app, email, LINE) and toasts: `NUMBER was submitted`, `NUMBER was approved`, or `NUMBER was rejected: reason`, for example `INV-20261210-0001 was approved`.
+  - This matches `notificationMessage` in `backend/src/notifications/notifications.service.ts`.
+  - The reason is left out when there is none.
 - Error messages say what happened, then what to do. The copy is on the "Dialogs, empty and error states" board.
-- Company block on document screens: label "Issued by · your company", then name, address, Tel · Email, Tax ID. Invoices add "Pay to [Bank] [Account number] · [Finance email]". Hint for admins: "Printed on every document. Edit in Company settings" (link). For users: "Printed on every document. Only an admin can change it."
+- Company block on document screens: label "Issued by · your company", then name, address, Tel · Email, Tax ID.
+  - Invoices add "Pay to [Bank] [Account number] · [Finance email]".
+  - Hint for admins: "Printed on every document. Edit in Company settings" (link).
+  - Hint for users: "Printed on every document. Only an admin can change it."
 - Links on dark forest surfaces (toasts): white and underlined.
 
 ## Printing (UI)
@@ -62,5 +69,5 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - Forms use the browser's date picker; dates shown as text are DD/MM/YYYY. Totals typed in a form are labelled "Estimated. The server recalculates when you save."
 - Not built yet from the canvas:
   - The "Issued by" company block on document screens. Company settings now exist (PRs [#24](https://github.com/ppanturat/financial-management-system/pull/24), [#29](https://github.com/ppanturat/financial-management-system/pull/29)), so it can be built.
-  - The History panel (needs the activity logs page).
+  - The History panel. The activity log page exists ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38)), so it can be built.
   - Email to customer (needs a route that sends a document to the customer).

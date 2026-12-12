@@ -31,9 +31,9 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies) (API PRs [#17](https://github.com/ppanturat/financial-management-system/pull/17), [#20](https://github.com/ppanturat/financial-management-system/pull/20), screens [PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (merged, check online)
   - [ ] Activity logs written for every action (done for quotations, invoices, users and login; receipts not built yet)
 - Sat 12
-  - [x] LINE linking and LINE send on submit, approve, reject (PR: TODO)
-  - [x] Activity log page for admin, request logging middleware (`GET /activity-logs` and the admin page; middleware already in `main`) (PR link TBD)
-  - [x] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18)) (PR link TBD; A applies the migration and turns off public access in the dashboard)
+  - [x] LINE linking and LINE send on submit, approve, reject ([PR #44](https://github.com/ppanturat/financial-management-system/pull/44))
+  - [x] Activity log page for admin, request logging middleware (`GET /activity-logs` and the admin page; middleware already in `main`) ([PR #38](https://github.com/ppanturat/financial-management-system/pull/38))
+  - [x] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18)) ([PR #41](https://github.com/ppanturat/financial-management-system/pull/41); A applies the migration and turns off public access in the dashboard)
 - Sun 13
   - [ ] Permission and input validation check, response time check (<300 ms)
   - [ ] Swagger at `/docs`, Dockerfile, `.env.example` (Swagger and `.env.example` exist; no Dockerfile yet)
@@ -68,7 +68,7 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [x] Quotation PDF with company settings ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (merged, check online)
 - Sat 12
   - [x] Invoice and receipt PDFs ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (merged, check online; the receipt PDF needs the receipt API)
-  - [ ] Sample data seed 
+  - [ ] Sample data seed
   - [ ] Setup guide (README)
   - [ ] Test as User and as Admin
   - [ ] (Optional) per-company template editor
