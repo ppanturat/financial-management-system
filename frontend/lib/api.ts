@@ -58,25 +58,33 @@ export function setAuthFailureHandler(handler: () => void): void {
 
 let refreshing: Promise<AuthResponse | null> | null = null;
 
-/** Uses the httpOnly refresh cookie to get a new access token. Null if not logged in. */
+/**
+ * Uses the httpOnly refresh cookie to get a new access token.
+ * Null only when the server says we are logged out (401 or 403).
+ * Throws ApiError on any other failure and keeps the current token, so the page can show an error
+ * instead of going to Login. A network error throws ApiError with status 0.
+ */
 export function refreshSession(): Promise<AuthResponse | null> {
   refreshing ??= (async () => {
     try {
-      const res = await fetch("/api/auth/refresh", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      if (!res.ok) {
+      let res: Response;
+      try {
+        res = await fetch("/api/auth/refresh", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+      } catch {
+        throw new ApiError(0, { statusCode: 0, message: "Couldn't reach the server" });
+      }
+      if (res.status === 401 || res.status === 403) {
         setAccessToken(null);
         return null;
       }
+      if (!res.ok) throw await toError(res);
       const data = (await res.json()) as AuthResponse;
       setAccessToken(data.accessToken);
       return data;
-    } catch {
-      setAccessToken(null);
-      return null;
     } finally {
       refreshing = null;
     }
@@ -118,7 +126,8 @@ async function toError(res: Response): Promise<ApiError> {
 
 /**
  * Calls the backend. `path` is the backend path, e.g. "/quotation/123".
- * On 401: refreshes once and retries; if that fails, goes to /login.
+ * On 401: refreshes once and retries; if the refresh says logged out, goes to /login.
+ * If the refresh itself fails (5xx, network), its ApiError is thrown and the session is kept.
  */
 export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   let res = await send(path, opts);

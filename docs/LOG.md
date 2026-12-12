@@ -53,12 +53,14 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - Pass: USER gets 403 on `/users` and `/activity-logs`.
   - Pass: activity logs have exactly one CREATE, SUBMIT and APPROVE for each document, and LOGIN rows for both users.
   - Pass: notifications: USER has 4 "approved" rows, admin has 4 "submitted" rows.
-  - Pass: email ok, LINE ok, invoice PDF ok (checked by hand). Receipt PDF still to check.
+  - Pass: email ok, LINE ok, invoice PDF ok (checked by hand). Receipt PDF checked later, see below.
   - Warning: response time. The first calls after a cold start took 400 to 1,140 ms (login was the slowest). After that, every call took 50 to 185 ms (median 103 ms).
   - Test data has "E2E 12 Dec" in the customer name: Q-20261212-0007, INV-20261212-0004, INV-20261212-0005, RC-20261212-0003.
 - README setup guide for the infrastructure, above "Run with Docker": every backend and frontend env var (what it is, where to get it, secret or not), Supabase (migrations, `company-assets` bucket, realtime public access off), LINE (keys, webhook, auto-response off), Vercel (two projects in sin1, which vars go where, redeploy) and local dev (hotspot, `BACKEND_URL`) ([PR #51](https://github.com/ppanturat/financial-management-system/pull/51)).
 - Permission and validation review (spec section 8) ([PR #52](https://github.com/ppanturat/financial-management-system/pull/52)). Guards, DTOs, the global ValidationPipe, amount, percent and date rules, response shapes and owner checks were already right. Two gaps fixed with tests: a route-access test now checks every route against api.md (only login, refresh, health and the LINE webhook are public), and the LINE webhook now ignores a signed body of an unexpected shape instead of answering 500. api.md now states the percent range (above 0 to 100) and that a unit price of 0 is allowed.
 - Confirmed [D27](DECISIONS.md#d27): a quotation or invoice subtotal must be above 0 (400 with a clear message if every line totals 0); one line with unit price 0 is still allowed. Checked on create and edit, with unit and e2e tests. api.md links it ([PR #52](https://github.com/ppanturat/financial-management-system/pull/52)).
+- Session kept when the server fails, as B asked: `refreshSession()` in `frontend/lib/api.ts` now treats only 401 and 403 as logged out. On a 5xx or network error it keeps the token and throws `ApiError` (status 0 for network), still one refresh at a time. On page load AuthProvider shows an error banner with "Try again" instead of going to Login; a failed refresh inside `api()` reaches the page's own error banner ([PR #54](https://github.com/ppanturat/financial-management-system/pull/54)).
+- Receipt PDF checked by hand on the live site (RC-20261212-0003): OK. Invoice and receipt PDFs are now both checked online and ticked in PLAN.md.
 
 **Next**
 - For C: README has the infra setup guide and Docker section; add your parts in the marked places, don't replace existing sections.
@@ -99,7 +101,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - For A: the red unread badge and header bell on the canvas are not built. They belong in your app layout; `useRealtime` from `frontend/lib/use-realtime.ts` can keep the count live. Optional ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
 - For A: the PLAN item "Activity logs written for every action" still says receipts are not built. `receipt.service.ts` now writes them ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)), so please check and tick it. (done, see 2026-12-12)
 - For A: I changed your quotation list, form and detail for phones (the lines table is now shared in `components/doc/items-view.tsx`) and added `app/not-found.tsx` ([PR #48](https://github.com/ppanturat/financial-management-system/pull/48)).
-- For A: in `frontend/lib/api.ts`, `refreshSession()` returns null when the server fails or is unreachable, so a signed-in user lands on Login as if signed out. Please keep the session and show an error unless the answer is 401.
+- For A: in `frontend/lib/api.ts`, `refreshSession()` returns null when the server fails or is unreachable, so a signed-in user lands on Login as if signed out. Please keep the session and show an error unless the answer is 401. (done, see 2026-12-12)
 - For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
 
 ## 2026-12-11 (Fri)
