@@ -68,7 +68,7 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [x] CI workflow on pull requests into `main` ([PR #14](https://github.com/ppanturat/financial-management-system/pull/14)) (not in the original plan)
   - [x] Quotation PDF with company settings ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (merged, check online)
 - Sat 12
-  - [x] Invoice and receipt PDFs ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (invoice PDF checked online 12 Dec; receipt PDF still to check)
+  - [x] Invoice and receipt PDFs ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (invoice and receipt PDFs checked online 12 Dec)
   - [ ] Sample data seed
   - [ ] Setup guide (README) (partly done by A, see LOG 12 Dec)
   - [ ] Test as User and as Admin (partly done by A, see LOG 12 Dec)
