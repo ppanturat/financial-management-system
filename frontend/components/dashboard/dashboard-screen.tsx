@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ClipboardCheck } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht, formatDate, formatDateTime } from "@/components/doc/format";
@@ -219,7 +220,15 @@ function WaitingList({ docs, total }: { docs: WaitingDocument[]; total: number }
   return (
     <Card title="Waiting for approval">
       {docs.length === 0 ? (
-        <p className="text-sm text-muted">Nothing is waiting for approval.</p>
+        // Same look as the list empty states (icon tile, title, hint); with the card title on top
+        // the whole card is about as tall as theirs (min-h-72).
+        <div className="flex min-h-56 flex-col items-center justify-center gap-3 text-center">
+          <span className="flex size-16 items-center justify-center rounded-[20px] bg-lavender-50 text-lavender-text">
+            <ClipboardCheck size={30} aria-hidden />
+          </span>
+          <p className="text-lg font-semibold">Nothing waiting for approval</p>
+          <p className="max-w-sm text-sm text-muted">New submissions will appear here.</p>
+        </div>
       ) : (
         <>
           <ul className="flex flex-col">
