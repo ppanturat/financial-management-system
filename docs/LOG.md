@@ -53,7 +53,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - Pass: USER gets 403 on `/users` and `/activity-logs`.
   - Pass: activity logs have exactly one CREATE, SUBMIT and APPROVE for each document, and LOGIN rows for both users.
   - Pass: notifications: USER has 4 "approved" rows, admin has 4 "submitted" rows.
-  - Pass: email ok, LINE ok, PDF ok (checked by hand).
+  - Pass: email ok, LINE ok, invoice PDF ok (checked by hand). Receipt PDF still to check.
   - Warning: response time. The first calls after a cold start took 400 to 1,140 ms (login was the slowest). After that, every call took 50 to 185 ms (median 103 ms).
   - Test data has "E2E 12 Dec" in the customer name: Q-20261212-0007, INV-20261212-0004, INV-20261212-0005, RC-20261212-0003.
 **Next**
