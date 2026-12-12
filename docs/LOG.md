@@ -40,6 +40,8 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - For A: I added one `useRealtime` line to your quotation list and detail pages, and the two names to `frontend/.env.example` ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
 - For A: admin accounts need real email addresses before the demo; mail to an `@example.com` address bounces.
 - For A: receipt numbers on your Activity log page are links now (one line in `activity-logs-screen.tsx`, [PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
+- For A: the red unread badge and header bell on the canvas are not built. They belong in your app layout; `useRealtime` from `frontend/lib/use-realtime.ts` can keep the count live. Optional ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
+- For A: the PLAN item "Activity logs written for every action" still says receipts are not built. `receipt.service.ts` now writes them ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)), so please check and tick it.
 - For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
 
 ## 2026-12-11 (Fri)
