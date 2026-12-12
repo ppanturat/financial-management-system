@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module.js';
 import { InvoiceModule } from './invoice/invoice.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { QuotationModule } from './quotation/quotation.module.js';
+import { ReceiptModule } from './receipt/receipt.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -16,6 +17,7 @@ import { UsersModule } from './users/users.module.js';
     HealthModule,
     QuotationModule,
     InvoiceModule,
+    ReceiptModule,
     SettingsModule,
     UsersModule,
     ActivityLogsModule,

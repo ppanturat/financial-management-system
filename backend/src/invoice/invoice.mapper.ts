@@ -1,5 +1,5 @@
 import { formatDateOnly } from '../common/index.js';
-import { Prisma } from '../generated/prisma/client.js';
+import { Prisma, type DocStatus } from '../generated/prisma/client.js';
 import type {
   InvoiceListItemResponse,
   InvoiceResponse,
@@ -10,8 +10,11 @@ export const invoiceListInclude = {
   createdBy: { select: { id: true, name: true } },
   approvedBy: { select: { id: true, name: true } },
   quotation: { select: { number: true } },
-  // Only what paidAmount needs.
-  receipts: { where: { status: 'APPROVED' }, select: { amount: true } },
+  // Only what paidAmount and remainingAmount need: the receipts that count for the D9 cap.
+  receipts: {
+    where: { status: { not: 'REJECTED' } },
+    select: { amount: true, status: true },
+  },
 } satisfies Prisma.InvoiceInclude;
 
 /** Same, plus the lines in order (detail and create). */
@@ -33,18 +36,38 @@ const money = (value: Prisma.Decimal): string => value.toFixed(2);
 const userRef = (user: { id: string; name: string } | null) =>
   user ? { id: user.id, name: user.name } : null;
 
-/**
- * Paid so far = sum of the APPROVED receipts. PROVISIONAL (HANDOFF): Dear has
- * not confirmed it. The D9/D15 cap counts every non-rejected receipt, so
- * `total - paidAmount` is not the maximum for a new receipt.
- */
-export function paidAmountOf(
-  receipts: readonly { amount: Prisma.Decimal }[],
-): Prisma.Decimal {
-  return receipts.reduce(
+type ReceiptAmount = { amount: Prisma.Decimal; status: DocStatus };
+
+const sumOf = (receipts: readonly ReceiptAmount[]): Prisma.Decimal =>
+  receipts.reduce(
     (sum, receipt) => sum.plus(receipt.amount),
     new Prisma.Decimal(0),
   );
+
+/**
+ * Paid so far = sum of the APPROVED receipts. PROVISIONAL (HANDOFF): Dear has
+ * not confirmed it. The D9/D15 cap counts every non-rejected receipt, so
+ * `total - paidAmount` is not the maximum for a new receipt: that is
+ * `remainingAmount`.
+ */
+export function paidAmountOf(
+  receipts: readonly ReceiptAmount[],
+): Prisma.Decimal {
+  return sumOf(receipts.filter((receipt) => receipt.status === 'APPROVED'));
+}
+
+/**
+ * The most a new receipt may be (D9, D15): the total minus every receipt
+ * that is not REJECTED (DRAFT and SUBMITTED included), never below 0.
+ */
+export function remainingAmountOf(
+  total: Prisma.Decimal,
+  receipts: readonly ReceiptAmount[],
+): Prisma.Decimal {
+  const counted = sumOf(
+    receipts.filter((receipt) => receipt.status !== 'REJECTED'),
+  );
+  return Prisma.Decimal.max(total.minus(counted), 0);
 }
 
 /** A database row to one row of GET /invoice (no items). */
@@ -70,6 +93,7 @@ export function toInvoiceListItem(
     vatAmount: money(row.vatAmount),
     total: money(row.total),
     paidAmount: money(paidAmountOf(row.receipts)),
+    remainingAmount: money(remainingAmountOf(row.total, row.receipts)),
     createdBy: userRef(row.createdBy)!,
     approvedBy: userRef(row.approvedBy),
     approvedAt: row.approvedAt?.toISOString() ?? null,
