@@ -43,13 +43,10 @@ function Header() {
 /** Bell with a red unread count (9+ above 9), linking to /notifications. */
 function NotificationBell() {
   const { unread } = useUnread();
-  const pathname = usePathname();
-  const active = isActive(pathname, "/notifications");
   return (
     <Link
       href="/notifications"
       aria-label={unreadLabel(unread)}
-      aria-current={active ? "page" : undefined}
       className={`relative flex size-11 items-center justify-center rounded-xl border border-line bg-card text-forest-900 hover:bg-surface ${focusRing}`}
     >
       <Bell size={20} aria-hidden />
@@ -124,7 +121,9 @@ function UserBlock() {
       <button
         type="button"
         onClick={() => void logout()}
-        className={`mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card font-medium ${focusRing}`}
+        // DESIGN.md: red on hover, keyboard focus and press. Text #B3261E on #FDE6E4 is 5.5:1
+        // (#D93A2F text would be 3.8:1), so #D93A2F is the border.
+        className={`mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card font-medium transition-colors hover:border-[#D93A2F] hover:bg-danger-bg hover:text-danger focus-visible:border-[#D93A2F] focus-visible:bg-danger-bg focus-visible:text-danger active:border-[#D93A2F] active:bg-danger-bg active:text-danger ${focusRing}`}
       >
         <LogOut size={18} aria-hidden />
         Sign out

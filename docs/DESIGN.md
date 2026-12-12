@@ -39,6 +39,7 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - Secondary (Cancel, Download PDF): white, 1px #E4E8E5 border.
 - Reject: white, 2px #C2261D outline, #B3261E text, no fill. Opens a dialog that needs a reason.
 - Delete: solid red gradient (#E5493E to #C2261D), white text. Always confirms. Only for Draft or Rejected.
+- Sign out (sidebar and mobile More): secondary at rest. On hover, keyboard focus and press it turns red: text #B3261E on #FDE6E4 (5.5:1) with a #D93A2F border. #D93A2F is not used for the text there, because it is only 3.8:1 on #FDE6E4.
 
 ## Layout
 - Desktop: white sidebar. The selected item is a forest gradient with white icon and text. Admin items sit under an "ADMIN" label.

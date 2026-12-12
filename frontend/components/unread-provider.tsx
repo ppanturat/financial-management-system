@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -11,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { countNotifications, NOTIFICATIONS_CHANGED } from "@/lib/notification-api";
 import { useRealtime } from "@/lib/use-realtime";
 
@@ -27,16 +27,19 @@ const UnreadContext = createContext<Unread>({ unread: null, refresh: () => {} })
  * Notifications: `total` of `?unread=true&pageSize=1`). It refetches:
  * - on a realtime change (every notification comes from a submit, approve or reject, D18),
  * - when the window gets focus or the tab becomes visible,
- * - on navigation,
  * - after mark read / mark all read (`fms:notifications-changed` from lib/notification-api.ts).
+ * It only asks once AuthProvider says "authenticated", so no request goes out before the
+ * session is restored. Calls go through api(), which refreshes the token once on a 401.
  * A failed count keeps the last value: the badge is a hint, never an error.
  */
 export function UnreadProvider({ children }: { children: ReactNode }) {
   const [unread, setUnread] = useState<number | null>(null);
-  const pathname = usePathname();
+  const { status } = useAuth();
+  const ready = status === "authenticated";
   const latest = useRef(0);
 
   const refresh = useCallback(() => {
+    if (!ready) return;
     const call = ++latest.current;
     countNotifications(true).then(
       (n) => {
@@ -44,13 +47,14 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
       },
       () => {},
     );
-  }, []);
+  }, [ready]);
 
   useRealtime(["QUOTATION", "INVOICE", "RECEIPT"], refresh);
 
+  // First count once the session is ready (refresh changes when `ready` does).
   useEffect(() => {
     refresh();
-  }, [pathname, refresh]);
+  }, [refresh]);
 
   useEffect(() => {
     window.addEventListener("focus", refresh);
