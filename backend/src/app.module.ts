@@ -4,6 +4,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { RequestLoggerMiddleware } from './common/request-logger.middleware.js';
 import { HealthModule } from './health/health.module.js';
 import { InvoiceModule } from './invoice/invoice.module.js';
+import { LineModule } from './line/line.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { QuotationModule } from './quotation/quotation.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
@@ -23,6 +24,7 @@ import { UsersModule } from './users/users.module.js';
     UsersModule,
     ActivityLogsModule,
     RealtimeModule,
+    LineModule,
   ],
 })
 export class AppModule implements NestModule {
