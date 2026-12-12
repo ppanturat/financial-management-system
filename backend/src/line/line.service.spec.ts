@@ -134,6 +134,52 @@ describe('handleWebhook', () => {
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
+  it('ignores a body of an unexpected shape instead of throwing (G2)', async () => {
+    const { prisma, service } = setup({
+      id: USER_ID,
+      lineLinkCode: 'K7Q2MX',
+      lineLinkExpiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    const odd: unknown[] = [
+      null,
+      'text',
+      [],
+      { events: null },
+      { events: 'K7Q2MX' },
+      { events: { 0: textEvent('K7Q2MX') } },
+      { events: [null, 1, 'x', []] },
+      {
+        events: [
+          { ...textEvent('K7Q2MX'), message: { type: 'text', text: 123 } },
+        ],
+      },
+      { events: [{ ...textEvent('K7Q2MX'), message: 'K7Q2MX' }] },
+      { events: [{ ...textEvent('K7Q2MX'), source: { userId: 42 } }] },
+      { events: [{ ...textEvent('K7Q2MX'), source: 'U-line' }] },
+    ];
+    for (const body of odd) {
+      await expect(
+        service.handleWebhook(body as never, NOW),
+      ).resolves.toBeUndefined();
+    }
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('still links when the reply token is not a string, without replying', async () => {
+    const { prisma, service } = setup({
+      id: USER_ID,
+      lineLinkCode: 'K7Q2MX',
+      lineLinkExpiresAt: new Date(NOW.getTime() + 60_000),
+    });
+    await service.handleWebhook(
+      { events: [{ ...textEvent('K7Q2MX'), replyToken: 7 }] } as never,
+      NOW,
+    );
+    expect(prisma.user.update).toHaveBeenCalled();
+    expect(replyLine).not.toHaveBeenCalled();
+  });
+
   it('does not throw when the reply fails', async () => {
     vi.mocked(replyLine).mockRejectedValueOnce(
       new Error('LINE reply failed: 400'),

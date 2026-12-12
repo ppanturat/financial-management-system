@@ -68,6 +68,12 @@ Create or update body:
 }
 ```
 
+Field rules (400 otherwise):
+- `quantity`: above 0. `unitPrice`: 0 or more, so a free line is allowed. Both strings with at most 2 decimals.
+- `vatRate`: 0 to 100, at most 2 decimals.
+- Dates are real `YYYY-MM-DD` days. `validUntil` (invoice: `dueDate`) is not before `issueDate`.
+- 1 to 100 items. A line total, the subtotal or the total above 9,999,999,999.99 is 400.
+
 Detail response adds: `id, number, status, subtotal, vatAmount, total, items[].lineNo, items[].lineTotal, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
 
 Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoices that are not REJECTED) and `remainingSubtotal` (quotation subtotal minus that, never below 0), both money strings ([D22](DECISIONS.md#d22)). The list does not.
@@ -85,7 +91,7 @@ Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoic
 Same routes and rules as quotation under `/invoice`, plus:
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
-| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100); 409 if the invoices from this quotation would exceed its subtotal ([D22](DECISIONS.md#d22)) |
+| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100; above 0 and at most 100, at most 2 decimals, so `"0.50"` is allowed and `"0"` is 400); 409 if the invoices from this quotation would exceed its subtotal ([D22](DECISIONS.md#d22)) |
 
 - Body adds `dueDate` and `paymentTerms`, and drops `validUntil`.
 - Response (list and detail) adds `quotationId, quotationNumber, paidAmount, remainingAmount`.
