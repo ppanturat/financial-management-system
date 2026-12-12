@@ -2,7 +2,7 @@
 
 Changes go through A only. Swagger at `/docs` must match this file. Decision IDs are in docs/DECISIONS.md.
 
-## Base URL and auth (D12)
+## Base URL and auth ([D12](DECISIONS.md#d12))
 - The frontend calls `/api/...`. A Next.js rewrite forwards `/api/:path*` to the backend (`BACKEND_URL`). The browser only ever talks to the frontend's domain, so there is no CORS.
 - Paths below are backend paths. Example: the frontend calls `/api/quotation/123`, the backend receives `/quotation/123`.
 - Access token: returned in the JSON body, kept in memory (a variable, not localStorage), sent as `Authorization: Bearer <accessToken>`.
@@ -13,7 +13,7 @@ Changes go through A only. Swagger at `/docs` must match this file. Decision IDs
 - JSON only. Money is a string with 2 decimals, e.g. `"1070.00"`. Dates are `YYYY-MM-DD`.
 - Lists accept `?page=1&pageSize=20&status=&search=` and return `{ "data": [], "total": 0, "page": 1, "pageSize": 20 }`.
 - Errors return `{ "statusCode": 400, "message": "text or list", "error": "Bad Request" }`.
-- 401 = not logged in, 403 = wrong role or not owner, 404 = not found, 409 = conflict with the current state (wrong status for this action, the D22 cap, or a duplicate unique value such as a user's email).
+- 401 = not logged in, 403 = wrong role or not owner, 404 = not found, 409 = conflict with the current state (wrong status for this action, the [D22](DECISIONS.md#d22) cap, or a duplicate unique value such as a user's email).
 - Users see only their own documents. Admin sees all.
 
 ## Auth
@@ -41,7 +41,7 @@ All routes are ADMIN only (403 otherwise). Responses use the `user` shape from A
 - Deactivating a user or changing their password revokes all their refresh tokens. Their current access token still works until it expires (at most 15 min).
 - Logs: POST writes `USER_CREATE` with `details: { userId, email, role }`. A PATCH that changes something writes `USER_UPDATE` with `details: { userId, changed: [field names] }`; `password` appears only as a name, never a value. A PATCH with no change writes nothing.
 
-## Quotation (D21)
+## Quotation ([D21](DECISIONS.md#d21))
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
 | GET | /quotation | User/Admin | list |
@@ -70,7 +70,7 @@ Create or update body:
 
 Detail response adds: `id, number, status, subtotal, vatAmount, total, items[].lineNo, items[].lineTotal, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
 
-Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoices that are not REJECTED) and `remainingSubtotal` (quotation subtotal minus that, never below 0), both money strings (D22). The list does not.
+Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoices that are not REJECTED) and `remainingSubtotal` (quotation subtotal minus that, never below 0), both money strings ([D22](DECISIONS.md#d22)). The list does not.
 
 ## Edit and delete rules (quotation and invoice)
 - Backend: use `assertOwnerCanChange(doc, user)` from `src/common/`.
@@ -85,7 +85,7 @@ Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoic
 Same routes and rules as quotation under `/invoice`, plus:
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
-| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100); 409 if the invoices from this quotation would exceed its subtotal (D22) |
+| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100); 409 if the invoices from this quotation would exceed its subtotal ([D22](DECISIONS.md#d22)) |
 
 Body adds `dueDate`, `paymentTerms`, and drops `validUntil`. Response adds `quotationId, quotationNumber, paidAmount`.
 
@@ -102,7 +102,7 @@ Same routes and rules under `/receipt`. Create body:
   "receivedBy": "Somchai"
 }
 ```
-Invoice must be APPROVED. Amount cannot exceed what is left unpaid (D9, D15). Customer is copied from the invoice. Response adds `invoiceNumber`.
+Invoice must be APPROVED. Amount cannot exceed what is left unpaid ([D9](DECISIONS.md#d9), [D15](DECISIONS.md#d15)). Customer is copied from the invoice. Response adds `invoiceNumber`.
 
 ## Notifications
 | Method | Path | Notes |
@@ -124,17 +124,17 @@ Invoice must be APPROVED. Amount cannot exceed what is left unpaid (D9, D15). Cu
 | POST | /settings/company/logo | Admin | multipart `file`, PNG or JPG, max 2 MB, returns `{ logoUrl }` |
 
 - GET returns the fields of `company_settings` in camelCase (no `id`), plus `defaultVatRate` (string, e.g. `"7.00"`), `defaultQuoteValidDays` (int) and `updatedAt` (ISO time).
-- PATCH: send only the fields to change. A `logoUrl` in the body is a 400; only the logo route sets it (D23).
+- PATCH: send only the fields to change. A `logoUrl` in the body is a 400; only the logo route sets it ([D23](DECISIONS.md#d23)).
 - Logo errors: 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused), 503 (storage not configured).
 
-## LINE (D13)
+## LINE ([D13](DECISIONS.md#d13))
 | Method | Path | Notes |
 | --- | --- | --- |
 | POST | /line/link-code | logged in user gets `{ code, addFriendUrl }` |
 | POST | /line/webhook | Called by LINE directly at the backend URL (not through `/api`). Verify the signature. When a user sends their code, save their LINE user id and reply "Linked". |
 | DELETE | /line/link | unlink |
 
-## Realtime (D18)
+## Realtime ([D18](DECISIONS.md#d18))
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | /realtime/token | logged in -> `{ token, expiresAt }`. Supabase token for this user, valid 1 hour. |
@@ -146,7 +146,7 @@ Invoice must be APPROVED. Amount cannot exceed what is left unpaid (D9, D15). Cu
 - Frontend: get the token, pass it to the Supabase client before subscribing, and fetch a new one before it expires.
 - RLS on `realtime.messages` (select, extension `broadcast`): allowed when the topic is `'user:' || auth.jwt()->>'sub'`, or the topic is `admins` and `auth.jwt()->>'app_role' = 'ADMIN'`. No insert policy: clients cannot send.
 
-## Internal: notify(event) (D17, D20)
+## Internal: notify(event) ([D17](DECISIONS.md#d17), [D20](DECISIONS.md#d20))
 Not an HTTP route. The approval flow calls it inside the transaction.
 ```ts
 type NotifyEvent = {

@@ -21,19 +21,19 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] Supabase project (Singapore), Vercel account
   - [x] Scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin (also the RLS migration)
   - [x] Both apps deployed on Vercel, frontend calls backend `/health` (fms-backend, fms-frontend, sin1)
-  - [x] Decide D12, D17, D18, D20, D21
-  - [x] Supabase: check JWT Keys for a usable shared secret (D18), note it for Sat (legacy shared secret exists, saved privately)
+  - [x] Decide [D12](DECISIONS.md#d12), [D17](DECISIONS.md#d17), [D18](DECISIONS.md#d18), [D20](DECISIONS.md#d20), [D21](DECISIONS.md#d21)
+  - [x] Supabase: check JWT Keys for a usable shared secret ([D18](DECISIONS.md#d18)), note it for Sat (legacy shared secret exists, saved privately)
 - Fri 11
-  - [x] Login, refresh cookie, logout, roles, guards, `/api` rewrite (D12) (by noon) (done Thu 10)
-  - [x] Stub `notify()` writing in-app rows only (D20) (morning) (PR #15) (merged, check online)
-  - [x] App layout and navigation (by noon) (PR #16) (merged, check online)
-  - [x] Admin user management (API PR #28, screen PR #30) (merged, check online)
-  - [x] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies) (API PRs #17, #20, screens PR #25) (merged, check online)
+  - [x] Login, refresh cookie, logout, roles, guards, `/api` rewrite ([D12](DECISIONS.md#d12)) (by noon) (done Thu 10)
+  - [x] Stub `notify()` writing in-app rows only ([D20](DECISIONS.md#d20)) (morning) ([PR #15](https://github.com/ppanturat/financial-management-system/pull/15)) (merged, check online)
+  - [x] App layout and navigation (by noon) ([PR #16](https://github.com/ppanturat/financial-management-system/pull/16)) (merged, check online)
+  - [x] Admin user management (API [PR #28](https://github.com/ppanturat/financial-management-system/pull/28), screen [PR #30](https://github.com/ppanturat/financial-management-system/pull/30)) (merged, check online)
+  - [x] Quotation create, edit, delete, submit, approve, reject, lock (the pattern B copies) (API PRs [#17](https://github.com/ppanturat/financial-management-system/pull/17), [#20](https://github.com/ppanturat/financial-management-system/pull/20), screens [PR #25](https://github.com/ppanturat/financial-management-system/pull/25)) (merged, check online)
   - [ ] Activity logs written for every action (done for quotations, invoices, users and login; receipts not built yet)
 - Sat 12
   - [ ] LINE linking and LINE send on submit, approve, reject
   - [ ] Activity log page for admin, request logging middleware (middleware already in `main`; the page is a placeholder)
-  - [ ] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts (D18)
+  - [ ] Private realtime: `/realtime/token`, RLS policies, turn off public access, backend broadcasts ([D18](DECISIONS.md#d18))
 - Sun 13
   - [ ] Permission and input validation check, response time check (<300 ms)
   - [ ] Swagger at `/docs`, Dockerfile, `.env.example` (Swagger and `.env.example` exist; no Dockerfile yet)
@@ -43,17 +43,17 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
 - Thu 10
   - [ ] Test a deploy from your own commit
   - [ ] Sketch invoice and receipt screens
-  - [ ] Test that an email sent with waitUntil arrives after the response (proves D17) (new)
+  - [ ] Test that an email sent with waitUntil arrives after the response (proves [D17](DECISIONS.md#d17)) (new)
 - Fri 11
-  - [x] Invoice API: create, list, detail, edit, delete, submit, approve, reject, from quotation with percent (PRs #11, #19, #22)
-  - [x] Invoice screens: list, detail, create and edit form, from quotation (PR #23) (merged, check online)
-  - [x] Company settings and logo upload (backend PR #24, screen PR #29) (merged, check online)
+  - [x] Invoice API: create, list, detail, edit, delete, submit, approve, reject, from quotation with percent (PRs [#11](https://github.com/ppanturat/financial-management-system/pull/11), [#19](https://github.com/ppanturat/financial-management-system/pull/19), [#22](https://github.com/ppanturat/financial-management-system/pull/22))
+  - [x] Invoice screens: list, detail, create and edit form, from quotation ([PR #23](https://github.com/ppanturat/financial-management-system/pull/23)) (merged, check online)
+  - [x] Company settings and logo upload (backend [PR #24](https://github.com/ppanturat/financial-management-system/pull/24), screen [PR #29](https://github.com/ppanturat/financial-management-system/pull/29)) (merged, check online)
 - Sat 12
-  - [ ] Receipt API and screens, payment rules (D9, D15)
+  - [ ] Receipt API and screens, payment rules ([D9](DECISIONS.md#d9), [D15](DECISIONS.md#d15))
   - [ ] Email sending on submit, approve, reject (document summary)
   - [ ] In-app notifications list
 - Sun 13
-  - [ ] Realtime subscription in the frontend (D18). If private is not working by noon, use the D18 fallback.
+  - [ ] Realtime subscription in the frontend ([D18](DECISIONS.md#d18)). If private is not working by noon, use the [D18](DECISIONS.md#d18) fallback.
   - [ ] Responsive layout and clear error messages
 
 ## C: P
@@ -61,12 +61,12 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
 - Thu 10
   - [x] LINE Official Account + Messaging API channel, test message to own phone
   - [x] Email sender (Gmail app password) and test email
-  - [x] Draft quotation PDF from docs/templates.md (PR #21)
+  - [x] Draft quotation PDF from docs/templates.md ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21))
 - Fri 11
-  - [x] CI workflow on pull requests into `main` (PR #14) (not in the original plan)
-  - [x] Quotation PDF with company settings (PR #21) (merged, check online)
+  - [x] CI workflow on pull requests into `main` ([PR #14](https://github.com/ppanturat/financial-management-system/pull/14)) (not in the original plan)
+  - [x] Quotation PDF with company settings ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (merged, check online)
 - Sat 12
-  - [x] Invoice and receipt PDFs (PR #21) (merged, check online; the receipt PDF needs the receipt API)
+  - [x] Invoice and receipt PDFs ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (merged, check online; the receipt PDF needs the receipt API)
   - [ ] Sample data seed 
   - [ ] Setup guide (README)
   - [ ] Test as User and as Admin
