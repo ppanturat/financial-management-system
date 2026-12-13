@@ -16,6 +16,7 @@ import type { AuthUser } from '../auth/index.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import type { RealtimeService } from '../realtime/realtime.service.js';
 import type { UpdateInvoiceDto } from './dto/update-invoice.dto.js';
 import { InvoiceService } from './invoice.service.js';
 
