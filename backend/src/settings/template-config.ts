@@ -66,6 +66,16 @@ export function contrastWithWhite(hex: string): number {
 export const isReadableAccent = (hex: string): boolean =>
   isHexColor(hex) && contrastWithWhite(hex) >= MIN_CONTRAST;
 
+/**
+ * Text the PDF font (Poppins) can print: Latin letters, digits, punctuation and common symbols.
+ * Thai and other scripts, and emoji, print as empty boxes (D26), so titles and terms refuse them.
+ * The whole Thai block is refused, also its Common symbols such as the baht sign. (c) (r) and the
+ * trade mark sign are fine: Poppins has them.
+ */
+const UNSUPPORTED_TEXT = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]|[\u0E00-\u0E7F]|\p{Extended_Pictographic}/u;
+export const hasUnsupportedText = (value: string): boolean =>
+  UNSUPPORTED_TEXT.test(value.replace(/[\u00A9\u00AE\u2122]/g, ''));
+
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 

@@ -9,13 +9,16 @@ import {
   MaxLength,
   MinLength,
   Validate,
+  ValidateIf,
   ValidateNested,
   ValidatorConstraint,
+  type ValidationArguments,
   type ValidatorConstraintInterface,
 } from 'class-validator';
 import {
   DEFAULT_ACCENT,
   DEFAULT_TEMPLATE_CONFIG,
+  hasUnsupportedText,
   isReadableAccent,
   MAX_TERMS_LENGTH,
   MAX_TITLE_LENGTH,
@@ -34,18 +37,35 @@ class ReadableAccent implements ValidatorConstraintInterface {
   }
 }
 
+@ValidatorConstraint({ name: 'printableText', async: false })
+class PrintableText implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    return typeof value !== 'string' || !hasUnsupportedText(value);
+  }
+  defaultMessage(args?: ValidationArguments): string {
+    return `${args?.property ?? 'text'} can only use English (Latin) letters, numbers and common symbols. Thai, other scripts and emoji print as empty boxes in the PDFs (D26)`;
+  }
+}
+
+/**
+ * A field that may be left out (undefined) but never null: null is a 400, it does not reset the
+ * field. Only `terms` accepts null (api.md).
+ */
+const OptionalNotNull = () => ValidateIf((_o: unknown, value: unknown) => value !== undefined);
+
 const Title = (example: string) =>
   applyDecorators(
     ApiPropertyOptional({ example, minLength: 1, maxLength: MAX_TITLE_LENGTH }),
-    IsOptional(),
+    OptionalNotNull(),
     Transform(trim),
     IsString(),
     MinLength(1),
     MaxLength(MAX_TITLE_LENGTH),
+    Validate(PrintableText),
   );
 
 const Flag = (description: string) =>
-  applyDecorators(ApiPropertyOptional({ type: Boolean, description }), IsOptional(), IsBoolean());
+  applyDecorators(ApiPropertyOptional({ type: Boolean, description }), OptionalNotNull(), IsBoolean());
 
 export class TemplateTitlesDto {
   @Title('QUOTATION') quotation?: string;
@@ -62,14 +82,14 @@ export class TemplateConfigDto {
     example: DEFAULT_ACCENT,
     description: 'Hex colour #RRGGBB. White text on it must have a contrast of at least 4.5:1.',
   })
-  @IsOptional()
+  @OptionalNotNull()
   @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
   @Matches(/^#[0-9A-F]{6}$/, { message: 'accentColor must be a colour written as #RRGGBB' })
   @Validate(ReadableAccent)
   accentColor?: string;
 
   @ApiPropertyOptional({ type: TemplateTitlesDto })
-  @IsOptional()
+  @OptionalNotNull()
   @ValidateNested()
   @Type(() => TemplateTitlesDto)
   titles?: TemplateTitlesDto;
@@ -90,6 +110,7 @@ export class TemplateConfigDto {
   @Transform(trim)
   @IsString()
   @MaxLength(MAX_TERMS_LENGTH)
+  @Validate(PrintableText)
   terms?: string | null;
 }
 
