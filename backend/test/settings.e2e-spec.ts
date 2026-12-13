@@ -31,6 +31,7 @@ const settingsRow = (overrides: Record<string, unknown> = {}) => ({
   financeEmail: 'finance@abc.example',
   defaultVatRate: new Prisma.Decimal('7'),
   defaultQuoteValidDays: 30,
+  templateConfig: {},
   createdAt: new Date('2026-12-10T00:00:00.000Z'),
   updatedAt: new Date('2026-12-11T10:00:00.000Z'),
   ...overrides,
@@ -119,6 +120,22 @@ describe('Company settings (e2e)', () => {
       });
       expect(res.body).not.toHaveProperty('id');
     });
+
+    it('returns a complete templateConfig even when the stored one is empty (D24)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/settings/company')
+        .set('Authorization', await asUser())
+        .expect(200);
+      expect(res.body.templateConfig).toEqual({
+        accentColor: '#12352B',
+        titles: { quotation: 'QUOTATION', invoice: 'INVOICE', receipt: 'RECEIPT' },
+        showLogo: true,
+        showBankDetails: true,
+        showNotes: true,
+        showSignatures: true,
+        terms: null,
+      });
+    });
   });
 
   describe('PATCH /settings/company', () => {
@@ -145,6 +162,62 @@ describe('Company settings (e2e)', () => {
       });
       expect(args.data.address).toBeUndefined();
       expect(res.body.companyName).toBe('New name');
+    });
+
+    describe('templateConfig (D24)', () => {
+      it('merges a partial patch with the stored config and saves the whole object', async () => {
+        prisma.companySettings.findUnique.mockResolvedValueOnce(
+          settingsRow({ templateConfig: { accentColor: '#1A237E', terms: 'Old' } }),
+        );
+        const res = await request(app.getHttpServer())
+          .patch('/settings/company')
+          .set('Authorization', await asAdmin())
+          .send({ templateConfig: { showLogo: false, titles: { invoice: 'TAX INVOICE' } } })
+          .expect(200);
+        const saved = prisma.companySettings.update.mock.calls[0][0].data.templateConfig;
+        expect(saved).toMatchObject({
+          accentColor: '#1A237E',
+          showLogo: false,
+          terms: 'Old',
+          titles: { quotation: 'QUOTATION', invoice: 'TAX INVOICE', receipt: 'RECEIPT' },
+        });
+        expect(res.body.templateConfig.showLogo).toBe(false);
+      });
+
+      it('does not touch templateConfig when it is not sent', async () => {
+        await request(app.getHttpServer())
+          .patch('/settings/company')
+          .set('Authorization', await asAdmin())
+          .send({ companyName: 'X' })
+          .expect(200);
+        expect(prisma.companySettings.update.mock.calls[0][0].data.templateConfig).toBeUndefined();
+      });
+
+      it('is admin only (403 for a User)', async () => {
+        await request(app.getHttpServer())
+          .patch('/settings/company')
+          .set('Authorization', await asUser())
+          .send({ templateConfig: { showLogo: false } })
+          .expect(403);
+      });
+
+      it.each([
+        ['a colour that is not #RRGGBB', { accentColor: 'green' }],
+        ['a colour too light for white text', { accentColor: '#FFFF00' }],
+        ['an empty title', { titles: { invoice: '' } }],
+        ['a title over 30 characters', { titles: { receipt: 'x'.repeat(31) } }],
+        ['terms over 500 characters', { terms: 'x'.repeat(501) }],
+        ['a non-boolean toggle', { showLogo: 'yes' }],
+        ['an unknown key', { fontSize: 12 }],
+        ['an unknown title key', { titles: { statement: 'X' } }],
+      ])('rejects %s (400)', async (_label, templateConfig) => {
+        await request(app.getHttpServer())
+          .patch('/settings/company')
+          .set('Authorization', await asAdmin())
+          .send({ templateConfig })
+          .expect(400);
+        expect(prisma.companySettings.update).not.toHaveBeenCalled();
+      });
     });
 
     it.each([

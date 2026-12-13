@@ -7,6 +7,29 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Notes for another person go under Next and start with "For A:", "For B:" or "For C:".
 - "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 11 Dec cleanup also come from git.
 
+## 2026-12-13 (Sun)
+### C (P)
+**Done**
+- Per-company print template editor ([D24](DECISIONS.md#d24), [PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)):
+  - New admin page `/settings/template` (in the nav as "Print template"). It sets the accent colour, the three document titles, four on/off sections (logo, bank details, notes, signature lines) and an optional Terms block. A live PDF preview shows a sample quotation, invoice or receipt as you type. Save sends only what changed. Reset to defaults fills the form and waits for Save.
+  - The colour must keep white text readable (contrast 4.5:1 or more), so a pale colour is refused. The DRAFT watermark always stays.
+  - The settings apply to every document, also ones already approved.
+  - Stored in `company_settings.template_config` (jsonb, default `{}`, which prints the built-in look). Migration `20261212120000_template_config`.
+  - `GET /settings/company` now returns `templateConfig` complete (defaults fill any gap). `PATCH` takes a partial `templateConfig` and merges it with the stored one; `terms: null` or `""` removes the terms. Bad values give 400. api.md and schema.md updated.
+  - The three PDFs read the template through `frontend/components/pdf/pdf-context.tsx`. The defaults and the resolver exist in the backend (`settings/template-config.ts`) and the frontend (`pdf/template-config.ts`), so keep both in step.
+  - Tests: 9 new unit tests and 12 new e2e tests (colour, titles, terms, unknown keys, merge, admin only). Backend now at 580 unit and 157 e2e passing. The editor was also rendered with default, custom, minimal and invalid settings.
+
+**Problems and fixes**
+- Problem: a pale accent colour would make white table headers unreadable. Fix: the backend refuses a colour below 4.5:1 contrast, and the editor shows the same message before saving.
+
+**Next**
+- For A: please review the schema change ([PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)): one column `template_config` on `company_settings` (`schema.prisma`, new migration, one row in `docs/schema.md`, one bullet in `docs/api.md`). After merging, run `npm run db:migrate`. Existing rows keep printing as before.
+- For B: I changed three of your files, all small ([PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)):
+  - `frontend/lib/settings-api.ts`: `templateConfig` added to `CompanySettingsFull` and to `CompanySettingsPatch`.
+  - `frontend/components/settings/company-form.tsx`: `FieldKey` now leaves out `templateConfig` (one line), so the Company form does not touch it.
+  - `frontend/components/nav-items.ts`: new "Print template" link for admins.
+  - Please check the Company settings page still works as before.
+
 ## 2026-12-12 (Sat)
 ### A (Dear)
 **Done**

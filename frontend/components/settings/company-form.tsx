@@ -11,7 +11,7 @@ import {
   type CompanySettingsPatch,
 } from "@/lib/settings-api";
 
-type FieldKey = keyof CompanySettingsPatch;
+type FieldKey = Exclude<keyof CompanySettingsPatch, "templateConfig">;
 type FormState = Record<FieldKey, string>;
 
 type FieldDef = {

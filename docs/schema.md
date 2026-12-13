@@ -44,6 +44,7 @@ Postgres on Supabase, managed with Prisma. Changes go through A only.
 | finance_email | text | for invoice notes |
 | default_vat_rate | numeric(5,2) | default 7.00 |
 | default_quote_valid_days | int | default 30 |
+| template_config | jsonb | default `{}`. Print template options ([D24](DECISIONS.md#d24)): `accentColor`, `titles`, `showLogo`, `showBankDetails`, `showNotes`, `showSignatures`, `terms`. `{}` = built-in look. |
 
 ## document_counters
 | column | type | notes |

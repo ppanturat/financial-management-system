@@ -16,6 +16,7 @@ import {
   type UploadedLogo,
 } from './logo-storage.js';
 import { toCompanySettings } from './settings.mapper.js';
+import { mergeTemplateConfig } from './template-config.js';
 
 /** company_settings always has exactly one row, with this id (docs/schema.md). */
 const COMPANY_ID = 1;
@@ -45,12 +46,23 @@ export class SettingsService {
 
   /** Partial update: a field left out stays; headerText and footerText: null or "" clears. */
   async updateCompany(dto: UpdateCompanySettingsDto): Promise<CompanySettingsResponse> {
-    const { headerText, footerText, ...rest } = dto;
+    const { headerText, footerText, templateConfig, ...rest } = dto;
+    // templateConfig is a partial patch: merge it with what is stored, then store the whole object.
+    let mergedTemplate: Prisma.InputJsonValue | undefined;
+    if (templateConfig !== undefined) {
+      const current = await this.prisma.companySettings.findUnique({
+        where: { id: COMPANY_ID },
+        select: { templateConfig: true },
+      });
+      if (!current) throw new NotFoundException(MISSING_ROW);
+      mergedTemplate = mergeTemplateConfig(current.templateConfig, templateConfig) as unknown as Prisma.InputJsonValue;
+    }
     const row = await this.prisma.companySettings
       .update({
         where: { id: COMPANY_ID },
         data: {
           ...rest,
+          templateConfig: mergedTemplate,
           headerText: headerText === undefined ? undefined : headerText || null,
           footerText: footerText === undefined ? undefined : footerText || null,
         },
