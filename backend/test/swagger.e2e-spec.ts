@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { INestApplication } from '@nestjs/common';
 import { SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
@@ -120,5 +121,22 @@ describe('Swagger docs (e2e)', () => {
       .get('/docs-json')
       .expect(200);
     expect(res.body.info.title).toBe('Financial Management System API');
+  });
+
+  it('loads the Swagger UI from the CDN at the installed version (Vercel has no static files)', async () => {
+    const installed = (
+      createRequire(import.meta.url)('swagger-ui-dist/package.json') as {
+        version: string;
+      }
+    ).version;
+    const cdn = `https://cdn.jsdelivr.net/npm/swagger-ui-dist@${installed}`;
+    const res = await request(app.getHttpServer()).get('/docs').expect(200);
+    expect(res.text).toContain(`${cdn}/swagger-ui.min.css`);
+    expect(res.text).toContain(`${cdn}/swagger-ui-bundle.js`);
+    expect(res.text).toContain(`${cdn}/swagger-ui-standalone-preset.js`);
+    expect(res.text).toContain('swagger-ui-init.js');
+    await request(app.getHttpServer())
+      .get('/docs/swagger-ui-init.js')
+      .expect(200);
   });
 });
