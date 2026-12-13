@@ -70,8 +70,21 @@ export function buildSwaggerConfig() {
   return builder.build();
 }
 
+// Vercel's function bundle does not include swagger-ui-dist's static files, so /docs/swagger-ui-bundle.js
+// and /docs/swagger-ui.css 404 there and the page is blank. Load them from a CDN instead.
+// Nest still serves swagger-ui-init.js, which starts the UI on window.onload, after these scripts.
+// Pinned to the installed swagger-ui-dist (comes with @nestjs/swagger) so the UI matches the init script;
+// swagger.e2e-spec.ts fails when they drift apart.
+export const SWAGGER_UI_VERSION = '5.35.0';
+const SWAGGER_UI_CDN = `https://cdn.jsdelivr.net/npm/swagger-ui-dist@${SWAGGER_UI_VERSION}`;
+
 export const SWAGGER_OPTIONS: SwaggerCustomOptions = {
   customSiteTitle: 'FMS API docs',
+  customCssUrl: `${SWAGGER_UI_CDN}/swagger-ui.min.css`,
+  customJs: [
+    `${SWAGGER_UI_CDN}/swagger-ui-bundle.js`,
+    `${SWAGGER_UI_CDN}/swagger-ui-standalone-preset.js`,
+  ],
   swaggerOptions: {
     // The token survives a page reload, so you do not paste it again.
     persistAuthorization: true,
