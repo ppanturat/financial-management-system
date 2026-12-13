@@ -74,6 +74,14 @@ The `NEXT_PUBLIC_` values are read when the app is built, so rebuild or redeploy
 
 <!-- C: test accounts -->
 
+## Storybook
+
+Dev-only previews of the shared components and every screen, with mock data ([D30](docs/DECISIONS.md#d30)). Not deployed, and not part of `npm run build`.
+- Run: in `frontend/`, `npm run storybook`, then open http://localhost:6006. No backend is needed: the stories answer `/api/*` with mock data from `frontend/.storybook/mocks/`.
+- Static build: `npm run build-storybook` (writes `frontend/storybook-static/`, which git ignores).
+- Add a story as `<component>.stories.tsx` next to the component. Set `parameters.app: "shell"` to show it inside the logged-in layout, `parameters.user` for the logged-in user, and `parameters.api` for its mock routes. The existing stories show how.
+- Type-check the stories: `npx tsc -p .storybook` (the app's `tsconfig.json` leaves them out).
+
 ## Run with Docker
 
 Runs the backend and frontend in containers. The database stays on Supabase, so there is no database container.

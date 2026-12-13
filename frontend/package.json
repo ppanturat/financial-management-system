@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
@@ -17,13 +19,18 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@storybook/nextjs-vite": "^11.0.5",
     "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/vite": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "storybook": "^11.0.5",
+    "storybook-addon-pseudo-states": "^11.0.5",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^7.3.8"
   }
 }
