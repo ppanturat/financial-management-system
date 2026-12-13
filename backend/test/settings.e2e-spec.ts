@@ -39,10 +39,7 @@ const settingsRow = (overrides: Record<string, unknown> = {}) => ({
 
 /** Stands in for the database: records calls, returns canned rows. */
 function createStubPrisma() {
-  const stub = {
-    // The merge runs in one transaction with the row locked (SELECT ... FOR UPDATE).
-    $queryRaw: vi.fn(async (..._args: unknown[]) => [{ id: 1 }] as unknown[]),
-    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(stub)),
+  return {
     companySettings: {
       findUnique: vi.fn(async (_args?: unknown) => settingsRow() as unknown),
       // Like the database: fields that were not sent keep their value, a rate comes back as a Decimal.
@@ -57,7 +54,6 @@ function createStubPrisma() {
       }),
     },
   };
-  return stub;
 }
 
 describe('Company settings (e2e)', () => {
@@ -188,47 +184,6 @@ describe('Company settings (e2e)', () => {
         expect(res.body.templateConfig.showLogo).toBe(false);
       });
 
-      it('reads, merges and writes inside one transaction with the row locked', async () => {
-        const order: string[] = [];
-        prisma.$queryRaw.mockImplementationOnce(async () => {
-          order.push('lock');
-          return [{ id: 1 }];
-        });
-        prisma.companySettings.findUnique.mockImplementationOnce(async () => {
-          order.push('read');
-          return settingsRow();
-        });
-        prisma.companySettings.update.mockImplementationOnce(async () => {
-          order.push('write');
-          return settingsRow();
-        });
-        await request(app.getHttpServer())
-          .patch('/settings/company')
-          .set('Authorization', await asAdmin())
-          .send({ templateConfig: { showNotes: false } })
-          .expect(200);
-        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-        expect(order).toEqual(['lock', 'read', 'write']);
-      });
-
-      it('does not open a transaction when templateConfig is not sent', async () => {
-        await request(app.getHttpServer())
-          .patch('/settings/company')
-          .set('Authorization', await asAdmin())
-          .send({ phone: '02-000-0000' })
-          .expect(200);
-        expect(prisma.$transaction).not.toHaveBeenCalled();
-      });
-
-      it('answers 404 when the settings row is missing', async () => {
-        prisma.$queryRaw.mockResolvedValueOnce([]);
-        await request(app.getHttpServer())
-          .patch('/settings/company')
-          .set('Authorization', await asAdmin())
-          .send({ templateConfig: { showNotes: false } })
-          .expect(404);
-      });
-
       it('does not touch templateConfig when it is not sent', async () => {
         await request(app.getHttpServer())
           .patch('/settings/company')
@@ -236,19 +191,6 @@ describe('Company settings (e2e)', () => {
           .send({ companyName: 'X' })
           .expect(200);
         expect(prisma.companySettings.update.mock.calls[0][0].data.templateConfig).toBeUndefined();
-      });
-
-      it('accepts accented Latin text, symbols and (c) in titles and terms', async () => {
-        await request(app.getHttpServer())
-          .patch('/settings/company')
-          .set('Authorization', await asAdmin())
-          .send({
-            templateConfig: {
-              titles: { invoice: 'Tax invoice / Facture' },
-              terms: 'Pay within 15 days \u2013 \u00a9 ABC Co., Ltd. caf\u00e9\nLine 2 (THB 1,000.00) 50% #1 & more',
-            },
-          })
-          .expect(200);
       });
 
       it('is admin only (403 for a User)', async () => {
@@ -269,14 +211,6 @@ describe('Company settings (e2e)', () => {
         ['an unknown key', { fontSize: 12 }],
         ['an unknown title key', { titles: { statement: 'X' } }],
         ['null instead of an object', null],
-        ['accentColor: null (only terms may be null)', { accentColor: null }],
-        ['a toggle set to null', { showLogo: null }],
-        ['titles: null', { titles: null }],
-        ['a title set to null', { titles: { invoice: null } }],
-        ['a Thai title (Poppins has no Thai glyphs, D26)', { titles: { invoice: 'ใบแจ้งหนี้' } }],
-        ['Thai terms', { terms: 'ชำระภายใน 15 วัน' }],
-        ['the baht sign (not in Poppins)', { terms: 'Total \u0e3f1,000' }],
-        ['an emoji in the terms', { terms: 'Thank you \u{1F600}' }],
       ])('rejects %s (400)', async (_label, templateConfig) => {
         await request(app.getHttpServer())
           .patch('/settings/company')

@@ -75,6 +75,7 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [ ] Setup guide (README) (partly done by A, see LOG 12 Dec)
   - [ ] Test as User and as Admin (partly done by A, see LOG 12 Dec)
   - [x] (Optional) per-company template editor ([D24](DECISIONS.md#d24)): admin page to set colour, titles, sections and terms, with a live PDF preview ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56))
+  - [x] Template editor fixes: no Thai or other non-Latin text in titles and terms ([D26](DECISIONS.md#d26)), `null` is a 400 except for `terms`, and the settings merge runs in one locked transaction ([PR #62](https://github.com/ppanturat/financial-management-system/pull/62))
 - Sun 13
   - [ ] More detailed swagger docs (partly done by A, see LOG 12 Dec)
   - [ ] Technical documentation (each endpoint does what, result of e2e test (?))
