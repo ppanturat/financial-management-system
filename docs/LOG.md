@@ -14,6 +14,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Dashboard colours: "Invoiced" is forest and "Received" is lavender, on the tiles and the chart ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
 - App logo (mascot © Nudaeng, used with permission) in the sidebar, on Sign in and as the tab icon ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
 - New [LIVE-CHECKS.md](LIVE-CHECKS.md): what to test on the live site ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
+- No demo video: spec section 10 accepts a demo video or a live deployment link, and the live link exists.
 
 **Next**
 - For C: please run [LIVE-CHECKS.md](LIVE-CHECKS.md), fill in Result and Notes, and include the file in one of your PRs.
@@ -23,7 +24,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 ### C (P)
 **Done**
-- Per-company print template editor ([D24](DECISIONS.md#d24), [PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)):
+- Per-company print template editor ([D24](DECISIONS.md#d24), [PR #56](https://github.com/ppanturat/financial-management-system/pull/56)):
   - New admin page `/settings/template` (in the nav as "Print template"). It sets the accent colour, the three document titles, four on/off sections (logo, bank details, notes, signature lines) and an optional Terms block. A live PDF preview shows a sample quotation, invoice or receipt as you type. Save sends only what changed. Reset to defaults fills the form and waits for Save.
   - The colour must keep white text readable (contrast 4.5:1 or more), so a pale colour is refused. The DRAFT watermark always stays.
   - The settings apply to every document, also ones already approved.
@@ -36,8 +37,8 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Problem: a pale accent colour would make white table headers unreadable. Fix: the backend refuses a colour below 4.5:1 contrast, and the editor shows the same message before saving.
 
 **Next**
-- For A: please review the schema change ([PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)): one column `template_config` on `company_settings` (`schema.prisma`, new migration, one row in `docs/schema.md`, one bullet in `docs/api.md`). After merging, run `npm run db:migrate`. Existing rows keep printing as before.
-- For B: I changed three of your files, all small ([PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)):
+- For A: please review the schema change ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56)): one column `template_config` on `company_settings` (`schema.prisma`, new migration, one row in `docs/schema.md`, one bullet in `docs/api.md`). After merging, run `npm run db:migrate`. Existing rows keep printing as before.
+- For B: I changed three of your files, all small ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56)):
   - `frontend/lib/settings-api.ts`: `templateConfig` added to `CompanySettingsFull` and to `CompanySettingsPatch`.
   - `frontend/components/settings/company-form.tsx`: `FieldKey` now leaves out `templateConfig` (one line), so the Company form does not touch it.
   - `frontend/components/nav-items.ts`: new "Print template" link for admins.
