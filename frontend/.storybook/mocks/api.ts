@@ -1,9 +1,15 @@
-// A fake backend for Storybook. preview.tsx swaps window.fetch for every story, so the real
-// lib/api.ts runs unchanged but no request ever leaves the browser. Stories add routes with
-// `parameters.api`; anything under /api with no route answers 404 and logs a warning.
+// A fake backend for Storybook. preview.tsx swaps window.fetch once, so the real lib/api.ts runs
+// unchanged but no request ever leaves the browser. Each request is answered from the story that is
+// on screen right now (`current`), so changing a control changes the answers.
+// - `parameters.api`: a list of routes, or a function of the story's args that returns them.
+// - `args.role` (ADMIN / USER / LOGGED_OUT) or `parameters.user`: who is logged in.
+// - `args.unread` or `parameters.unread`: the bell count, unless a story route answers it.
+// Every request is logged in the Actions panel as "API". Anything under /api with no route
+// answers 404 and logs a warning.
+import { fn } from "storybook/test";
 import type { User } from "@/lib/api";
 import type { AppNotification } from "@/lib/notification-api";
-import { adminUser, paged } from "./data";
+import { adminUser, normalUser, paged } from "./data";
 
 export type HttpReply = { status: number; body?: unknown };
 export type MockReply = HttpReply | typeof LOADING | typeof OFFLINE;
@@ -29,16 +35,30 @@ export const fail = (status: number, message: string | string[] = "Request faile
   body: { statusCode: status, message, error: "Error" },
 });
 
-/** Shortcuts for a GET route. */
+/** Shortcut for a GET route. */
 export const get = (path: string | RegExp, reply: MockRoute["reply"]): MockRoute => ({ method: "GET", path, reply });
 
+export type Role = "ADMIN" | "USER" | "LOGGED_OUT";
+
+/** The user for a role control. */
+export function userFor(role: Role, patch: Partial<User> = {}): User | null {
+  if (role === "LOGGED_OUT") return null;
+  return { ...(role === "ADMIN" ? adminUser : normalUser), ...patch };
+}
+
 export type MockApiParameters = {
-  /** Logged-in user; null = logged out. Default: the admin. */
+  /** Logged-in user; null = logged out. Default: the admin. `args.role` wins. */
   user?: User | null;
-  /** Unread notifications for the bell. Default 0. */
+  /** Unread notifications for the bell. Default 0. `args.unread` wins. */
   unread?: number;
-  api?: MockRoute[];
+  api?: MockRoute[] | ((args: Record<string, unknown>) => MockRoute[]);
 };
+
+/** The story on screen. preview.tsx sets it on every render, before any effect runs. */
+export const current: { parameters: MockApiParameters; args: Record<string, unknown> } = { parameters: {}, args: {} };
+
+/** Logs each request in the Actions panel. */
+export const apiCall = fn().mockName("API");
 
 function matches(route: MockRoute, req: MockRequest): boolean {
   if (route.method && route.method !== req.method) return false;
@@ -47,18 +67,24 @@ function matches(route: MockRoute, req: MockRequest): boolean {
     : route.path.test(req.url.pathname + req.url.search);
 }
 
-function defaults({ user, unread = 0 }: MockApiParameters): MockRoute[] {
+function routesNow(): MockRoute[] {
+  const { parameters, args } = current;
+  const role = args.role as Role | undefined;
+  const user =
+    role !== undefined
+      ? userFor(role, typeof args.userName === "string" ? { name: args.userName } : {})
+      : parameters.user === undefined
+        ? adminUser
+        : parameters.user;
+  const unread = typeof args.unread === "number" ? args.unread : (parameters.unread ?? 0);
+  const story = typeof parameters.api === "function" ? parameters.api(args) : (parameters.api ?? []);
   return [
-    {
-      method: "POST",
-      path: "/auth/refresh",
-      reply: user ? ok({ accessToken: "storybook", user }) : fail(401, "Unauthorized"),
-    },
+    ...story,
+    { method: "POST", path: "/auth/refresh", reply: user ? ok({ accessToken: "storybook", user }) : fail(401, "Unauthorized") },
     { method: "POST", path: "/auth/logout", reply: ok() },
     { method: "GET", path: "/auth/me", reply: user ? ok(user) : fail(401, "Unauthorized") },
     { method: "GET", path: "/realtime/token", reply: fail(503, "Realtime is off in Storybook") },
-    // The bell count (unread-provider.tsx). Goes before the story routes so a notifications list
-    // route does not answer it.
+    // The bell count (unread-provider.tsx), when no story route answers it.
     { method: "GET", path: /^\/notifications\?page=1&pageSize=1&unread=true$/, reply: ok(paged([], unread, 1)) },
   ];
 }
@@ -72,11 +98,7 @@ function readBody(init?: RequestInit): unknown {
   }
 }
 
-export function createMockFetch(params: MockApiParameters, realFetch: typeof fetch): typeof fetch {
-  const base = defaults({ user: params.user === undefined ? adminUser : params.user, unread: params.unread });
-  const [refresh, logout, me, realtime, bell] = base;
-  const routes = [bell, ...(params.api ?? []), refresh, logout, me, realtime];
-
+export function createMockFetch(realFetch: typeof fetch): typeof fetch {
   return async (input, init) => {
     const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const full = new URL(href, window.location.href);
@@ -84,7 +106,8 @@ export function createMockFetch(params: MockApiParameters, realFetch: typeof fet
 
     const url = new URL(full.pathname.slice("/api".length) + full.search, full.origin);
     const req: MockRequest = { method: (init?.method ?? "GET").toUpperCase(), url, body: readBody(init) };
-    const route = routes.find((r) => matches(r, req));
+    apiCall(`${req.method} ${url.pathname}${url.search}`, ...(req.body === undefined ? [] : [req.body]));
+    const route = routesNow().find((r) => matches(r, req));
     if (!route) {
       console.warn(`[storybook api] no mock for ${req.method} ${url.pathname}${url.search}`);
       return json(fail(404, "No mock for this request"));
@@ -110,28 +133,103 @@ function json(reply: HttpReply): Response {
   });
 }
 
-/** GET list route: `/quotation`, with any query. Answers one page with `rows`, or `reply` if given. */
+// ---------- Controls -> replies ----------
+
+/** The "state" control of a screen. */
+export type LoadState = "data" | "empty" | "loading" | "error" | "offline" | "not found";
+
+export const stateArg = (options: LoadState[] = ["data", "empty", "loading", "error", "offline"]) => ({
+  control: "inline-radio" as const,
+  options,
+  description: "What the mock API answers for the screen's main request.",
+});
+
+export const roleArg = {
+  control: "inline-radio" as const,
+  options: ["ADMIN", "USER", "LOGGED_OUT"],
+  description: "Who is logged in (the mock /auth/refresh).",
+};
+
+/** The reply for a load state: `data` for "data", `empty` for "empty". */
+export function replyFor(state: LoadState, data: unknown, empty: unknown = data, notFound = "Not found"): MockReply {
+  switch (state) {
+    case "data":
+      return ok(data);
+    case "empty":
+      return ok(empty);
+    case "loading":
+      return LOADING;
+    case "error":
+      return fail(500, "Internal server error");
+    case "offline":
+      return OFFLINE;
+    case "not found":
+      return fail(404, notFound);
+  }
+}
+
+/** The "what happens when you save" control. */
+export type Outcome = "succeeds" | "fails (400)" | "fails (409)" | "fails (500)" | "never answers";
+
+export const outcomeArg = {
+  control: "select" as const,
+  options: ["succeeds", "fails (400)", "fails (409)", "fails (500)", "never answers"],
+  description: "What the mock API answers when the action is sent.",
+};
+
+export function outcomeReply(outcome: Outcome, success: (req: MockRequest) => MockReply): MockRoute["reply"] {
+  return (req) => {
+    switch (outcome) {
+      case "succeeds":
+        return success(req);
+      case "fails (400)":
+        return fail(400, ["customerName should not be empty"]);
+      case "fails (409)":
+        return fail(409, "The document changed on the server");
+      case "fails (500)":
+        return fail(500, "Internal server error");
+      case "never answers":
+        return LOADING;
+    }
+  };
+}
+
+// ---------- Route helpers ----------
+
+/** GET list route: `/quotation`, with any query. Answers one page of `rows` (or `reply`). */
 export function list(path: string, rows: unknown[] | MockReply): MockRoute {
   const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return {
     method: "GET",
     path: new RegExp(`^${escaped}(\\?.*)?$`),
-    reply: Array.isArray(rows) ? ok(paged(rows)) : rows,
+    reply: Array.isArray(rows) ? pageOf(rows) : rows,
   };
 }
 
-/** GET /notifications that honours `unread`, `page` and `pageSize`, plus the mark-read routes. */
-export function notificationRoutes(rows: AppNotification[]): MockRoute[] {
+/** Answers `page` and `pageSize` of the query from `rows`. */
+function pageOf(rows: unknown[]): (req: MockRequest) => MockReply {
+  return ({ url }) => {
+    const page = Number(url.searchParams.get("page") ?? 1);
+    const size = Number(url.searchParams.get("pageSize") ?? 20);
+    return ok({ data: rows.slice((page - 1) * size, page * size), total: rows.length, page, pageSize: size });
+  };
+}
+
+/**
+ * GET /notifications that honours `unread`, `page` and `pageSize` (so it also answers the bell),
+ * plus mark read and mark all read.
+ */
+export function notificationRoutes(rows: AppNotification[], state: LoadState = "data"): MockRoute[] {
   return [
     {
       method: "GET",
       path: /^\/notifications(\?.*)?$/,
-      reply: ({ url }) => {
-        const unread = url.searchParams.get("unread") === "true";
-        const page = Number(url.searchParams.get("page") ?? 1);
-        const size = Number(url.searchParams.get("pageSize") ?? 20);
-        const all = unread ? rows.filter((n) => !n.readAt) : rows;
-        return ok({ data: all.slice((page - 1) * size, page * size), total: all.length, page, pageSize: size });
+      reply: (req) => {
+        const isBell = req.url.searchParams.get("pageSize") === "1";
+        if (state !== "data" && state !== "empty" && !isBell) return replyFor(state, null);
+        const source = state === "empty" ? [] : rows;
+        const unread = req.url.searchParams.get("unread") === "true";
+        return pageOf(unread ? source.filter((n) => !n.readAt) : source)(req);
       },
     },
     {
@@ -151,24 +249,27 @@ type Doc = { id: string; number: string; status: string; customerName: string; i
 /**
  * A small fake of one document API (/quotation, /invoice or /receipt): the list (status, search,
  * invoiceId, page), one document, and create, edit, submit, approve, reject and delete. Changes are
- * not kept: each answer is built from `rows`.
+ * not kept: each answer is built from `rows`. `outcome` decides what the changes answer.
  */
-export function documentRoutes(path: "/quotation" | "/invoice" | "/receipt", rows: Doc[]): MockRoute[] {
+export function documentRoutes(
+  path: "/quotation" | "/invoice" | "/receipt",
+  rows: Doc[],
+  outcome: Outcome = "succeeds",
+): MockRoute[] {
   const name = { "/quotation": "Quotation", "/invoice": "Invoice", "/receipt": "Receipt" }[path];
   const find = (url: URL) => rows.find((r) => url.pathname.split("/")[2] === r.id);
   const one = (change: (doc: Doc, body: unknown) => Doc) => ({ url, body }: MockRequest) => {
     const doc = find(url);
     return doc ? ok(change(doc, body)) : fail(404, `${name} not found`);
   };
+  const act = (change: (doc: Doc, body: unknown) => Doc) => outcomeReply(outcome, one(change));
   const id = "([^/?]+)";
   return [
     {
       method: "GET",
       path: new RegExp(`^${path}(\\?.*)?$`),
-      reply: ({ url }) => {
-        const q = url.searchParams;
-        const page = Number(q.get("page") ?? 1);
-        const size = Number(q.get("pageSize") ?? 20);
+      reply: (req) => {
+        const q = req.url.searchParams;
         const search = (q.get("search") ?? "").toLowerCase();
         const found = rows.filter(
           (r) =>
@@ -176,19 +277,23 @@ export function documentRoutes(path: "/quotation" | "/invoice" | "/receipt", row
             (!q.get("invoiceId") || r.invoiceId === q.get("invoiceId")) &&
             (!search || `${r.number} ${r.customerName}`.toLowerCase().includes(search)),
         );
-        return ok({ data: found.slice((page - 1) * size, page * size), total: found.length, page, pageSize: size });
+        return pageOf(found)(req);
       },
     },
     { method: "GET", path: new RegExp(`^${path}/${id}$`), reply: one((d) => d) },
-    { method: "POST", path, reply: ({ body }) => ok({ ...rows[0], status: "DRAFT", ...(body as object) }) },
-    { method: "PUT", path: new RegExp(`^${path}/${id}$`), reply: one((d, body) => ({ ...d, ...(body as object) })) },
-    { method: "PUT", path: new RegExp(`^${path}/${id}/submit$`), reply: one((d) => ({ ...d, status: "SUBMITTED" })) },
-    { method: "PUT", path: new RegExp(`^${path}/${id}/approve$`), reply: one((d) => ({ ...d, status: "APPROVED" })) },
+    {
+      method: "POST",
+      path: new RegExp(`^${path}(/from-quotation/${id})?$`),
+      reply: outcomeReply(outcome, ({ body }) => ok({ ...rows[0], status: "DRAFT", ...(body as object) })),
+    },
+    { method: "PUT", path: new RegExp(`^${path}/${id}$`), reply: act((d, body) => ({ ...d, ...(body as object) })) },
+    { method: "PUT", path: new RegExp(`^${path}/${id}/submit$`), reply: act((d) => ({ ...d, status: "SUBMITTED" })) },
+    { method: "PUT", path: new RegExp(`^${path}/${id}/approve$`), reply: act((d) => ({ ...d, status: "APPROVED" })) },
     {
       method: "PUT",
       path: new RegExp(`^${path}/${id}/reject$`),
-      reply: one((d, body) => ({ ...d, status: "REJECTED", rejectReason: (body as { reason?: string })?.reason ?? null })),
+      reply: act((d, body) => ({ ...d, status: "REJECTED", rejectReason: (body as { reason?: string })?.reason ?? null })),
     },
-    { method: "DELETE", path: new RegExp(`^${path}/${id}$`), reply: one(() => ({}) as Doc) },
+    { method: "DELETE", path: new RegExp(`^${path}/${id}$`), reply: outcomeReply(outcome, () => ok()) },
   ];
 }

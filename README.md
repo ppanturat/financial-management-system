@@ -81,6 +81,7 @@ Dev-only previews of the shared components and every screen, with mock data ([D3
 - Static build: `npm run build-storybook` (writes `frontend/storybook-static/`, which git ignores).
 - Add a story as `<component>.stories.tsx` next to the component. Set `parameters.app: "shell"` to show it inside the logged-in layout, `parameters.user` for the logged-in user, and `parameters.api` for its mock routes. The existing stories show how.
 - Type-check the stories: `npx tsc -p .storybook` (the app's `tsconfig.json` leaves them out).
+- Controls and Actions: every story takes its props and mock data from args (role, status, state such as loading or error, amounts, text, template options), so the Controls panel changes the screen; every callback, API request, link click and router push shows in the Actions panel.
 
 ## Run with Docker
 

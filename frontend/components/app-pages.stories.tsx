@@ -3,72 +3,82 @@ import NotFound from "@/app/not-found";
 import Home from "@/app/page";
 import { AdminOnly } from "@/components/admin-only";
 import { PageTitle } from "@/components/page-title";
-import { LOADING, OFFLINE, fail } from "../.storybook/mocks/api";
-import { normalUser } from "../.storybook/mocks/data";
+import { adminUser, normalUser } from "../.storybook/mocks/data";
+import { LOADING, OFFLINE, fail, ok, type MockReply } from "../.storybook/mocks/api";
 
-/** The pages around the screens: the start page, 404, and what RequireAuth and AdminOnly show. */
-const meta: Meta = {
+type Args = {
+  page: "start page (/)" | "logged-in page" | "admin-only page" | "not found (404)";
+  /** What the session check (POST /auth/refresh) answers. */
+  session: "admin" | "user" | "logged out" | "checking" | "server error" | "offline";
+  pageTitle: string;
+};
+
+const sessions: Record<Args["session"], MockReply> = {
+  admin: ok({ accessToken: "storybook", user: adminUser }),
+  user: ok({ accessToken: "storybook", user: normalUser }),
+  "logged out": fail(401, "Unauthorized"),
+  checking: LOADING,
+  "server error": fail(503, "Service unavailable"),
+  offline: OFFLINE,
+};
+
+function Page({ page, pageTitle }: Args) {
+  switch (page) {
+    case "start page (/)":
+      return <Home />;
+    case "not found (404)":
+      return <NotFound />;
+    case "admin-only page":
+      return (
+        <AdminOnly>
+          <PageTitle>{pageTitle}</PageTitle>
+        </AdminOnly>
+      );
+    default:
+      return <PageTitle>{pageTitle}</PageTitle>;
+  }
+}
+
+/**
+ * The pages around the screens: the start page, 404, and what RequireAuth and AdminOnly show while
+ * the session is checked. Redirects (to /dashboard or /login) show as useRouter().replace in Actions.
+ */
+const meta: Meta<Args> = {
   title: "Screens/App pages",
-  parameters: { layout: "fullscreen" },
+  render: (args) => <Page {...args} />,
+  parameters: {
+    layout: "fullscreen",
+    api: (args: Record<string, unknown>) => [{ method: "POST", path: "/auth/refresh", reply: sessions[(args as Args).session] }],
+  },
+  args: { page: "start page (/)", session: "checking", pageTitle: "Dashboard" },
+  argTypes: {
+    page: { control: "select", options: ["start page (/)", "logged-in page", "admin-only page", "not found (404)"] },
+    session: { control: "select", options: Object.keys(sessions) },
+  },
 };
 export default meta;
 
-type Story = StoryObj;
+type Story = StoryObj<Args>;
 
-const refresh = (reply: Parameters<typeof fail>[0] | typeof OFFLINE | typeof LOADING) => ({
-  api: [{ method: "POST" as const, path: "/auth/refresh", reply: typeof reply === "number" ? fail(reply, "Server error") : reply }],
-});
+// The logged-in and admin-only pages sit inside the app shell (RequireAuth), like app/(app)/layout.tsx.
+const inShell = { parameters: { app: "shell" } };
 
-// ---------- Start page (app/page.tsx) ----------
-
-export const StartLoading: Story = {
-  name: "Start page, checking the session",
-  render: () => <Home />,
-  parameters: { nextjs: { navigation: { pathname: "/" } }, ...refresh(LOADING) },
-};
-export const StartServerError: Story = {
-  name: "Start page, session check fails (server)",
-  render: () => <Home />,
-  parameters: { nextjs: { navigation: { pathname: "/" } }, ...refresh(503) },
-};
-export const StartOffline: Story = {
-  name: "Start page, session check fails (offline)",
-  render: () => <Home />,
-  parameters: { nextjs: { navigation: { pathname: "/" } }, ...refresh(OFFLINE) },
-};
-
-// ---------- 404 (app/not-found.tsx) ----------
-
-export const PageNotFound: Story = { name: "Page not found", render: () => <NotFound /> };
-
-// ---------- Logged-in layout while the session is checked ----------
-
-const page = () => <PageTitle>Dashboard</PageTitle>;
-
-export const ShellLoading: Story = {
-  name: "Logged-in page, checking the session",
-  render: page,
-  parameters: { app: "shell", ...refresh(LOADING) },
-};
-export const ShellError: Story = {
-  name: "Logged-in page, session check fails",
-  render: page,
-  parameters: { app: "shell", ...refresh(500) },
-};
-export const ShellLoggedOut: Story = {
-  name: "Logged-in page, logged out (goes to /login)",
-  render: page,
-  parameters: { app: "shell", user: null },
-};
-
-// ---------- AdminOnly ----------
-
+export const StartChecking: Story = { name: "Start page, checking the session" };
+export const StartLoggedIn: Story = { name: "Start page, logged in (goes to /dashboard)", args: { session: "admin" } };
+export const StartLoggedOut: Story = { name: "Start page, logged out (goes to /login)", args: { session: "logged out" } };
+export const StartServerError: Story = { name: "Start page, session check fails (server)", args: { session: "server error" } };
+export const StartOffline: Story = { name: "Start page, session check fails (offline)", args: { session: "offline" } };
+export const PageNotFound: Story = { name: "Page not found", args: { page: "not found (404)" } };
+export const ShellChecking: Story = { name: "Logged-in page, checking the session", args: { page: "logged-in page" }, ...inShell };
+export const ShellError: Story = { name: "Logged-in page, session check fails", args: { page: "logged-in page", session: "server error" }, ...inShell };
+export const ShellLoggedOut: Story = { name: "Logged-in page, logged out (goes to /login)", args: { page: "logged-in page", session: "logged out" }, ...inShell };
 export const AdminOnlyUser: Story = {
   name: "Admin page, opened by a user",
-  render: () => (
-    <AdminOnly>
-      <PageTitle>Users</PageTitle>
-    </AdminOnly>
-  ),
-  parameters: { app: "shell", user: normalUser },
+  args: { page: "admin-only page", session: "user", pageTitle: "Users" },
+  ...inShell,
+};
+export const AdminOnlyAdmin: Story = {
+  name: "Admin page, opened by an admin",
+  args: { page: "admin-only page", session: "admin", pageTitle: "Users" },
+  ...inShell,
 };

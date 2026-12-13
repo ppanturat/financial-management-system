@@ -1,42 +1,60 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import LoginPage from "@/app/login/page";
-import { OFFLINE, fail } from "../.storybook/mocks/api";
+import { LOADING, OFFLINE, fail, ok, type MockReply } from "../.storybook/mocks/api";
 import { adminUser } from "../.storybook/mocks/data";
 
-/** app/login/page.tsx, logged out. */
-const meta: Meta = {
+type Args = {
+  /** What POST /auth/login answers. */
+  outcome: "signs in (200)" | "wrong password (401)" | "account disabled (403)" | "bad email (400)" | "server error (500)" | "offline" | "never answers";
+  /** Typed into the form by the play function of the stories that sign in. */
+  email: string;
+  password: string;
+};
+
+const replies: Record<Args["outcome"], MockReply> = {
+  "signs in (200)": ok({ accessToken: "storybook", user: adminUser }),
+  "wrong password (401)": fail(401, "Invalid email or password"),
+  "account disabled (403)": fail(403, "Account is disabled"),
+  "bad email (400)": fail(400, ["email must be an email"]),
+  "server error (500)": fail(500, "Internal server error"),
+  offline: OFFLINE,
+  "never answers": LOADING,
+};
+
+/**
+ * app/login/page.tsx, logged out. Sign in sends POST /auth/login to the mock API (see Actions); a
+ * success logs useRouter().replace("/dashboard").
+ */
+const meta: Meta<Args> = {
   title: "Screens/Login",
   render: () => <LoginPage />,
-  parameters: { layout: "fullscreen", user: null, nextjs: { navigation: { pathname: "/login" } } },
+  parameters: {
+    layout: "fullscreen",
+    user: null,
+    nextjs: { navigation: { pathname: "/login" } },
+    api: (args: Record<string, unknown>) => [{ method: "POST", path: "/auth/login", reply: replies[(args as Args).outcome] }],
+  },
+  args: { outcome: "wrong password (401)", email: "anna@example.com", password: "wrong-password" },
+  argTypes: { outcome: { control: "select", options: Object.keys(replies) } },
 };
 export default meta;
 
-type Story = StoryObj;
+type Story = StoryObj<Args>;
 
-const signIn = (reply: Parameters<typeof fail>[0] | typeof OFFLINE): Story => ({
-  parameters: {
-    api: [{ method: "POST", path: "/auth/login", reply: reply === OFFLINE ? OFFLINE : reply === 200 ? { status: 200, body: { accessToken: "storybook", user: adminUser } } : fail(reply, "Login failed") }],
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.type(await canvas.findByLabelText("Email"), "anna@example.com");
-    await userEvent.type(canvas.getByLabelText("Password"), "wrong-password");
-    await userEvent.click(canvas.getByRole("button", { name: "Sign in" }));
-  },
-});
+const fill: Story["play"] = async ({ canvas, userEvent, args }) => {
+  await userEvent.type(await canvas.findByLabelText("Email"), args.email);
+  await userEvent.type(canvas.getByLabelText("Password"), args.password);
+};
+const signIn: Story["play"] = async (ctx) => {
+  await fill(ctx);
+  await ctx.userEvent.click(ctx.canvas.getByRole("button", { name: "Sign in" }));
+};
 
 export const Empty: Story = { name: "Empty (button disabled)" };
-export const Filled: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.type(await canvas.findByLabelText("Email"), "anna@example.com");
-    await userEvent.type(canvas.getByLabelText("Password"), "secret-password");
-  },
-};
-export const SigningIn: Story = {
-  name: "Signing in",
-  parameters: { api: [{ method: "POST", path: "/auth/login", reply: "loading" }] },
-  play: signIn(401).play,
-};
-export const WrongPassword: Story = { name: "Error, wrong password (401)", ...signIn(401) };
-export const Disabled: Story = { name: "Error, account disabled (403)", ...signIn(403) };
-export const ServerError: Story = { name: "Error, server (500)", ...signIn(500) };
-export const Offline: Story = { name: "Error, offline", ...signIn(OFFLINE) };
+export const Filled: Story = { play: fill };
+export const SigningIn: Story = { name: "Signing in", args: { outcome: "never answers" }, play: signIn };
+export const SignsIn: Story = { name: "Signs in (goes to /dashboard)", args: { outcome: "signs in (200)" }, play: signIn };
+export const WrongPassword: Story = { name: "Error, wrong password (401)", play: signIn };
+export const Disabled: Story = { name: "Error, account disabled (403)", args: { outcome: "account disabled (403)" }, play: signIn };
+export const ServerError: Story = { name: "Error, server (500)", args: { outcome: "server error (500)" }, play: signIn };
+export const Offline: Story = { name: "Error, offline", args: { outcome: "offline" }, play: signIn };

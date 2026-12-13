@@ -1,220 +1,224 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
-import { DownloadPdfButton } from "@/components/pdf/download-pdf-button";
 import PdfPreview from "@/components/pdf/pdf-preview";
 import type { PdfKind, PdfSource } from "@/components/pdf/pdf-source";
-import { PrintScreen } from "@/components/pdf/print-screen";
-import { sampleSource } from "@/components/pdf/sample-data";
 import { DEFAULT_TEMPLATE_CONFIG, type TemplateConfig } from "@/components/pdf/template-config";
 import type { CompanySettings } from "@/components/pdf/types";
-import { LOADING, fail, get, ok } from "../../.storybook/mocks/api";
+import { objectArg, paymentMethodArg, statusArg } from "../../.storybook/mocks/args";
 import {
   companySettings,
-  companyWithCustomTemplate,
   customTemplate,
+  editableLines,
   invoice,
   quotation,
   receipt,
+  toLines,
+  totals,
+  type DocStatusArg,
+  type LineInput,
 } from "../../.storybook/mocks/data";
+import type { Receipt } from "@/lib/receipt-api";
 
-/**
- * The real PDFs (@react-pdf/renderer) in the real viewer, PdfPreview, which the print pages use.
- * - DRAFT (and SUBMITTED, REJECTED) print a "DRAFT" watermark and use the company's current template.
- * - APPROVED uses its templateSnapshot when it has one (D29), otherwise the current template.
- * Each story says which template it should show, so a wrong one is easy to spot.
- */
-const meta: Meta<typeof PdfPreview> = {
-  title: "PDF/Documents",
-  component: PdfPreview,
-  parameters: { layout: "fullscreen" },
+type Args = {
+  kind: PdfKind;
+  status: DocStatusArg;
+  /**
+   * Where the template comes from (D29). "company template": no snapshot, so the PDF uses the
+   * company's current template (the options below). "snapshot": the document carries the options
+   * below as its templateSnapshot, and the company's current template is `companyTemplate`.
+   */
+  templateFrom: "company template" | "snapshot";
+  companyTemplate: "default" | "custom";
+  accentColor: string;
+  /** The title of this kind of document (the other two keep theirs). */
+  title: string;
+  terms: string;
+  showLogo: boolean;
+  showBankDetails: boolean;
+  showNotes: boolean;
+  showSignatures: boolean;
+  customerName: string;
+  items: LineInput[];
+  vatRate: string;
+  notes: string;
+  /** Receipt only. */
+  amount: string;
+  paymentMethod: Receipt["paymentMethod"];
+  companyName: string;
+  /** Off = GET /settings/company answered 404: no header, logo or bank details. */
+  hasCompanySettings: boolean;
 };
-export default meta;
-
-type Story = StoryObj<typeof PdfPreview>;
 
 const approvedDocs = { quotation, invoice, receipt } as const;
 
-function doc(kind: PdfKind, status: "DRAFT" | "APPROVED", templateSnapshot: TemplateConfig | null): PdfSource {
-  const approved = approvedDocs[kind];
-  const data = {
-    ...approved,
-    status,
-    approvedBy: status === "APPROVED" ? approved.approvedBy : null,
-    approvedAt: status === "APPROVED" ? approved.approvedAt : null,
-    templateSnapshot,
+function templateFrom(a: Args): TemplateConfig {
+  const base = a.companyTemplate === "custom" ? customTemplate : DEFAULT_TEMPLATE_CONFIG;
+  return {
+    accentColor: a.accentColor,
+    titles: { ...base.titles, [a.kind]: a.title },
+    terms: a.terms || null,
+    showLogo: a.showLogo,
+    showBankDetails: a.showBankDetails,
+    showNotes: a.showNotes,
+    showSignatures: a.showSignatures,
   };
-  return { kind, data } as PdfSource;
 }
 
-const story = (name: string, source: PdfSource, company: CompanySettings): Story => ({
-  name,
-  args: { source, company },
-});
+function sourceFrom(a: Args): { source: PdfSource; company: CompanySettings } {
+  const options = templateFrom(a);
+  const current = a.templateFrom === "snapshot" ? (a.companyTemplate === "custom" ? customTemplate : DEFAULT_TEMPLATE_CONFIG) : options;
+  const doc = approvedDocs[a.kind];
+  const approved = a.status === "APPROVED";
+  const data = {
+    ...doc,
+    status: a.status,
+    approvedBy: approved ? doc.approvedBy : null,
+    approvedAt: approved ? doc.approvedAt : null,
+    templateSnapshot: a.templateFrom === "snapshot" ? options : null,
+    customerName: a.customerName,
+    ...(a.kind === "receipt"
+      ? { amount: a.amount, paymentMethod: a.paymentMethod }
+      : { items: toLines(a.items), ...totals(a.items, a.vatRate), notes: a.notes || null }),
+  };
+  const company: CompanySettings = a.hasCompanySettings
+    ? { ...companySettings, companyName: a.companyName, templateConfig: current }
+    : {
+        companyName: "",
+        address: "",
+        phone: "",
+        email: "",
+        taxId: "",
+        logoUrl: "",
+        headerText: null,
+        footerText: null,
+        bankName: "",
+        bankAccountName: "",
+        bankAccountNo: "",
+        swiftCode: "",
+        financeEmail: "",
+      };
+  return { source: { kind: a.kind, data } as PdfSource, company };
+}
 
-const defaultCompany = companySettings;
-const customCompany = companyWithCustomTemplate;
-
-// ---------- Quotation ----------
-
-export const QuotationDraft = story("Quotation, draft, default template", doc("quotation", "DRAFT", null), defaultCompany);
-export const QuotationDraftCustom = story("Quotation, draft, custom template", doc("quotation", "DRAFT", null), customCompany);
-export const QuotationApproved = story(
-  "Quotation, approved, no snapshot, default template",
-  doc("quotation", "APPROVED", null),
-  defaultCompany,
-);
-export const QuotationApprovedNoSnapshotCustom = story(
-  "Quotation, approved, no snapshot, custom template",
-  doc("quotation", "APPROVED", null),
-  customCompany,
-);
-export const QuotationApprovedSnapshotCustom = story(
-  "Quotation, approved, custom snapshot (company now default)",
-  doc("quotation", "APPROVED", customTemplate),
-  defaultCompany,
-);
-export const QuotationApprovedSnapshotDefault = story(
-  "Quotation, approved, default snapshot (company now custom)",
-  doc("quotation", "APPROVED", DEFAULT_TEMPLATE_CONFIG),
-  customCompany,
-);
-
-// ---------- Invoice ----------
-
-export const InvoiceDraft = story("Invoice, draft, default template", doc("invoice", "DRAFT", null), defaultCompany);
-export const InvoiceDraftCustom = story("Invoice, draft, custom template", doc("invoice", "DRAFT", null), customCompany);
-export const InvoiceApproved = story("Invoice, approved, no snapshot, default template", doc("invoice", "APPROVED", null), defaultCompany);
-export const InvoiceApprovedNoSnapshotCustom = story(
-  "Invoice, approved, no snapshot, custom template",
-  doc("invoice", "APPROVED", null),
-  customCompany,
-);
-export const InvoiceApprovedSnapshotCustom = story(
-  "Invoice, approved, custom snapshot (company now default)",
-  doc("invoice", "APPROVED", customTemplate),
-  defaultCompany,
-);
-export const InvoiceApprovedSnapshotDefault = story(
-  "Invoice, approved, default snapshot (company now custom)",
-  doc("invoice", "APPROVED", DEFAULT_TEMPLATE_CONFIG),
-  customCompany,
-);
-
-// ---------- Receipt ----------
-
-export const ReceiptDraft = story("Receipt, draft, default template", doc("receipt", "DRAFT", null), defaultCompany);
-export const ReceiptDraftCustom = story("Receipt, draft, custom template", doc("receipt", "DRAFT", null), customCompany);
-export const ReceiptApproved = story("Receipt, approved, no snapshot, default template", doc("receipt", "APPROVED", null), defaultCompany);
-export const ReceiptApprovedNoSnapshotCustom = story(
-  "Receipt, approved, no snapshot, custom template",
-  doc("receipt", "APPROVED", null),
-  customCompany,
-);
-export const ReceiptApprovedSnapshotCustom = story(
-  "Receipt, approved, custom snapshot (company now default)",
-  doc("receipt", "APPROVED", customTemplate),
-  defaultCompany,
-);
-export const ReceiptApprovedSnapshotDefault = story(
-  "Receipt, approved, default snapshot (company now custom)",
-  doc("receipt", "APPROVED", DEFAULT_TEMPLATE_CONFIG),
-  customCompany,
-);
-
-// ---------- Other cases ----------
-
-export const NoCompanySettings = story(
-  "Invoice, company settings missing (no header or bank details)",
-  doc("invoice", "APPROVED", null),
-  {
-    ...companySettings,
-    companyName: "",
-    address: "",
-    phone: "",
-    email: "",
-    taxId: "",
-    logoUrl: "",
-    footerText: null,
-    bankName: "",
-    bankAccountName: "",
-    bankAccountNo: "",
-    swiftCode: "",
-    financeEmail: "",
-    templateConfig: undefined,
+/**
+ * The real PDFs (@react-pdf/renderer) in PdfPreview, the viewer the print pages use. Every control
+ * rebuilds the PDF. "Download PDF" in the bar downloads it.
+ * - Not APPROVED: a "DRAFT" watermark.
+ * - With a templateSnapshot the PDF uses it; without one, the company's current template (D29).
+ * - The accent colour needs 4.5:1 contrast with white, or the default is used.
+ */
+const meta: Meta<Args> = {
+  title: "PDF/Documents",
+  parameters: { layout: "fullscreen" },
+  render: (args) => {
+    const { source, company } = sourceFrom(args);
+    return <PdfPreview source={source} company={company} />;
   },
-);
-
-/** The made-up documents the template editor previews (sample-data.ts). */
-export const SampleData = story("Sample quotation (template editor data)", sampleSource("quotation"), defaultCompany);
-
-// ---------- Print pages (/quotation/:id/print etc.) ----------
-
-const printRoutes = [
-  get("/quotation/q-1", ok(quotation)),
-  get("/invoice/inv-1", ok({ ...invoice, templateSnapshot: customTemplate })),
-  get("/receipt/rc-1", ok(receipt)),
-  get("/settings/company", ok(companySettings)),
-];
-
-export const PrintQuotation: StoryObj<typeof PrintScreen> = {
-  name: "Print page, quotation",
-  render: () => <PrintScreen kind="quotation" id="q-1" />,
-  parameters: { api: printRoutes },
-};
-export const PrintInvoice: StoryObj<typeof PrintScreen> = {
-  name: "Print page, invoice (custom snapshot)",
-  render: () => <PrintScreen kind="invoice" id="inv-1" />,
-  parameters: { api: printRoutes },
-};
-export const PrintReceipt: StoryObj<typeof PrintScreen> = {
-  name: "Print page, receipt",
-  render: () => <PrintScreen kind="receipt" id="rc-1" />,
-  parameters: { api: printRoutes },
-};
-export const PrintNoCompany: StoryObj<typeof PrintScreen> = {
-  name: "Print page, company settings 404",
-  render: () => <PrintScreen kind="quotation" id="q-1" />,
-  parameters: { api: [get("/settings/company", fail(404, "Company settings not found")), ...printRoutes] },
-};
-export const PrintLoading: StoryObj<typeof PrintScreen> = {
-  name: "Print page, loading",
-  render: () => <PrintScreen kind="quotation" id="q-1" />,
-  parameters: { api: [get("/quotation/q-1", LOADING), ...printRoutes] },
-};
-export const PrintError: StoryObj<typeof PrintScreen> = {
-  name: "Print page, error",
-  render: () => <PrintScreen kind="quotation" id="missing" />,
-  parameters: { api: [get("/quotation/missing", fail(404, "Quotation not found")), ...printRoutes] },
-};
-export const PrintLoggedOut: StoryObj<typeof PrintScreen> = {
-  name: "Print page, logged out (goes to /login)",
-  render: () => <PrintScreen kind="quotation" id="q-1" />,
-  parameters: { user: null, api: printRoutes },
-};
-
-// ---------- Download button ----------
-
-export const DownloadButton: StoryObj<typeof DownloadPdfButton> = {
-  name: "Download button",
-  render: () => (
-    <div className="flex flex-wrap gap-2.5 p-4">
-      <DownloadPdfButton kind="quotation" id="q-1" />
-    </div>
-  ),
-  parameters: { api: printRoutes },
-};
-
-export const DownloadButtonError: StoryObj<typeof DownloadPdfButton> = {
-  name: "Download button, fails",
-  render: () => (
-    <div className="flex flex-wrap gap-2.5 p-4">
-      <DownloadPdfButton kind="quotation" id="q-1" />
-    </div>
-  ),
-  parameters: { api: [get("/quotation/q-1", fail(500, "Internal server error")), ...printRoutes] },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Download PDF" }));
-    await expect(await canvas.findByRole("alert")).toBeVisible();
+  args: {
+    kind: "quotation",
+    status: "DRAFT",
+    templateFrom: "company template",
+    companyTemplate: "default",
+    accentColor: DEFAULT_TEMPLATE_CONFIG.accentColor,
+    title: "QUOTATION",
+    terms: "",
+    showLogo: true,
+    showBankDetails: true,
+    showNotes: true,
+    showSignatures: true,
+    customerName: quotation.customerName,
+    items: editableLines,
+    vatRate: "7.00",
+    notes: "Price includes two rounds of changes.",
+    amount: receipt.amount,
+    paymentMethod: receipt.paymentMethod,
+    companyName: companySettings.companyName,
+    hasCompanySettings: true,
+  },
+  argTypes: {
+    kind: { control: "inline-radio", options: ["quotation", "invoice", "receipt"] },
+    status: statusArg,
+    templateFrom: { control: "inline-radio", options: ["company template", "snapshot"] },
+    companyTemplate: {
+      control: "inline-radio",
+      options: ["default", "custom"],
+      description: 'With "snapshot": the company\'s current template, which the PDF must ignore.',
+    },
+    accentColor: { control: "color" },
+    items: objectArg("Quotation and invoice lines; totals are worked out from them."),
+    paymentMethod: paymentMethodArg,
   },
 };
+export default meta;
 
+type Story = StoryObj<Args>;
+
+const custom: Partial<Args> = {
+  accentColor: customTemplate.accentColor,
+  terms: customTemplate.terms ?? "",
+  showLogo: customTemplate.showLogo,
+  showBankDetails: customTemplate.showBankDetails,
+  showNotes: customTemplate.showNotes,
+  showSignatures: customTemplate.showSignatures,
+};
+const kinds = {
+  quotation: { kind: "quotation", title: "QUOTATION" },
+  invoice: { kind: "invoice", title: "INVOICE" },
+  receipt: { kind: "receipt", title: "RECEIPT" },
+} as const;
+const customTitle = { quotation: "PRICE QUOTE", invoice: "TAX INVOICE", receipt: "OFFICIAL RECEIPT" } as const;
+
+/** The 6 cases for one kind of document. */
+function cases(kind: PdfKind) {
+  const k = kinds[kind];
+  const c = { ...custom, title: customTitle[kind] };
+  const label = kind[0].toUpperCase() + kind.slice(1);
+  return {
+    draft: { name: `${label}, draft, default template`, args: { ...k } },
+    draftCustom: { name: `${label}, draft, custom template`, args: { ...k, ...c } },
+    approved: { name: `${label}, approved, no snapshot, default template`, args: { ...k, status: "APPROVED" } },
+    approvedCustom: { name: `${label}, approved, no snapshot, custom template`, args: { ...k, ...c, status: "APPROVED" } },
+    snapshotCustom: {
+      name: `${label}, approved, custom snapshot (company now default)`,
+      args: { ...k, ...c, status: "APPROVED", templateFrom: "snapshot", companyTemplate: "default" },
+    },
+    snapshotDefault: {
+      name: `${label}, approved, default snapshot (company now custom)`,
+      args: { ...k, status: "APPROVED", templateFrom: "snapshot", companyTemplate: "custom" },
+    },
+  } satisfies Record<string, Story>;
+}
+
+const q = cases("quotation");
+const i = cases("invoice");
+const r = cases("receipt");
+
+export const QuotationDraft: Story = q.draft;
+export const QuotationDraftCustom: Story = q.draftCustom;
+export const QuotationApproved: Story = q.approved;
+export const QuotationApprovedNoSnapshotCustom: Story = q.approvedCustom;
+export const QuotationApprovedSnapshotCustom: Story = q.snapshotCustom;
+export const QuotationApprovedSnapshotDefault: Story = q.snapshotDefault;
+
+export const InvoiceDraft: Story = i.draft;
+export const InvoiceDraftCustom: Story = i.draftCustom;
+export const InvoiceApproved: Story = i.approved;
+export const InvoiceApprovedNoSnapshotCustom: Story = i.approvedCustom;
+export const InvoiceApprovedSnapshotCustom: Story = i.snapshotCustom;
+export const InvoiceApprovedSnapshotDefault: Story = i.snapshotDefault;
+
+export const ReceiptDraft: Story = r.draft;
+export const ReceiptDraftCustom: Story = r.draftCustom;
+export const ReceiptApproved: Story = r.approved;
+export const ReceiptApprovedNoSnapshotCustom: Story = r.approvedCustom;
+export const ReceiptApprovedSnapshotCustom: Story = r.snapshotCustom;
+export const ReceiptApprovedSnapshotDefault: Story = r.snapshotDefault;
+
+export const NoCompanySettings: Story = {
+  name: "Invoice, company settings missing (no header or bank details)",
+  args: { ...kinds.invoice, status: "APPROVED", hasCompanySettings: false },
+};
+
+export const RejectedWatermark: Story = {
+  name: "Quotation, rejected (still watermarked)",
+  args: { status: "REJECTED" },
+};

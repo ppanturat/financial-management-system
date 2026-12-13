@@ -45,23 +45,32 @@ export function paged<T>(data: T[], total = data.length, pageSize = 20): Paged<T
 
 // ---------- Money ----------
 
-const money = (n: number) => n.toFixed(2);
+export const money = (n: number) => n.toFixed(2);
 
-function totals(items: { quantity: string; unitPrice: string }[], vatRate = "7.00") {
+export function totals(items: { quantity: string; unitPrice: string }[], vatRate = "7.00") {
   const subtotal = items.reduce((s, i) => s + Number(i.quantity) * Number(i.unitPrice), 0);
   const vat = Math.round(subtotal * Number(vatRate)) / 100;
   return { vatRate, subtotal: money(subtotal), vatAmount: money(vat), total: money(subtotal + vat) };
 }
 
-const lines = [
+export const lineInputs = [
   { description: "Website design (5 pages)", quantity: "1", unitPrice: "45000.00" },
   { description: "Hosting, 12 months", quantity: "12", unitPrice: "800.00" },
   { description: "Logo files (free item)", quantity: "1", unitPrice: "0.00" },
-].map((l, i) => ({ ...l, lineNo: i + 1, lineTotal: money(Number(l.quantity) * Number(l.unitPrice)) }));
+];
+
+export type LineInput = { description: string; quantity: string; unitPrice: string };
+
+/** Numbered lines with their totals, as the API returns them. */
+export function toLines(items: LineInput[]) {
+  return items.map((l, i) => ({ ...l, lineNo: i + 1, lineTotal: money(Number(l.quantity) * Number(l.unitPrice)) }));
+}
+
+const lines = toLines(lineInputs);
 
 const lineTotals = totals(lines);
 
-const customer = {
+export const customer = {
   customerName: "Green Leaf Co., Ltd.",
   customerAddress: "88 Sukhumvit Road, Khlong Toei, Bangkok 10110",
   customerContact: "Khun Mali, 081 234 5678",
@@ -358,3 +367,230 @@ export const customTemplate: TemplateConfig = {
 };
 
 export const companyWithCustomTemplate: CompanySettingsFull = { ...companySettings, templateConfig: customTemplate };
+
+// ---------- Builders for the screen controls ----------
+
+export type DocStatusArg = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
+/** "me" = the logged-in user (the role control), "someone else" = Chai Accounts. */
+export type OwnerArg = "me" | "someone else";
+
+const chai = { id: "u-3", name: "Chai Accounts" };
+
+export function ownerRef(role: string, owner: OwnerArg) {
+  if (owner === "someone else") return chai;
+  return role === "ADMIN" ? anna : ben;
+}
+
+function decided(status: DocStatusArg, rejectReason: string) {
+  return {
+    status,
+    approvedBy: status === "APPROVED" ? anna : null,
+    approvedAt: status === "APPROVED" ? "2026-12-11T08:40:00.000Z" : null,
+    rejectReason: status === "REJECTED" ? rejectReason : null,
+  };
+}
+
+export type QuotationArgs = {
+  role: string;
+  status: DocStatusArg;
+  owner: OwnerArg;
+  customerName: string;
+  items: LineInput[];
+  vatRate: string;
+  notes: string;
+  rejectReason: string;
+  /** Subtotal already used by invoices (D22). */
+  invoicedSubtotal: number;
+};
+
+export function buildQuotation(a: QuotationArgs): Quotation {
+  const t = totals(a.items, a.vatRate);
+  const used = Math.min(a.invoicedSubtotal, Number(t.subtotal));
+  return {
+    ...quotation,
+    id: "q-story",
+    ...decided(a.status, a.rejectReason),
+    customerName: a.customerName,
+    notes: a.notes || null,
+    ...t,
+    items: toLines(a.items),
+    createdBy: ownerRef(a.role, a.owner),
+    invoicedSubtotal: money(used),
+    remainingSubtotal: money(Number(t.subtotal) - used),
+  };
+}
+
+export type InvoiceArgs = {
+  role: string;
+  status: DocStatusArg;
+  owner: OwnerArg;
+  customerName: string;
+  items: LineInput[];
+  vatRate: string;
+  paymentTerms: string;
+  dueDate: string;
+  notes: string;
+  rejectReason: string;
+  /** From an approved quotation, or created directly. */
+  fromQuotation: boolean;
+  /** Receipts recorded against it (the payments card). */
+  receipts: { amount: string; status: DocStatusArg; paymentMethod: Receipt["paymentMethod"] }[];
+};
+
+export function buildInvoice(a: InvoiceArgs): { invoice: Invoice; receipts: Receipt[] } {
+  const t = totals(a.items, a.vatRate);
+  const sum = (rs: InvoiceArgs["receipts"]) => rs.reduce((s, r) => s + Number(r.amount), 0);
+  const inv: Invoice = {
+    ...invoice,
+    id: "inv-story",
+    ...decided(a.status, a.rejectReason),
+    customerName: a.customerName,
+    quotationId: a.fromQuotation ? quotation.id : null,
+    quotationNumber: a.fromQuotation ? quotation.number : null,
+    paymentTerms: a.paymentTerms,
+    dueDate: a.dueDate,
+    notes: a.notes || null,
+    ...t,
+    items: toLines(a.items),
+    createdBy: ownerRef(a.role, a.owner),
+    paidAmount: money(sum(a.receipts.filter((r) => r.status === "APPROVED"))),
+    remainingAmount: money(Math.max(0, Number(t.total) - sum(a.receipts.filter((r) => r.status !== "REJECTED")))),
+  };
+  const rs = a.receipts.map((r, i) =>
+    receiptWith({
+      id: `rc-story-${i + 1}`,
+      number: `RC-20261213-${String(i + 1).padStart(4, "0")}`,
+      invoiceId: inv.id,
+      invoiceNumber: inv.number,
+      customerName: inv.customerName,
+      createdBy: inv.createdBy,
+      ...decided(r.status, "Slip does not match"),
+      amount: r.amount,
+      paymentMethod: r.paymentMethod,
+    }),
+  );
+  return { invoice: inv, receipts: rs };
+}
+
+export type ReceiptArgs = {
+  role: string;
+  status: DocStatusArg;
+  owner: OwnerArg;
+  amount: string;
+  paymentMethod: Receipt["paymentMethod"];
+  paymentDate: string;
+  transactionRef: string;
+  receivedBy: string;
+  rejectReason: string;
+  /** The invoice it belongs to. */
+  invoiceStatus: DocStatusArg;
+  invoiceTotal: string;
+  /** Other receipts on the invoice that are not rejected. */
+  otherReceipts: string;
+};
+
+export function buildReceipt(a: ReceiptArgs): { receipt: Receipt; invoice: Invoice } {
+  const owner = ownerRef(a.role, a.owner);
+  const counted = (a.status === "REJECTED" ? 0 : Number(a.amount)) + Number(a.otherReceipts);
+  const inv: Invoice = {
+    ...invoice,
+    id: "inv-story",
+    ...decided(a.invoiceStatus, "Wrong due date"),
+    createdBy: owner,
+    total: a.invoiceTotal,
+    paidAmount: money(a.status === "APPROVED" ? Number(a.amount) : 0),
+    remainingAmount: money(Math.max(0, Number(a.invoiceTotal) - counted)),
+  };
+  const rc: Receipt = {
+    ...receipt,
+    id: "rc-story",
+    ...decided(a.status, a.rejectReason),
+    invoiceId: inv.id,
+    invoiceNumber: inv.number,
+    createdBy: owner,
+    amount: a.amount,
+    paymentMethod: a.paymentMethod,
+    paymentDate: a.paymentDate,
+    transactionRef: a.transactionRef || null,
+    receivedBy: a.receivedBy || null,
+  };
+  return { receipt: rc, invoice: inv };
+}
+
+/** The editable fields of a line for the `items` control. */
+export const editableLines: LineInput[] = lineInputs;
+
+// ---------- List rows for the list controls ----------
+
+/** One editable list row. `owner` is a user's name from `users` (who created it). */
+export type RowArg = { number: string; status: DocStatusArg; customerName: string; total: string; owner: string };
+
+const personByName = (name: string) => {
+  const u = users.find((x) => x.name === name);
+  return u ? { id: u.id, name: u.name } : { id: `u-${name}`, name };
+};
+
+/** Rows as the API would answer them for this role: a USER only gets their own (Users see only their own documents). */
+function visible<T extends { createdBy: { id: string } }>(rows: T[], role: string): T[] {
+  return role === "USER" ? rows.filter((r) => r.createdBy.id === normalUser.id) : rows;
+}
+
+const toSubtotal = (total: string) => money(Number(total) / 1.07);
+
+export function quotationRows(rows: RowArg[], role: string): Quotation[] {
+  return visible(
+    rows.map((r, i) => {
+      const subtotal = toSubtotal(r.total);
+      return {
+        ...quotationWith({ id: `q-row-${i + 1}`, number: r.number, customerName: r.customerName, createdBy: personByName(r.owner) }),
+        ...decided(r.status, "Hosting price is out of date"),
+        subtotal,
+        vatAmount: money(Number(r.total) - Number(subtotal)),
+        total: r.total,
+      };
+    }),
+    role,
+  );
+}
+
+export function invoiceRows(rows: RowArg[], role: string): Invoice[] {
+  return visible(
+    rows.map((r, i) => {
+      const subtotal = toSubtotal(r.total);
+      return {
+        ...invoiceWith({ id: `inv-row-${i + 1}`, number: r.number, customerName: r.customerName, createdBy: personByName(r.owner) }),
+        ...decided(r.status, "Wrong due date"),
+        subtotal,
+        vatAmount: money(Number(r.total) - Number(subtotal)),
+        total: r.total,
+        remainingAmount: r.total,
+      };
+    }),
+    role,
+  );
+}
+
+export function receiptRows(rows: RowArg[], role: string): Receipt[] {
+  return visible(
+    rows.map((r, i) =>
+      receiptWith({
+        id: `rc-row-${i + 1}`,
+        number: r.number,
+        customerName: r.customerName,
+        createdBy: personByName(r.owner),
+        ...decided(r.status, "Slip does not match"),
+        amount: r.total,
+      }),
+    ),
+    role,
+  );
+}
+
+export const asRows = (docs: { number: string; status: string; customerName: string; total?: string; amount?: string; createdBy: { name: string } }[]): RowArg[] =>
+  docs.map((d) => ({
+    number: d.number,
+    status: d.status as DocStatusArg,
+    customerName: d.customerName,
+    total: d.total ?? d.amount ?? "0.00",
+    owner: d.createdBy.name,
+  }));
