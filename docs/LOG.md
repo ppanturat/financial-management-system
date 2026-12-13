@@ -75,17 +75,19 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - First run: backend lint ok, 580 unit, 167 e2e, frontend lint ok, 100 frontend tests, role check 95 of 95, no failures.
 - Frontend tests ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65)): Vitest, Testing Library and jsdom, `npm test` in `frontend/`. 100 tests in 12 files: the API client (token refresh, status 0), money, percent share and invoice estimate helpers, date and money formats, status badge, error messages and banner, admin-only pages, the template editor (what it sends, validation, errors) and PDF rendering (all three documents, four template settings, one A4 page each). CI now runs them.
 - Swagger docs ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65)), on top of A's tags and response types:
-  - All 43 routes have a summary and a description (rules, who may call it, what happens next). The LINE webhook stays hidden.
+  - All 44 routes have a summary and a description (rules, who may call it, what happens next). The LINE webhook stays hidden.
   - Every route that needs a login lists 401, Admin routes 403, routes with an `:id` 404, and routes with a body or query 400.
   - The page at `/docs` now opens with how to log in and Authorize, the roles, the status flow and the conventions (money strings, dates, paging, error shape). Every tag has a description, and the token is kept after a reload. The setup lives in `backend/src/docs/swagger.ts`.
   - New e2e test `backend/test/swagger.e2e-spec.ts` (10 tests): it fails if a route has no summary or misses its error answers, so the docs cannot fall behind.
-  - Checked in the browser against a running backend: 43 operations, all with a summary.
+  - Checked in the browser against a running backend: 44 operations, all with a summary.
 - CI now runs the tests for both apps, and the backend e2e tests too ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65)).
 - Changes in A's and B's files ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65)): `backend/src/main.ts` (the Swagger setup moved to `docs/swagger.ts`, same behaviour plus options), only decorators added in every `*.controller.ts` (no logic), `backend/package.json` and `frontend/package.json` (`test:report`, and for the frontend `test`, `test:watch` and the test libraries), `README.md` (check table).
-- Problem: after [PR #54](https://github.com/ppanturat/financial-management-system/pull/54) changed `describeError` (it now returns `retry` and says "Go back to the list" only for a document that was not found), five of my frontend tests failed, and jsdom has no `scrollIntoView`, which `ErrorBanner` calls. Fix: the tests follow the new behaviour and `frontend/test/setup.ts` adds an empty `scrollIntoView`.
-- Problem: `npm install vitest` crashed npm 10 ("Cannot read properties of null (reading 'edgesOut')") on the peer dependencies. Fix: installed with `--legacy-peer-deps`. No package was removed or changed in `package-lock.json`, and a plain `npm ci` works. Use `npm ci` to install.
+- Docs checked against the code at [PR #61](https://github.com/ppanturat/financial-management-system/pull/61) ([PR #66](https://github.com/ppanturat/financial-management-system/pull/66)): every route (44 in Swagger, the LINE webhook is hidden) is in api.md, every table and column in schema.md, every environment variable in `.env.example` and the README tables, and every decision link has its anchor. Fixed: CLAUDE.md and TEAM-WORKFLOW now list the frontend tests and `npm run test:report`; the README check table links [LIVE-CHECKS.md](LIVE-CHECKS.md); the swagger PLAN item said 43 routes, it is 44.
+- Changes in A's files ([PR #66](https://github.com/ppanturat/financial-management-system/pull/66)): `CLAUDE.md` (Test line), `docs/TEAM-WORKFLOW.md` (step 1), `README.md` (check table row).
 
 **Problems and fixes**
+- Problem: after [PR #54](https://github.com/ppanturat/financial-management-system/pull/54) changed `describeError` (it now returns `retry` and says "Go back to the list" only for a document that was not found), five of my frontend tests failed, and jsdom has no `scrollIntoView`, which `ErrorBanner` calls. Fix: the tests follow the new behaviour and `frontend/test/setup.ts` adds an empty `scrollIntoView`.
+- Problem: `npm install vitest` crashed npm 10 ("Cannot read properties of null (reading 'edgesOut')") on the peer dependencies. Fix: installed with `--legacy-peer-deps`. No package was removed or changed in `package-lock.json`, and a plain `npm ci` works. Use `npm ci` to install.
 - Problem: a pale accent colour would make white table headers unreadable. Fix: the backend refuses a colour below 4.5:1 contrast, and the editor shows the same message before saving.
 
 **Next**
@@ -102,6 +104,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - For B: the frontend has tests now (`npm test` in `frontend/`). If you change `error-banner.tsx`, `lib/api.ts` or a helper in `lib/`, run it. A new backend route needs a summary and its error answers, or `swagger.e2e-spec.ts` fails.
 - For all: run `npm run test:report -- --roles` (with a backend running on sample data) before the demo and commit `docs/test-results/`, so the report shows the latest numbers.
 - For C: still open are the technical documentation, the architecture diagram and clicking through the screens as User and as Admin.
+- For A: please review my edits to your files, as you asked ([PR #62](https://github.com/ppanturat/financial-management-system/pull/62), [PR #63](https://github.com/ppanturat/financial-management-system/pull/63) and [PR #66](https://github.com/ppanturat/financial-management-system/pull/66)): `docs/api.md` (the 400 rules for `templateConfig`), `CLAUDE.md` (Test line), `docs/TEAM-WORKFLOW.md` (step 1), `README.md` (one table row). In the backend I only touched `settings.service.ts`, `template-config.ts` and its DTO. Please also check the PATCH lock in `settings.service.ts` (`SELECT ... FOR UPDATE`).
 
 ## 2026-12-12 (Sat)
 ### A (Dear)
