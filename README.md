@@ -1,6 +1,19 @@
 # Financial Management System
 
-<!-- C: intro (what the app does, the live links) -->
+A web app for creating **quotations, invoices and receipts**, with approvals, notifications, user roles and A4 PDF printing. It is the test project for our cooperative senior project.
+
+- Live app: https://fms-frontend-bbtea.vercel.app
+- Live API and Swagger docs: https://fms-backend-bbtea.vercel.app/docs
+- Frontend: Next.js (App Router, TypeScript, Tailwind) in `frontend/`. Backend: NestJS (TypeScript) in `backend/`. Database: Supabase Postgres through Prisma.
+
+What it does:
+- A **User** creates quotations, invoices (directly, or from an approved quotation) and receipts (from an approved invoice), edits them while they are DRAFT or REJECTED, and submits them.
+- An **Admin** sees everything, approves or rejects submitted documents (a rejection needs a reason), manages users and the company profile, and reads the activity log.
+- Approved documents are locked. Totals and VAT are calculated only in the backend.
+- Submit, approve and reject send notifications in the app, by LINE and by email, and the lists update live.
+- Every document prints as an A4 PDF. An Admin can change the colour, titles and sections of the print template under "Print template".
+
+Where to read more: `docs/api.md` (every endpoint, rules and error codes), `docs/schema.md` (tables), `docs/templates.md` (print layouts), `docs/DESIGN.md` (UI rules) and `docs/DECISIONS.md` (why things are the way they are).
 
 ## Setup guide
 
@@ -19,6 +32,7 @@ This section covers the infrastructure: environment variables, Supabase, LINE an
 | `DIRECT_URL` | Direct connection (port 5432), for migrations and the seed only. | Supabase > Connect > Session pooler. | Yes |
 | `JWT_ACCESS_SECRET` | Signs the 15-minute access tokens. | Make a long random value: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` | Yes |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | The first ADMIN account, made by `npm run db:seed`. | You choose. Local only, not needed on Vercel. | Password: yes |
+| `SEED_SAMPLE_PASSWORD` | Password of the three sample accounts made by `npm run db:seed:sample`. Optional (default `Sample-Pass-123`). | You choose. Local or demo database only. | Yes |
 | `SUPABASE_URL` | Project URL, used for the logo upload and realtime broadcasts. | Supabase > Project Settings > API. | No |
 | `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_...`). It bypasses RLS, so keep it in the backend only. | Supabase > Project Settings > API Keys. | Yes |
 | `SUPABASE_JWT_SECRET` | Signs the realtime tokens (`GET /realtime/token`). | Supabase > Project Settings > JWT Keys > Legacy JWT Secret. | Yes |
@@ -70,11 +84,87 @@ The `NEXT_PUBLIC_` values are read when the app is built, so rebuild or redeploy
 - Some networks, such as eduroam, block the Postgres ports: the connection opens, then nothing comes back. Use a phone hotspot for local database work.
 - In `frontend/.env.local`, set `BACKEND_URL=http://localhost:3001`. Run the backend on port 3001 and the frontend on port 3000.
 
-<!-- C: local dev steps (install, run, build, test) -->
+### 6. Get the code, create the tables and run it
 
-<!-- C: seed data -->
+You need Node.js 22 (20.9 or newer works), Git and the Supabase project from step 2.
 
-<!-- C: test accounts -->
+```bash
+git clone https://github.com/ppanturat/financial-management-system.git
+cd financial-management-system
+cd backend  && npm install && cd ..    # also generates the Prisma client
+cd frontend && npm install && cd ..
+```
+
+Fill in `backend/.env` and `frontend/.env.local` (step 1), then in `backend/`:
+
+```bash
+npm run db:migrate        # creates the tables (uses DIRECT_URL)
+npm run db:seed           # creates the first admin and an empty company profile
+```
+
+Run the app in two terminals:
+
+```bash
+# terminal 1: backend -> http://localhost:3001 (Swagger: http://localhost:3001/docs)
+cd backend && npm run start:dev
+
+# terminal 2: frontend -> http://localhost:3000
+cd frontend && npm run dev
+```
+
+Open http://localhost:3000 and sign in with the first admin (`SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`) or a sample account below.
+
+**Checks** (run each in `backend/` or `frontend/`):
+
+| What | Command |
+| --- | --- |
+| Lint | `npm run lint` |
+| Build | `npm run build` |
+| Backend unit tests | `npm test` |
+| Backend end-to-end tests (real HTTP, database stubbed) | `npm run test:e2e` |
+| Role check (User and Admin against a running backend with sample data) | backend `npm run check:roles` |
+
+GitHub Actions runs lint, build and the unit tests on every pull request into `main`.
+
+### 7. Sample data (optional)
+
+For demos and testing. In `backend/`, after `npm run db:seed`:
+
+```bash
+npm run db:seed:sample          # demo users and documents in every status
+npm run db:seed:sample:reset    # delete the sample documents and make them again
+```
+
+- It creates 6 quotations, 5 invoices and 5 receipts, owned by the two sample users, with activity log rows and notifications for every step. A filled-in company profile is added only if the profile is still empty.
+- Every status appears: DRAFT, SUBMITTED, APPROVED and REJECTED (rejected ones have a reason).
+- One quotation is split into two invoices (40% and 60%, [D22](docs/DECISIONS.md#d22)). One invoice has four receipts: approved, submitted, rejected and draft.
+- Running it twice does nothing. `reset` removes only documents made by the sample users.
+- The sample password comes from `SEED_SAMPLE_PASSWORD` (default `Sample-Pass-123`). Use it on a test or demo database only.
+
+### 8. Test accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `SEED_ADMIN_EMAIL` | `SEED_ADMIN_PASSWORD` |
+| Admin | `somying@sample.example` | `Sample-Pass-123` |
+| User | `somchai@sample.example` | `Sample-Pass-123` |
+| User | `malee@sample.example` | `Sample-Pass-123` |
+
+Sign in as a User to see only your own documents. Sign in as an Admin to see everything, approve or reject, and open Users, Activity logs, Company settings and Print template.
+
+`npm run check:roles` in `backend/` signs in as these accounts and checks what each role may and may not do. It creates a few documents named "Role Check Co." (approved ones are locked), so run it on a test or demo database only.
+
+### 9. Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| `Cannot find type definition file for 'node'` or `'vitest/globals'` in VS Code | Dependencies are missing. Run `npm install` in that folder, then restart the TypeScript server. |
+| Database connection times out on university Wi-Fi | The network blocks Postgres. Use a phone hotspot. |
+| `Failed to fetch ... from Google Fonts` during `npm run build` | The network blocks Google Fonts. Use another network. |
+| Login works but pages show "couldn't load" | The backend is not running, or `BACKEND_URL` is wrong. |
+| `npm run db:seed:sample` says admin not found | Run `npm run db:seed` first. |
+| Logo upload returns 503 | `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing in the backend environment. |
+| A merge changed `package-lock.json` for no reason | Install with `npm ci`. Use `npm install <package>` only to add a package on purpose. |
 
 ## Storybook
 

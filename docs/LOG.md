@@ -67,6 +67,10 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - `PATCH /settings/company` with a `templateConfig` now reads, merges and writes in one transaction with the settings row locked (`SELECT ... FOR UPDATE`), so two admins saving at the same time both keep their change. A patch without `templateConfig` does not open a transaction.
   - Tests: 12 new unit tests and 12 new e2e tests (Thai, baht sign, emoji, nulls, lock order, missing row, accented Latin accepted).
 - Changes in A's files ([PR #62](https://github.com/ppanturat/financial-management-system/pull/62)): `docs/api.md` (the 400 rules under `templateConfig`). In [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) I also edited `backend/prisma/schema.prisma`, `docs/schema.md` and `docs/api.md`, and A changed `pdf-context.tsx`, `pdf/types.ts` and the editor note in [PR #58](https://github.com/ppanturat/financial-management-system/pull/58). From now on every change to a shared file is listed here.
+- Sample data seed ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64)): `npm run db:seed:sample` makes three users (`somying@sample.example` Admin, `somchai@sample.example` and `malee@sample.example` Users, password from `SEED_SAMPLE_PASSWORD`, default `Sample-Pass-123`), a company profile if it is still empty, and 6 quotations, 5 invoices and 5 receipts in every status, with activity logs and notifications. It uses the real number, totals and date helpers, so the data follows the rules: one quotation is split into 40% and 60% invoices ([D22](DECISIONS.md#d22)), one invoice has four receipts that add up exactly ([D9](DECISIONS.md#d9)), and each receipt belongs to its invoice's owner ([D25](DECISIONS.md#d25)). Running it twice does nothing. `npm run db:seed:sample:reset` removes only the sample users' documents and makes them again. Checked on a local Postgres 16 with all migrations.
+- README setup guide ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64)): wrote the intro and live links, local run steps with the check commands, sample data, test accounts and troubleshooting in the marked places. A's infrastructure and Docker sections are unchanged; I only added the `SEED_SAMPLE_PASSWORD` row to the backend variable table.
+- Role check, `backend/scripts/role-check.mjs`, run with `npm run check:roles` ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64)): signs in as an Admin and two Users and runs 95 checks. It covers login and tokens, what a User may not do, own documents only, totals and validation, the approval flow, reject, edit, resubmit and delete, the invoice cap ([D22](DECISIONS.md#d22)), notifications, activity logs, user management, company settings, the print template ([D24](DECISIONS.md#d24)) and response time. Result on a local Postgres with the sample data: 95 passed, 0 failed, 0 skipped. It creates documents named "Role Check Co.", so run it on a test or demo database only.
+- Changes in A's files ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64)): `backend/package.json` (scripts `db:seed:sample`, `db:seed:sample:reset`, `check:roles`), `backend/.env.example` (`SEED_SAMPLE_PASSWORD`) and `README.md` (only the places marked for C).
 
 **Problems and fixes**
 - Problem: a pale accent colour would make white table headers unreadable. Fix: the backend refuses a colour below 4.5:1 contrast, and the editor shows the same message before saving.
@@ -78,6 +82,9 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - `frontend/components/settings/company-form.tsx`: `FieldKey` now leaves out `templateConfig` (one line), so the Company form does not touch it.
   - `frontend/components/nav-items.ts`: new "Print template" link for admins.
   - Please check the Company settings page still works as before.
+- For A: please look at my edits to your files ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64)): the three scripts in `backend/package.json`, the new line in `backend/.env.example` and the C parts of `README.md`.
+- For B: the invoice made from a quotation has the line "40.00% of quotation <number>", but [D22](DECISIONS.md#d22) says "N%". It is only the text, so it is optional.
+- For all: after merging the seed, any developer can run `npm run db:seed:sample` on a test database to get the same demo data. Do not run it on the real database.
 
 ## 2026-12-12 (Sat)
 ### A (Dear)
@@ -157,8 +164,8 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - `download-pdf-button.tsx`: `URL.revokeObjectURL` runs right after `a.click()`; Firefox and Safari can cancel the download. Revoke it after a short delay (for example `setTimeout(..., 1000)`).
   - Print preview (`/quotation/:id/print` and the others): on an error the page has only a red line, no way back. Add a link back to the document.
   - Every PDF failure says "Check your connection", also for 403 or 404. Use `ErrorBanner` (it already tells these apart) or a message per status.
-- For C: README has the infra setup guide and Docker section; add your parts in the marked places, don't replace existing sections.
-- For C: A already did part of three of your PLAN items:
+- For C: README has the infra setup guide and Docker section; add your parts in the marked places, don't replace existing sections. (done, see 2026-12-12 C, 64)
+- For C: A already did part of three of your PLAN items: (README and the API role check are done, see 2026-12-12 C; swagger and the screens are still open)
   - Setup guide (README): the infra setup guide ([PR #51](https://github.com/ppanturat/financial-management-system/pull/51)) and the "Run with Docker" section ([PR #49](https://github.com/ppanturat/financial-management-system/pull/49)). You still write the intro, local dev steps, seed data and test accounts in the marked places.
   - Test as User and as Admin: A ran a live API end-to-end test, 43 of 43 checks passed, and email, LINE and the invoice PDF were OK ([PR #50](https://github.com/ppanturat/financial-management-system/pull/50)). You still click through the screens as a user and as an admin, and check the quotation and receipt PDFs.
   - More detailed swagger docs: every route already has basic Swagger decorators (tags and response types), added with each feature PR, for example [PR #17](https://github.com/ppanturat/financial-management-system/pull/17), [PR #28](https://github.com/ppanturat/financial-management-system/pull/28), [PR #37](https://github.com/ppanturat/financial-management-system/pull/37) and [PR #44](https://github.com/ppanturat/financial-management-system/pull/44). You still add descriptions and examples.
@@ -196,7 +203,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - For A: the PLAN item "Activity logs written for every action" still says receipts are not built. `receipt.service.ts` now writes them ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)), so please check and tick it. (done, see 2026-12-12)
 - For A: I changed your quotation list, form and detail for phones (the lines table is now shared in `components/doc/items-view.tsx`) and added `app/not-found.tsx` ([PR #48](https://github.com/ppanturat/financial-management-system/pull/48)). (seen)
 - For A: in `frontend/lib/api.ts`, `refreshSession()` returns null when the server fails or is unreachable, so a signed-in user lands on Login as if signed out. Please keep the session and show an error unless the answer is 401. (done, see 2026-12-12)
-- For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
+- For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed. (done, A checked the receipt PDF on the live site, see 2026-12-12)
 
 ## 2026-12-11 (Fri)
 ### A (Dear)
