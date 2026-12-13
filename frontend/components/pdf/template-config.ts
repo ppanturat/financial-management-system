@@ -54,6 +54,15 @@ export function contrastWithWhite(hex: string): number {
   );
 }
 
+/**
+ * Text the PDF font (Poppins) can print. Thai and other scripts, and emoji, come out as empty boxes
+ * (D26), so the editor refuses them in titles and terms. Copy of hasUnsupportedText in
+ * backend/src/settings/template-config.ts. Keep both in step.
+ */
+const UNSUPPORTED_TEXT = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]|[\u0E00-\u0E7F]|\p{Extended_Pictographic}/u;
+export const hasUnsupportedText = (value: string): boolean =>
+  UNSUPPORTED_TEXT.test(value.replace(/[\u00A9\u00AE\u2122]/g, ""));
+
 export const isReadableAccent = (hex: unknown): hex is string =>
   isHexColor(hex) && contrastWithWhite(hex) >= MIN_CONTRAST;
 

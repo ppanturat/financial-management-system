@@ -12,6 +12,7 @@ import {
   MAX_TITLE_LENGTH,
   contrastWithWhite,
   isHexColor,
+  hasUnsupportedText,
   isReadableAccent,
   type TemplateConfig,
 } from "@/components/pdf/template-config";
@@ -53,6 +54,9 @@ function diff(form: TemplateConfig, saved: TemplateConfig) {
   return patch;
 }
 
+const NOT_PRINTABLE =
+  "Use English letters, numbers and common symbols. Thai, other scripts and emoji print as empty boxes in the PDFs.";
+
 function validate(form: TemplateConfig): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!isHexColor(form.accentColor)) errors.accentColor = "Enter a colour like #12352B.";
@@ -61,7 +65,9 @@ function validate(form: TemplateConfig): Record<string, string> {
   }
   for (const k of ["quotation", "invoice", "receipt"] as const) {
     if (form.titles[k].trim() === "") errors[`title-${k}`] = "A title is required.";
+    else if (hasUnsupportedText(form.titles[k])) errors[`title-${k}`] = NOT_PRINTABLE;
   }
+  if (form.terms && hasUnsupportedText(form.terms)) errors.terms = NOT_PRINTABLE;
   return errors;
 }
 
@@ -231,6 +237,7 @@ function Editor({ initial }: { initial: CompanySettingsFull }) {
           <Field
             label="Terms (optional)"
             htmlFor={`${uid}-terms`}
+            error={errors.terms}
             hint={`Printed as a "Terms" block on every document. Up to ${MAX_TERMS_LENGTH} characters. Leave empty for none.`}
           >
             <textarea
@@ -240,7 +247,8 @@ function Editor({ initial }: { initial: CompanySettingsFull }) {
               maxLength={MAX_TERMS_LENGTH}
               disabled={busy}
               onChange={(e) => change({ terms: e.target.value })}
-              className={`${inputClass(false)} py-3 leading-normal`}
+              aria-invalid={!!errors.terms}
+              className={`${inputClass(!!errors.terms)} py-3 leading-normal`}
             />
           </Field>
         </Card>
