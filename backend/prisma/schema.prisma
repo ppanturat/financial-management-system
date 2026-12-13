@@ -107,6 +107,7 @@ model CompanySettings {
   financeEmail          String   @map("finance_email")
   defaultVatRate        Decimal  @default(7.00) @map("default_vat_rate") @db.Decimal(5, 2)
   defaultQuoteValidDays Int      @default(30) @map("default_quote_valid_days")
+  templateConfig        Json     @default("{}") @map("template_config")
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 

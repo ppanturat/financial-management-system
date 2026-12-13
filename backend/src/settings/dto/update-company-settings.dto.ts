@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsEmail,
   IsInt,
@@ -10,8 +10,10 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { IsDecimalString } from '../../common/index.js';
+import { TemplateConfigDto } from './template-config.dto.js';
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
@@ -78,4 +80,13 @@ export class UpdateCompanySettingsDto {
   @Min(1)
   @Max(365)
   defaultQuoteValidDays?: number;
+
+  @ApiPropertyOptional({
+    type: TemplateConfigDto,
+    description: 'Print template options (D24). Send only the fields to change.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => TemplateConfigDto)
+  templateConfig?: TemplateConfigDto;
 }

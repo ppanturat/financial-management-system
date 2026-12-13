@@ -73,7 +73,7 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [ ] Sample data seed
   - [ ] Setup guide (README) (partly done by A, see LOG 12 Dec)
   - [ ] Test as User and as Admin (partly done by A, see LOG 12 Dec)
-  - [ ] (Optional) per-company template editor
+  - [x] (Optional) per-company template editor ([D24](DECISIONS.md#d24)): admin page to set colour, titles, sections and terms, with a live PDF preview ([PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR))
 - Sun 13
   - [ ] More detailed swagger docs (partly done by A, see LOG 12 Dec)
   - [ ] Technical documentation (each endpoint does what, result of e2e test (?))
@@ -83,7 +83,7 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [ ] Demo video and live link (with everyone)
 
 ## Not doing unless everything is finished
-Multi-language, per-company template editor, payment gateway.
+Multi-language, payment gateway.
 
 ## Deliverables (spec section 10)
 - [ ] Source code, database schema

@@ -1,3 +1,5 @@
+import type { TemplateConfig } from "./template-config";
+
 export type DocStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
 export type PaymentMethod = "BANK_TRANSFER" | "CASH" | "CREDIT_CARD";
 
@@ -16,6 +18,8 @@ export type CompanySettings = {
   bankAccountNo: string;
   swiftCode: string;
   financeEmail: string;
+  /** Print template options (D24). Complete in the API answer; optional so older data still prints. */
+  templateConfig?: TemplateConfig;
 };
 
 export type PersonRef = { id: string; name: string };
@@ -43,7 +47,12 @@ type Approval = {
   approvedAt: string | null;
 };
 
-type Money = { vatRate: string; subtotal: string; vatAmount: string; total: string };
+type Money = {
+  vatRate: string;
+  subtotal: string;
+  vatAmount: string;
+  total: string;
+};
 
 /* GET /quotation/:id */
 export type QuotationDetail = Customer &

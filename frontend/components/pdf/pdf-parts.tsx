@@ -1,23 +1,20 @@
 import { Image, Text, View } from "@react-pdf/renderer";
 import { formatMoney, formatQty } from "./format";
-import { styles } from "./styles";
+import { usePdfTemplate } from "./pdf-context";
 import { formatDate } from "./format";
 import type { CompanySettings, DocItem, DocStatus, PersonRef } from "./types";
 
-
 /* Logo + company details + optional header text */
 export function PdfHeader({ company }: { company: CompanySettings }) {
-  const contact = [
-    company.phone ? `Tel: ${company.phone}` : null,
-    company.email ? `Email: ${company.email}` : null,
-  ]
+  const { styles, cfg } = usePdfTemplate();
+  const contact = [company.phone ? `Tel: ${company.phone}` : null, company.email ? `Email: ${company.email}` : null]
     .filter(Boolean)
     .join(" | ");
   return (
     <View>
       <View style={styles.headerRow}>
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
-        {company.logoUrl ? <Image src={company.logoUrl} style={styles.logo} /> : null}
+        {cfg.showLogo && company.logoUrl ? <Image src={company.logoUrl} style={styles.logo} /> : null}
         <View style={styles.companyBlock}>
           <Text style={styles.companyName}>{company.companyName}</Text>
           {company.address ? <Text style={styles.companyLine}>{company.address}</Text> : null}
@@ -33,22 +30,20 @@ export function PdfHeader({ company }: { company: CompanySettings }) {
 
 /* Fixed on every page: optional footer text and "Page x / y". */
 export function PdfFooter({ company, number }: { company: CompanySettings; number: string }) {
+  const { styles } = usePdfTemplate();
   return (
     <>
       <Text style={styles.footerLeft} fixed>
         {company.footerText ?? number}
       </Text>
-      <Text
-        style={styles.footerRight}
-        fixed
-        render={({ pageNumber, totalPages }) => `${number}  |  Page ${pageNumber} / ${totalPages}`}
-      />
+      <Text style={styles.footerRight} fixed render={({ pageNumber, totalPages }) => `${number}  |  Page ${pageNumber} / ${totalPages}`} />
     </>
   );
 }
 
 /* Light diagonal "DRAFT" on every page unless the document is APPROVED. */
 export function PdfWatermark({ status }: { status: DocStatus }) {
+  const { styles } = usePdfTemplate();
   if (status === "APPROVED") return null;
   return (
     <Text style={styles.watermark} fixed>
@@ -59,6 +54,7 @@ export function PdfWatermark({ status }: { status: DocStatus }) {
 
 /* Item table, printed once. Rows never split across pages. */
 export function ItemsTable({ items }: { items: DocItem[] }) {
+  const { styles } = usePdfTemplate();
   return (
     <View>
       <View style={styles.tableHead} wrap={false}>
@@ -83,6 +79,7 @@ export function ItemsTable({ items }: { items: DocItem[] }) {
 
 /* Subtotal, VAT and grand total, right aligned. Values come from the backend. */
 export function Totals(props: { subtotal: string; vatRate: string; vatAmount: string; total: string }) {
+  const { styles } = usePdfTemplate();
   return (
     <View style={styles.totals} wrap={false}>
       <View style={styles.totalRow}>
@@ -103,6 +100,7 @@ export function Totals(props: { subtotal: string; vatRate: string; vatAmount: st
 
 /* One "Label / value" pair. Prints nothing when the value is empty. */
 export function Meta({ label, value }: { label: string; value: string | null | undefined }) {
+  const { styles } = usePdfTemplate();
   if (!value) return null;
   return (
     <View>
@@ -121,6 +119,7 @@ export function Signatures(props: {
   approvedBy: PersonRef | null;
   approvedAt: string | null;
 }) {
+  const { styles } = usePdfTemplate();
   const approved = props.status === "APPROVED";
   return (
     <View style={styles.signRow} wrap={false}>
@@ -129,16 +128,14 @@ export function Signatures(props: {
           <Text>{props.createdBy.name}</Text>
         </View>
         <Text style={styles.signLabel}>
-          {props.firstLabel}    Date: {formatDate(props.createdAt)}
+          {props.firstLabel} Date: {formatDate(props.createdAt)}
         </Text>
       </View>
       <View style={styles.signCol}>
         <View style={styles.signLine}>
           <Text>{approved && props.approvedBy ? props.approvedBy.name : ""}</Text>
         </View>
-        <Text style={styles.signLabel}>
-          Approved by    Date: {approved ? formatDate(props.approvedAt) : ""}
-        </Text>
+        <Text style={styles.signLabel}>Approved by Date: {approved ? formatDate(props.approvedAt) : ""}</Text>
       </View>
     </View>
   );
@@ -146,6 +143,7 @@ export function Signatures(props: {
 
 /* Bank details for the invoice. */
 export function BankBlock({ company, reference }: { company: CompanySettings; reference: string }) {
+  const { styles } = usePdfTemplate();
   const rows: [string, string][] = [
     ["Bank Name", company.bankName],
     ["Account Name", company.bankAccountName],
@@ -164,6 +162,18 @@ export function BankBlock({ company, reference }: { company: CompanySettings; re
           </View>
         ) : null,
       )}
+    </View>
+  );
+}
+
+/* Extra "Terms" block from the company template. Prints nothing when there are no terms. */
+export function TermsBlock() {
+  const { styles, cfg } = usePdfTemplate();
+  if (!cfg.terms) return null;
+  return (
+    <View wrap={false}>
+      <Text style={styles.sectionTitle}>Terms</Text>
+      <Text style={styles.note}>{cfg.terms}</Text>
     </View>
   );
 }

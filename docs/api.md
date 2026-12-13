@@ -227,6 +227,7 @@ ADMIN only (403 otherwise).
 
 - GET returns the fields of `company_settings` in camelCase (no `id`), plus `defaultVatRate` (string, e.g. `"7.00"`), `defaultQuoteValidDays` (int) and `updatedAt` (ISO time).
 - PATCH: send only the fields to change. A `logoUrl` in the body is a 400; only the logo route sets it ([D23](DECISIONS.md#d23)).
+- `templateConfig` ([D24](DECISIONS.md#d24)): GET always returns it complete (defaults fill any gap): `{ accentColor: "#12352B", titles: { quotation, invoice, receipt }, showLogo, showBankDetails, showNotes, showSignatures, terms: string | null }`. PATCH takes a partial `templateConfig` and the backend merges it with the stored one (`terms: null` or `""` removes the terms). 400 for: `accentColor` not `#RRGGBB` or too light for white text (contrast below 4.5:1), a title empty or over 30 characters, `terms` over 500 characters, a non-boolean toggle, or an unknown key.
 - Logo errors: 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused), 503 (storage not configured).
 
 ## LINE ([D13](DECISIONS.md#d13))
