@@ -4,6 +4,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsEmail,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -85,7 +86,9 @@ export class UpdateCompanySettingsDto {
     type: TemplateConfigDto,
     description: 'Print template options (D24). Send only the fields to change.',
   })
-  @IsOptional()
+  // Left out = unchanged. null is a 400: IsOptional would let it through and the merge would crash.
+  @ValidateIf((_: unknown, value: unknown) => value !== undefined)
+  @IsObject({ message: 'templateConfig must be an object; leave it out to keep the stored one' })
   @ValidateNested()
   @Type(() => TemplateConfigDto)
   templateConfig?: TemplateConfigDto;

@@ -1,5 +1,6 @@
 import { formatDateOnly } from '../common/index.js';
 import { Prisma, type DocStatus } from '../generated/prisma/client.js';
+import { snapshotOf } from '../settings/template-config.js';
 import type {
   InvoiceListItemResponse,
   InvoiceResponse,
@@ -106,7 +107,8 @@ export function toInvoiceListItem(
 /** A database row to the detail JSON of docs/api.md (list fields plus the lines). */
 export function toInvoice(row: InvoiceRow): InvoiceResponse {
   // Typed as a plain object (not the Swagger class) so the spread below is a plain copy.
-  const listFields: Omit<InvoiceResponse, 'items'> = toInvoiceListItem(row);
+  const listFields: Omit<InvoiceResponse, 'items' | 'templateSnapshot'> =
+    toInvoiceListItem(row);
   return {
     ...listFields,
     items: row.items.map((item) => ({
@@ -116,5 +118,6 @@ export function toInvoice(row: InvoiceRow): InvoiceResponse {
       unitPrice: money(item.unitPrice),
       lineTotal: money(item.lineTotal),
     })),
+    templateSnapshot: snapshotOf(row.templateSnapshot),
   };
 }

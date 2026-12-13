@@ -84,8 +84,9 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
 Multi-language, payment gateway.
 
 ## Deliverables (spec section 10)
-- [ ] Source code, database schema
+- [x] Source code, database schema ([PR #3](https://github.com/ppanturat/financial-management-system/pull/3); schema changes since are in docs/LOG.md)
 - [ ] Swagger / OpenAPI docs
-- [ ] Setup guide, Dockerfile, `.env.example`
+- [x] Dockerfile, `.env.example` ([PR #49](https://github.com/ppanturat/financial-management-system/pull/49) Docker; [PR #3](https://github.com/ppanturat/financial-management-system/pull/3) `.env.example`)
+- [ ] Setup guide (README; partly done, see above)
 - [ ] Sample data and print templates
 - [ ] Demo video or live deployment link

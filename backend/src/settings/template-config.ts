@@ -5,6 +5,8 @@
 // The frontend has a copy of the defaults in frontend/components/pdf/template-config.ts.
 // Keep both in step.
 
+import type { Prisma } from '../generated/prisma/client.js';
+
 export interface TemplateTitles {
   quotation: string;
   invoice: string;
@@ -116,4 +118,25 @@ export function mergeTemplateConfig(stored: unknown, patch: TemplateConfigPatch)
 
 function stripUndefined<T extends object>(o: T): Partial<T> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
+
+/** A document's stored template_snapshot for the API: null until approved, else complete (D29). */
+export function snapshotOf(stored: unknown): TemplateConfig | null {
+  return stored === null || stored === undefined ? null : resolveTemplateConfig(stored);
+}
+
+/**
+ * The template an approved document keeps (D29): the company template as it is now, complete
+ * (defaults fill any gap), so the copy never depends on defaults that may change in code later.
+ * Call it inside the approve transaction. A missing settings row gives the defaults.
+ */
+export async function readTemplateSnapshot(
+  tx: Pick<Prisma.TransactionClient, 'companySettings'>,
+): Promise<TemplateConfig & Prisma.InputJsonObject> {
+  const row = await tx.companySettings.findUnique({
+    where: { id: 1 },
+    select: { templateConfig: true },
+  });
+  // A TemplateConfig is plain JSON (strings, booleans, null and one nested object).
+  return resolveTemplateConfig(row?.templateConfig) as TemplateConfig & Prisma.InputJsonObject;
 }

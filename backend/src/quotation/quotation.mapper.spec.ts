@@ -25,6 +25,7 @@ describe('toQuotation', () => {
       approvedBy: null,
       approvedAt: null,
       rejectReason: null,
+      templateSnapshot: null,
       createdAt: '2026-12-11T05:00:00.000Z',
       updatedAt: '2026-12-11T05:00:00.000Z',
       invoicedSubtotal: '0.00',
@@ -141,11 +142,17 @@ describe('toQuotationListItem', () => {
       items: _items,
       invoicedSubtotal: _invoiced,
       remainingSubtotal: _remaining,
+      templateSnapshot: _snapshot,
       ...detailWithoutItems
     } = toQuotation(row);
     const item = toQuotationListItem(row);
     expect(item).toEqual(detailWithoutItems);
-    for (const key of ['items', 'invoicedSubtotal', 'remainingSubtotal']) {
+    for (const key of [
+      'items',
+      'invoicedSubtotal',
+      'remainingSubtotal',
+      'templateSnapshot',
+    ]) {
       expect(item).not.toHaveProperty(key);
     }
   });

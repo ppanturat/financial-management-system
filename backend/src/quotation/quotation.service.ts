@@ -32,6 +32,7 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { readTemplateSnapshot } from '../settings/template-config.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import type { RealtimeStatus } from '../realtime/realtime.types.js';
 import type {
@@ -365,12 +366,11 @@ export class QuotationService {
       assertTransition(action, current.status);
 
       const to = TRANSITIONS[action].to;
-      await conditionalTransition(
-        tx.quotation,
-        id,
-        action,
-        transitionData(action, user.id, now, reason),
-      );
+      const data = transitionData(action, user.id, now, reason);
+      // D29: an approved document keeps the template it was approved with.
+      if (action === 'APPROVE')
+        data.templateSnapshot = await readTemplateSnapshot(tx);
+      await conditionalTransition(tx.quotation, id, action, data);
       await tx.activityLog.create({
         data: {
           actorId: user.id,

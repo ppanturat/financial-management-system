@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { TemplateConfigResponse } from '../../settings/dto/template-config.dto.js';
 import { UserRefResponse } from '../../common/index.js';
 import { DocStatus } from '../../generated/prisma/client.js';
 
@@ -57,6 +58,13 @@ export class InvoiceListItemResponse {
 /** Response of POST /invoice and GET /invoice/:id. */
 export class InvoiceResponse extends InvoiceListItemResponse {
   @ApiProperty({ type: [InvoiceItemResponse] }) items: InvoiceItemResponse[];
+  @ApiProperty({
+    type: TemplateConfigResponse,
+    nullable: true,
+    description:
+      'The print template this document keeps, saved on approve (D29). null until approved: the PDF then uses the current company template.',
+  })
+  templateSnapshot: TemplateConfigResponse | null;
 }
 
 /** Response of GET /invoice. */

@@ -35,6 +35,7 @@ export function fakeQuotationRow(
     rejectedById: null,
     rejectedAt: null,
     rejectReason: null,
+    templateSnapshot: null,
     createdAt: created,
     updatedAt: created,
     items: [

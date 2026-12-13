@@ -15,6 +15,8 @@ import type { AuthUser } from '../auth/index.js';
 import { Prisma, type DocStatus } from '../generated/prisma/client.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { resolveTemplateConfig } from '../settings/template-config.js';
+import type { RealtimeService } from '../realtime/realtime.service.js';
 import { InvoiceService } from './invoice.service.js';
 
 const waitUntil = vi.hoisted(() => vi.fn());
@@ -46,6 +48,17 @@ const stored = (patch: Partial<Current> = {}): Current => ({
  * database. `subtotal` is what a re-read of the invoice returns after the lock;
  * `invoiced` is what the cap query finds (the quotation's other invoices).
  */
+/** The company template stored when the document is approved (D29). */
+const STORED_TEMPLATE = {
+  accentColor: '#1A237E',
+  titles: { invoice: 'TAX INVOICE' },
+  terms: 'Pay in 15 days',
+};
+
+/** The `data` of the first updateMany call (the status move). */
+const dataOf = (fn: { mock: { calls: unknown[][] } }) =>
+  (fn.mock.calls[0][0] as { data: Record<string, unknown> }).data;
+
 function setup(
   options: {
     current?: Current;
@@ -55,6 +68,12 @@ function setup(
 ) {
   const order: string[] = [];
   const tx = {
+    companySettings: {
+      findUnique: vi.fn(async (_args: unknown) => {
+        order.push('companySettings.findUnique');
+        return { templateConfig: STORED_TEMPLATE };
+      }),
+    },
     $queryRaw: vi.fn(async (..._args: unknown[]) => {
       order.push('lock quotation');
       return [{ id: QUOTATION_ID }];
@@ -216,7 +235,13 @@ describe('InvoiceService.submit / approve / reject, what is saved', () => {
     await service.approve(admin, INVOICE_ID, NOW);
     expect(tx.invoice.updateMany).toHaveBeenCalledWith({
       where: { id: INVOICE_ID, status: { in: ['SUBMITTED'] } },
-      data: { status: 'APPROVED', approvedById: ADMIN_ID, approvedAt: NOW },
+      data: {
+        status: 'APPROVED',
+        approvedById: ADMIN_ID,
+        approvedAt: NOW,
+        // D29: the complete current company template, read inside the same transaction.
+        templateSnapshot: resolveTemplateConfig(STORED_TEMPLATE),
+      },
     });
     expect(tx.activityLog.create).toHaveBeenCalledWith({
       data: {
@@ -522,4 +547,46 @@ describe('InvoiceService.submit / approve / reject, who and which status', () =>
       expect(waitUntil).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('InvoiceService template snapshot (D29)', () => {
+  it('approve saves the current company template, read inside the transaction', async () => {
+    const { service, tx } = setup();
+    tx.invoice.findUnique.mockResolvedValueOnce(
+      stored({ status: 'SUBMITTED' }),
+    );
+    await service.approve(admin, INVOICE_ID, NOW);
+    expect(tx.companySettings.findUnique).toHaveBeenCalledWith({
+      where: { id: 1 },
+      select: { templateConfig: true },
+    });
+    const data = dataOf(tx.invoice.updateMany);
+    expect(data.templateSnapshot).toEqual(
+      resolveTemplateConfig(STORED_TEMPLATE),
+    );
+    expect(data.templateSnapshot).toMatchObject({
+      accentColor: '#1A237E',
+      terms: 'Pay in 15 days',
+      titles: { invoice: 'TAX INVOICE', quotation: 'QUOTATION' },
+    });
+  });
+
+  it('submit and reject do not read or save a template', async () => {
+    const { service, tx } = setup();
+    tx.invoice.findUnique.mockResolvedValueOnce(stored({ status: 'DRAFT' }));
+    await service.submit(user, INVOICE_ID, NOW);
+    const s2 = setup();
+    s2.tx.invoice.findUnique.mockResolvedValueOnce(
+      stored({ status: 'SUBMITTED' }),
+    );
+    await s2.service.reject(admin, INVOICE_ID, 'Wrong', NOW);
+    expect(tx.companySettings.findUnique).not.toHaveBeenCalled();
+    expect(s2.tx.companySettings.findUnique).not.toHaveBeenCalled();
+    expect(dataOf(tx.invoice.updateMany)).not.toHaveProperty(
+      'templateSnapshot',
+    );
+    expect(dataOf(s2.tx.invoice.updateMany)).not.toHaveProperty(
+      'templateSnapshot',
+    );
+  });
 });

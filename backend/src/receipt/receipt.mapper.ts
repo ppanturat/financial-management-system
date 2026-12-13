@@ -1,6 +1,10 @@
 import { formatDateOnly } from '../common/index.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import type { ReceiptResponse } from './dto/receipt-response.dto.js';
+import { snapshotOf } from '../settings/template-config.js';
+import type {
+  ReceiptListItemResponse,
+  ReceiptResponse,
+} from './dto/receipt-response.dto.js';
 
 /** What to load with a receipt so it can be mapped (list, detail and writes). */
 export const receiptInclude = {
@@ -16,8 +20,8 @@ export type ReceiptRow = Prisma.ReceiptGetPayload<{
 const userRef = (user: { id: string; name: string } | null) =>
   user ? { id: user.id, name: user.name } : null;
 
-/** A database row to the receipt JSON of docs/api.md. */
-export function toReceipt(row: ReceiptRow): ReceiptResponse {
+/** A database row to one row of GET /receipt. */
+export function toReceiptListItem(row: ReceiptRow): ReceiptListItemResponse {
   return {
     id: row.id,
     number: row.number,
@@ -40,5 +44,16 @@ export function toReceipt(row: ReceiptRow): ReceiptResponse {
     rejectReason: row.rejectReason,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** A database row to a single receipt (POST, GET /receipt/:id, PUT): plus the template snapshot (D29). */
+export function toReceipt(row: ReceiptRow): ReceiptResponse {
+  // Typed as a plain object (not the Swagger class) so the spread below is a plain copy.
+  const listFields: Omit<ReceiptResponse, 'templateSnapshot'> =
+    toReceiptListItem(row);
+  return {
+    ...listFields,
+    templateSnapshot: snapshotOf(row.templateSnapshot),
   };
 }

@@ -3,8 +3,9 @@ import { createStyles, defaultStyles, type PdfStyles } from "./styles";
 import { resolveTemplateConfig, type TemplateConfig } from "./template-config";
 import type { CompanySettings } from "./types";
 
-// The company template (D24) reaches the PDF parts through React context, so the parts
-// need no extra props. Each document builds it once from company.templateConfig.
+// The template (D24) reaches the PDF parts through React context, so the parts need no extra
+// props. Each document builds it once: its own snapshot if it was approved (D29), otherwise
+// the current company.templateConfig (DRAFT, SUBMITTED, REJECTED).
 type Ctx = { cfg: TemplateConfig; styles: PdfStyles };
 
 const PdfTemplateContext = createContext<Ctx>({
@@ -12,8 +13,8 @@ const PdfTemplateContext = createContext<Ctx>({
   styles: defaultStyles,
 });
 
-export function buildTemplate(company: CompanySettings): Ctx {
-  const cfg = resolveTemplateConfig(company.templateConfig);
+export function buildTemplate(company: CompanySettings, snapshot?: TemplateConfig | null): Ctx {
+  const cfg = resolveTemplateConfig(snapshot ?? company.templateConfig);
   return { cfg, styles: createStyles(cfg.accentColor) };
 }
 

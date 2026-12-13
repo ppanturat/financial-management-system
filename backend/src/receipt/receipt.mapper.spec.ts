@@ -25,6 +25,7 @@ describe('toReceipt', () => {
       approvedBy: null,
       approvedAt: null,
       rejectReason: null,
+      templateSnapshot: null,
       createdAt: '2026-12-12T05:00:00.000Z',
       updatedAt: '2026-12-12T05:00:00.000Z',
     });

@@ -28,6 +28,7 @@ import { RejectDto, type Paged } from '../common/index.js';
 import { CreateReceiptDto } from './dto/create-receipt.dto.js';
 import { ReceiptListQueryDto } from './dto/receipt-list-query.dto.js';
 import {
+  ReceiptListItemResponse,
   ReceiptListResponse,
   ReceiptResponse,
 } from './dto/receipt-response.dto.js';
@@ -69,7 +70,7 @@ export class ReceiptController {
   list(
     @CurrentUser() user: AuthUser,
     @Query() query: ReceiptListQueryDto,
-  ): Promise<Paged<ReceiptResponse>> {
+  ): Promise<Paged<ReceiptListItemResponse>> {
     return this.receipts.list(user, query);
   }
 

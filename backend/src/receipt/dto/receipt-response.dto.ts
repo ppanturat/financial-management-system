@@ -1,13 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { TemplateConfigResponse } from '../../settings/dto/template-config.dto.js';
 import { UserRefResponse } from '../../common/index.js';
 import { DocStatus, PaymentMethod } from '../../generated/prisma/client.js';
 
 /**
- * Swagger shape of a receipt (detail and list rows are the same: a receipt
- * has no lines). Also the type the mapper returns and the `ReceiptDetail`
- * the receipt PDF reads. Money is a 2-decimal string, dates are YYYY-MM-DD.
+ * Swagger shape of a receipt row in GET /receipt (a receipt has no lines).
+ * Money is a 2-decimal string, dates are YYYY-MM-DD.
  */
-export class ReceiptResponse {
+export class ReceiptListItemResponse {
   @ApiProperty() id: string;
   @ApiProperty({ example: 'RC-20261212-0001' }) number: string;
   @ApiProperty({ enum: DocStatus }) status: DocStatus;
@@ -32,9 +32,24 @@ export class ReceiptResponse {
   @ApiProperty() updatedAt: string;
 }
 
+/**
+ * A single receipt (POST, GET /receipt/:id, PUT): the list fields plus the
+ * template snapshot (D29). Also the `ReceiptDetail` the receipt PDF reads.
+ */
+export class ReceiptResponse extends ReceiptListItemResponse {
+  @ApiProperty({
+    type: TemplateConfigResponse,
+    nullable: true,
+    description:
+      'The print template this document keeps, saved on approve (D29). null until approved: the PDF then uses the current company template.',
+  })
+  templateSnapshot: TemplateConfigResponse | null;
+}
+
 /** Response of GET /receipt. */
 export class ReceiptListResponse {
-  @ApiProperty({ type: [ReceiptResponse] }) data: ReceiptResponse[];
+  @ApiProperty({ type: [ReceiptListItemResponse] })
+  data: ReceiptListItemResponse[];
   @ApiProperty() total: number;
   @ApiProperty() page: number;
   @ApiProperty() pageSize: number;

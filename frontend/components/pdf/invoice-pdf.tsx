@@ -6,7 +6,7 @@ import type { CompanySettings, InvoiceDetail } from "./types";
 
 // Layout from docs/templates.md, section 2.
 export function InvoicePdf({ invoice: inv, company }: { invoice: InvoiceDetail; company: CompanySettings }) {
-  const tpl = buildTemplate(company);
+  const tpl = buildTemplate(company, inv.templateSnapshot);
   const { styles, cfg } = tpl;
   return (
     <Document title={`Invoice ${inv.number}`} author={company.companyName}>

@@ -32,6 +32,7 @@ export function fakeReceiptRow(
     rejectedById: null,
     rejectedAt: null,
     rejectReason: null,
+    templateSnapshot: null,
     createdAt: created,
     updatedAt: created,
     createdBy: { id: USER_ID, name: 'Somchai' },

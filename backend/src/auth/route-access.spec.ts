@@ -98,7 +98,7 @@ function actualRoutes(): Record<string, string> {
   const routes: Record<string, string> = {};
   for (const controller of CONTROLLERS) {
     const base: unknown = Reflect.getMetadata(PATH_METADATA, controller);
-    const proto = controller.prototype as Record<string, unknown>;
+    const proto = controller.prototype as unknown as Record<string, unknown>;
     for (const name of Object.getOwnPropertyNames(proto)) {
       const handler = proto[name];
       if (name === 'constructor' || typeof handler !== 'function') continue;

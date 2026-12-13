@@ -13,6 +13,7 @@ import {
 import type { AuthUser } from '../auth/index.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import type { RealtimeService } from '../realtime/realtime.service.js';
 import type { CreateInvoiceDto } from './dto/create-invoice.dto.js';
 import { buildListWhere, InvoiceService } from './invoice.service.js';
 

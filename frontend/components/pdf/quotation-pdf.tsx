@@ -6,7 +6,7 @@ import type { CompanySettings, QuotationDetail } from "./types";
 
 // Layout from docs/templates.md, section 1.
 export function QuotationPdf({ quotation: q, company }: { quotation: QuotationDetail; company: CompanySettings }) {
-  const tpl = buildTemplate(company);
+  const tpl = buildTemplate(company, q.templateSnapshot);
   const { styles, cfg } = tpl;
   const validDays = daysBetween(q.issueDate, q.validUntil);
   return (

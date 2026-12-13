@@ -144,8 +144,8 @@ function Editor({ initial }: { initial: CompanySettingsFull }) {
         className="flex flex-col gap-5"
       >
         <p className="text-sm text-muted">
-          Changes the look of every quotation, invoice and receipt, including documents that are already approved. The
-          DRAFT watermark always stays on unapproved documents.
+          Changes the look of every quotation, invoice and receipt that is not approved yet. Approved documents keep the
+          template they were approved with. The DRAFT watermark always stays on unapproved documents.
         </p>
         {attempted && Object.keys(errors).length > 0 ? (
           <Banner tone="error">

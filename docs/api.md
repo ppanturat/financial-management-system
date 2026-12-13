@@ -77,6 +77,8 @@ Field rules (400 otherwise, [D27](DECISIONS.md#d27)):
 
 Detail response adds: `id, number, status, subtotal, vatAmount, total, items[].lineNo, items[].lineTotal, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
 
+Detail responses of all three documents (`GET /<doc>/:id`, and the single document that create, PUT, submit, approve and reject return) also have `templateSnapshot`: the print template the document keeps, saved on approve, in the same complete shape as `templateConfig` under Company settings, or `null` until approved ([D29](DECISIONS.md#d29)). The PDF uses it when it is not null, otherwise the current `templateConfig`. Lists do not have it.
+
 Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoices that are not REJECTED) and `remainingSubtotal` (quotation subtotal minus that, never below 0), both money strings ([D22](DECISIONS.md#d22)). The list does not.
 
 ## Edit and delete rules (quotation, invoice and receipt)
@@ -119,7 +121,7 @@ Same routes and status rules as invoice under `/receipt`: `POST`, `GET`, `GET /:
 - The customer is copied from the invoice. The receipt belongs to the invoice owner (`createdBy`), also when an Admin records it, so the owner submits it and an Admin approves it ([D25](DECISIONS.md#d25)).
 - `PUT /receipt/:id` takes the create body without `invoiceId` (400 if sent): the invoice and the customer never change. The edit and delete rules above apply (there are no items).
 - `GET /receipt` also takes `?invoiceId=` (the receipts of one invoice). `search` matches the number or the customer name.
-- Response (list rows and detail are the same): `id, number, status, invoiceId, invoiceNumber, customerName, customerAddress, customerContact, customerTaxId, receiptDate, paymentDate, amount, paymentMethod, transactionRef, receivedBy, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
+- Response (list rows and detail have the same fields, except that only the detail has `templateSnapshot`, see Quotation): `id, number, status, invoiceId, invoiceNumber, customerName, customerAddress, customerContact, customerTaxId, receiptDate, paymentDate, amount, paymentMethod, transactionRef, receivedBy, createdBy {id,name}, approvedBy {id,name} | null, approvedAt, rejectReason, createdAt, updatedAt`.
 
 ## Notifications
 | Method | Path | Notes |
@@ -227,7 +229,8 @@ ADMIN only (403 otherwise).
 
 - GET returns the fields of `company_settings` in camelCase (no `id`), plus `defaultVatRate` (string, e.g. `"7.00"`), `defaultQuoteValidDays` (int) and `updatedAt` (ISO time).
 - PATCH: send only the fields to change. A `logoUrl` in the body is a 400; only the logo route sets it ([D23](DECISIONS.md#d23)).
-- `templateConfig` ([D24](DECISIONS.md#d24)): GET always returns it complete (defaults fill any gap): `{ accentColor: "#12352B", titles: { quotation, invoice, receipt }, showLogo, showBankDetails, showNotes, showSignatures, terms: string | null }`. PATCH takes a partial `templateConfig` and the backend merges it with the stored one (`terms: null` or `""` removes the terms). 400 for: `accentColor` not `#RRGGBB` or too light for white text (contrast below 4.5:1), a title empty or over 30 characters, `terms` over 500 characters, a non-boolean toggle, or an unknown key.
+- `templateConfig` ([D24](DECISIONS.md#d24)): GET always returns it complete (defaults fill any gap): `{ accentColor: "#12352B", titles: { quotation, invoice, receipt }, showLogo, showBankDetails, showNotes, showSignatures, terms: string | null }`. PATCH takes a partial `templateConfig` and the backend merges it with the stored one (`terms: null` or `""` removes the terms). 400 for: `accentColor` not `#RRGGBB` or too light for white text (contrast below 4.5:1), a title empty or over 30 characters, `terms` over 500 characters, a non-boolean toggle, or an unknown key. `templateConfig: null` is a 400 too (leave it out to keep the stored one).
+- Changing `templateConfig` does not change approved documents: each keeps the copy saved when it was approved (`templateSnapshot`, [D29](DECISIONS.md#d29)).
 - Logo errors: 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused), 503 (storage not configured).
 
 ## LINE ([D13](DECISIONS.md#d13))

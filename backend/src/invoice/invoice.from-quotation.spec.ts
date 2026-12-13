@@ -18,6 +18,7 @@ import type { AuthUser } from '../auth/index.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import type { RealtimeService } from '../realtime/realtime.service.js';
 import { assertWithinQuotationCap, InvoiceService } from './invoice.service.js';
 
 const user: AuthUser = { id: USER_ID, role: 'USER' };
