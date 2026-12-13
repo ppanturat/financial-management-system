@@ -94,3 +94,25 @@ describe('UpdateCompanySettingsDto', () => {
     expect(bad({ defaultQuoteValidDays: v })).toBeGreaterThan(0);
   });
 });
+
+describe('UpdateCompanySettingsDto templateConfig', () => {
+  it('rejects null (400, not a 500 in the merge)', () => {
+    const { errors } = parse({ templateConfig: null });
+    expect(errors).toHaveLength(1);
+    expect(errors[0].property).toBe('templateConfig');
+  });
+
+  it.each([
+    ['a string', 'x'],
+    ['a number', 1],
+    ['an array', []],
+  ])('rejects %s', (_label, templateConfig) => {
+    expect(bad({ templateConfig })).toBeGreaterThan(0);
+  });
+
+  it('accepts it left out, empty or partial', () => {
+    expect(bad({})).toBe(0);
+    expect(bad({ templateConfig: {} })).toBe(0);
+    expect(bad({ templateConfig: { showLogo: false } })).toBe(0);
+  });
+});

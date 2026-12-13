@@ -210,6 +210,7 @@ describe('Company settings (e2e)', () => {
         ['a non-boolean toggle', { showLogo: 'yes' }],
         ['an unknown key', { fontSize: 12 }],
         ['an unknown title key', { titles: { statement: 'X' } }],
+        ['null instead of an object', null],
       ])('rejects %s (400)', async (_label, templateConfig) => {
         await request(app.getHttpServer())
           .patch('/settings/company')
