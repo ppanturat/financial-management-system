@@ -7,7 +7,7 @@ import type { AppNotification } from "@/lib/notification-api";
 import type { Quotation } from "@/lib/quotation-api";
 import type { Receipt } from "@/lib/receipt-api";
 import type { CompanySettingsFull } from "@/lib/settings-api";
-import { DEFAULT_TEMPLATE_CONFIG } from "@/components/pdf/template-config";
+import { DEFAULT_TEMPLATE_CONFIG, type TemplateConfig } from "@/components/pdf/template-config";
 
 // ---------- Users ----------
 
@@ -343,3 +343,18 @@ export const companySettings: CompanySettingsFull = {
   defaultQuoteValidDays: 30,
   updatedAt: "2026-12-13T02:00:00.000Z",
 };
+
+// ---------- Print templates (D24, D29) ----------
+
+/** A company that changed every template option. */
+export const customTemplate: TemplateConfig = {
+  accentColor: "#5B4AD6",
+  titles: { quotation: "PRICE QUOTE", invoice: "TAX INVOICE", receipt: "OFFICIAL RECEIPT" },
+  showLogo: false,
+  showBankDetails: false,
+  showNotes: true,
+  showSignatures: false,
+  terms: "Payment within 30 days. Late payments add 1.5% a month.",
+};
+
+export const companyWithCustomTemplate: CompanySettingsFull = { ...companySettings, templateConfig: customTemplate };

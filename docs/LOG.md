@@ -21,7 +21,8 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - Single-document responses return `templateSnapshot`; lists do not. The PDFs use it when it is there, otherwise the current template.
   - I rewrote [D24](DECISIONS.md#d24) to describe what was built, and updated schema.md and api.md.
 - In PLAN.md Deliverables I ticked "Source code, database schema" and "Dockerfile, `.env.example`". The setup guide stays open.
-- I added Storybook to the frontend for our shared components and every screen, dev-only and not deployed ([D30](DECISIONS.md#d30), [PR #60](https://github.com/ppanturat/financial-management-system/pull/60)). The screens run on mock data through a fake `/api/*`, so stories never call the backend. `npm run build` does not include it.
+- I added Storybook to the frontend for our shared components, every screen and the 3 PDFs, dev-only and not deployed ([D30](DECISIONS.md#d30), [PR #60](https://github.com/ppanturat/financial-management-system/pull/60)). The screens run on mock data through a fake `/api/*`, so stories never call the backend. `npm run build` does not include it.
+  - The PDF stories show the quotation, invoice and receipt in the PDF viewer: DRAFT (watermark) and APPROVED, with and without a `templateSnapshot`, with the default and a custom template.
 
 **Next**
 - Before the backend deploys, I run `npm run db:migrate` for [PR #58](https://github.com/ppanturat/financial-management-system/pull/58) before the backend deploys; the document queries need the new column.
