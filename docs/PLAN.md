@@ -11,7 +11,7 @@ Goal: every required feature works on the live site by the night of 13 Dec. 14 D
 | Fri 11, night | A real quotation goes from screen to database to approval on the live site |
 | Sat 12, night | Quotation -> invoice -> receipt works end to end online (done, e2e test 12 Dec, [PR #50](https://github.com/ppanturat/financial-management-system/pull/50)) |
 | Sun 13, night | All required features online. Stop adding features. |
-| Mon 14 | Buffer: fix bugs, demo video, live link. (Dashboard already done on 12 Dec, [D28](DECISIONS.md#d28), [PR #55](https://github.com/ppanturat/financial-management-system/pull/55).) |
+| Mon 14 | Buffer: fix bugs, live link (no demo video: the spec accepts a live link). (Dashboard already done on 12 Dec, [D28](DECISIONS.md#d28), [PR #55](https://github.com/ppanturat/financial-management-system/pull/55).) |
 | Tue 15 | Hard deadline |
 
 ## A: Dear (lead)
@@ -58,7 +58,7 @@ Owns: invoices, receipts, company settings and logo upload, email sending, in-ap
   - [x] Responsive layout and clear error messages ([PR #48](https://github.com/ppanturat/financial-management-system/pull/48)) (merged, check online)
 
 ## C: P
-Owns: PDF templates, LINE and email account setup, sample data, setup guide (README), testing, demo video. Works without Claude Code (docs/TEAM-WORKFLOW.md).
+Owns: PDF templates, LINE and email account setup, sample data, setup guide (README), testing. Works without Claude Code (docs/TEAM-WORKFLOW.md).
 - Thu 10
   - [x] LINE Official Account + Messaging API channel, test message to own phone
   - [x] Email sender (Gmail app password) and test email
@@ -71,14 +71,14 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [ ] Sample data seed
   - [ ] Setup guide (README) (partly done by A, see LOG 12 Dec)
   - [ ] Test as User and as Admin (partly done by A, see LOG 12 Dec)
-  - [x] (Optional) per-company template editor ([D24](DECISIONS.md#d24)): admin page to set colour, titles, sections and terms, with a live PDF preview ([PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR))
+  - [x] (Optional) per-company template editor ([D24](DECISIONS.md#d24)): admin page to set colour, titles, sections and terms, with a live PDF preview ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56))
 - Sun 13
   - [ ] More detailed swagger docs (partly done by A, see LOG 12 Dec)
   - [ ] Technical documentation (each endpoint does what, result of e2e test (?))
   - [ ] Frontend test
   - [ ] Architecture/pipeline diagram
 - Mon 14
-  - [ ] Demo video and live link (with everyone)
+  - [ ] Live link checked (with everyone). No demo video: spec section 10 accepts a live link.
 
 ## Not doing unless everything is finished
 Multi-language, payment gateway.
