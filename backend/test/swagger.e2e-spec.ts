@@ -5,7 +5,10 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
-import { buildSwaggerConfig, SWAGGER_OPTIONS } from './../src/docs/swagger.js';
+import {
+  createSwaggerDocument,
+  SWAGGER_OPTIONS,
+} from './../src/docs/swagger.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 
 // Guards the API docs at /docs: every route is explained, and the error answers a reader needs are listed.
@@ -37,7 +40,7 @@ describe('Swagger docs (e2e)', () => {
       .compile();
     app = moduleRef.createNestApplication();
     // Same order as main.ts: build the document and mount /docs, then start.
-    doc = SwaggerModule.createDocument(app, buildSwaggerConfig());
+    doc = createSwaggerDocument(app);
     SwaggerModule.setup('docs', app, doc, SWAGGER_OPTIONS);
     await app.init();
   });
@@ -94,6 +97,34 @@ describe('Swagger docs (e2e)', () => {
       .filter(({ op }) => !op.responses?.['400'])
       .map(({ key }) => key);
     expect(missing).toEqual([]);
+  });
+
+  it('shows the error body { statusCode, message, error } on every error answer', () => {
+    expect(doc.components?.schemas).toHaveProperty('ErrorResponse');
+    const missing = operations().flatMap(({ key, op }) =>
+      Object.entries(op.responses ?? {})
+        .filter(([code, r]) => Number(code) >= 400 && r && !('$ref' in r))
+        .filter(
+          ([, r]) => !(r && 'content' in r && r.content?.['application/json']),
+        )
+        .map(([code]) => `${key} ${code}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('lists the error answers a reader needs on auth, from-quotation and GET by id', () => {
+    const responses = (key: string) =>
+      Object.keys(operations().find((o) => o.key === key)?.op.responses ?? {});
+    expect(responses('POST /auth/login')).toContain('401');
+    expect(responses('POST /auth/refresh')).toContain('401');
+    expect(responses('POST /auth/logout')).toContain('204');
+    for (const docPath of ['quotation', 'invoice', 'receipt']) {
+      // A User asking for another user's document gets 403, not 404 (api.md).
+      expect(responses(`GET /${docPath}/{id}`)).toContain('403');
+    }
+    expect(responses('POST /invoice/from-quotation/{quotationId}')).toEqual(
+      expect.arrayContaining(['403', '404', '409']),
+    );
   });
 
   it('describes every tag and uses only described tags', () => {

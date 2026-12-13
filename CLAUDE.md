@@ -1,6 +1,6 @@
 # Financial Management System (FMS)
 
-Test project for our cooperative senior project. Web app for Quotations, Invoices and Receipts with approvals, notifications, roles and A4 PDF printing.
+Test project for our cooperative senior project: a web app for quotations, invoices and receipts, with approvals, notifications, user roles and A4 PDF printing.
 Deadlines: all required features work online by 13 Dec 2026. 14 Dec is the buffer. 15 Dec is the hard deadline.
 
 ## Docs (read only the one you need)
@@ -17,9 +17,9 @@ Deadlines: all required features work online by 13 Dec 2026. 14 Dec is the buffe
 
 ## Stack
 - Monorepo: `frontend/` (Next.js App Router, TypeScript, Tailwind) and `backend/` (NestJS, TypeScript).
-- Database: Supabase Postgres (Singapore) through Prisma 7 with the `PrismaPg` driver adapter.
-  - `DATABASE_URL`: pooled connection (port 6543). No `?pgbouncer=true&connection_limit=1`: PrismaPg does not use them.
-  - `DIRECT_URL`: direct connection, used only for migrations.
+- Database: Supabase Postgres (Singapore) through Prisma 7 with the `PrismaPg` driver adapter (Prisma talks to Postgres through the `pg` package).
+  - `DATABASE_URL`: pooled connection (port 6543), shared by the app's short-lived serverless functions. No `?pgbouncer=true&connection_limit=1`: PrismaPg does not use them.
+  - `DIRECT_URL`: direct connection, used only for migrations and seeds.
 - Auth ([D12](docs/DECISIONS.md#d12)): our own JWT in NestJS.
   - Access token: 15 min, returned in the body, kept in memory in the frontend (never localStorage).
   - Refresh token: 7 days, in an httpOnly, Secure, SameSite=Lax cookie. Stored hashed in `refresh_tokens`, rotated on refresh.
@@ -28,7 +28,7 @@ Deadlines: all required features work online by 13 Dec 2026. 14 Dec is the buffe
 - API paths ([D21](docs/DECISIONS.md#d21)): follow docs/api.md. Singular document paths (`/quotation`, `/invoice`, `/receipt`). `PUT` for edit, submit, approve and reject.
 - Files: Supabase Storage bucket `company-assets`. Never write files to local disk.
 - Live updates ([D18](docs/DECISIONS.md#d18)): private Supabase Realtime broadcast to topics `user:<id>` and `admins`.
-  - Payload: ids and status only. The frontend refetches through our API.
+  - Payload: ids and status only, so no names or amounts leak. The frontend refetches through our API.
   - The backend signs a short-lived Supabase token (`GET /realtime/token`).
   - RLS on `realtime.messages` limits each user to their topics.
 - PDF: `@react-pdf/renderer` in the frontend, A4, Poppins font. No Thai text in PDFs for now ([D26](docs/DECISIONS.md#d26)).
@@ -64,13 +64,13 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - Every create, update, delete, submit, approve and reject writes an `activity_logs` row in the same transaction.
 - On submit, notify all admins. On approve or reject, notify the owner. Each notification = in-app row + LINE (if linked) + email.
 - Approve saves `template_snapshot`; PDFs of approved documents use it ([D29](docs/DECISIONS.md#d29)).
-- Totals and VAT are calculated in the backend only. Ignore totals sent by the client. Prices exclude VAT. Use Decimal and round to 2 places.
+- Totals and VAT are calculated in the backend only. Never use totals sent by the client: the DTOs have no total fields, so a total in the body is a 400. Prices exclude VAT. Use Decimal and round to 2 places.
 - Show dates as DD/MM/YYYY. Currency is THB.
 
 ## Code rules
 - Backend: one Nest module per feature. DTOs with class-validator. Global ValidationPipe with `whitelist` and `forbidNonWhitelisted`. Guards for JWT and roles. Check ownership in the service.
 - Enable row level security on every table, with no policies. Only the backend touches the database. The one exception is the realtime policies on `realtime.messages` ([D18](docs/DECISIONS.md#d18)).
-- Notifications ([D17](docs/DECISIONS.md#d17), [D20](docs/DECISIONS.md#d20)): `notify(tx, event)` writes in-app rows inside the transaction. After commit, LINE and email start in parallel with a 5 s timeout each, passed to `waitUntil` from `@vercel/functions`, so the response does not wait. A failed send is logged and never fails the request.
+- Notifications ([D17](docs/DECISIONS.md#d17), [D20](docs/DECISIONS.md#d20)): `notify(tx, event)` writes in-app rows inside the transaction. After commit, LINE and email start in parallel with a 5 s timeout each. They are passed to `waitUntil` from `@vercel/functions`, which keeps the function running after the response is sent, so the response does not wait. A failed send is logged and never fails the request.
 - Request logging middleware: method, path, status, duration in ms, user id.
 - No CORS needed in production (same-site via `/api`). Allow `FRONTEND_URL` only for local development.
 - Never commit `.env`. Add every new variable to `.env.example`.

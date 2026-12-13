@@ -3,8 +3,8 @@
 A web app for creating **quotations, invoices and receipts**, with approvals, notifications, user roles and A4 PDF printing. It is the test project for our cooperative senior project.
 
 - Live app: https://fms-frontend-bbtea.vercel.app
-- Live API and Swagger docs: https://fms-backend-bbtea.vercel.app/docs
-- Frontend: Next.js (App Router, TypeScript, Tailwind) in `frontend/`. Backend: NestJS (TypeScript) in `backend/`. Database: Supabase Postgres through Prisma.
+- Live API docs (Swagger, try every route in the browser): https://fms-backend-bbtea.vercel.app/docs
+- Storybook (every screen and the 3 PDFs on mock data): https://fms-storybook.vercel.app
 
 What it does:
 - A **User** creates quotations, invoices (directly, or from an approved quotation) and receipts (from an approved invoice), edits them while they are DRAFT or REJECTED, and submits them.
@@ -13,11 +13,69 @@ What it does:
 - Submit, approve and reject send notifications in the app, by LINE and by email, and the lists update live.
 - Every document prints as an A4 PDF. An Admin can change the colour, titles and sections of the print template under "Print template".
 
-Where to read more: `docs/api.md` (every endpoint, rules and error codes), `docs/schema.md` (tables), `docs/templates.md` (print layouts), `docs/DESIGN.md` (UI rules), `docs/DECISIONS.md` (why things are the way they are) and `docs/test-results/latest.md` (the last test run).
+## Tech stack
+
+| Part | What we use |
+| --- | --- |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Backend | NestJS 12, TypeScript, Swagger (`@nestjs/swagger`) for the API docs |
+| Database | PostgreSQL on Supabase (Singapore), through Prisma 7 |
+| Login | Our own JWT tokens: a 15-minute access token and a 7-day refresh token in a cookie |
+| Files and live updates | Supabase Storage (company logo) and Supabase Realtime (lists update by themselves) |
+| PDFs | `@react-pdf/renderer` in the browser, A4, Poppins font |
+| Notifications | In-app, LINE Messaging API and email (nodemailer over Gmail SMTP) |
+| Tests | Vitest (both apps), Supertest (backend end-to-end), Testing Library (frontend) |
+| Hosting | Vercel (region `sin1`, Singapore): frontend, backend and Storybook |
+
+The frontend calls the backend through its own `/api/*` path, which Next.js forwards to the backend. The browser sees one site, so the login cookie works without any cross-site setup.
+
+## Project structure
+
+```
+financial-management-system/
+├── frontend/            Next.js app
+│   ├── app/             pages (routes)
+│   ├── components/      screens, shared parts, PDFs (components/pdf/), with *.stories.tsx next to them
+│   ├── lib/             API client (api.ts) and typed calls per feature (<feature>-api.ts)
+│   └── .storybook/      Storybook setup and the mock API
+├── backend/             NestJS API
+│   ├── src/             one folder per feature (quotation, invoice, receipt, users, ...); shared helpers in common/
+│   ├── prisma/          schema.prisma, migrations/, seed.ts and seed-sample.ts
+│   ├── scripts/         role check and realtime listener
+│   └── test/            end-to-end tests
+├── docs/                project documents (see below)
+├── test/                test-report.mjs (npm run test:report)
+├── .github/workflows/   CI: lint, build and tests on every pull request
+└── docker-compose.yml   runs both apps in containers
+```
+
+## Documentation
+
+| File | What is in it |
+| --- | --- |
+| [docs/api.md](docs/api.md) | Every route, its rules and its error codes (the contract between frontend and backend) |
+| [docs/schema.md](docs/schema.md) | Every database table and column |
+| [docs/templates.md](docs/templates.md) | What the three PDFs show |
+| [docs/DESIGN.md](docs/DESIGN.md) | UI rules: fonts, colours, buttons, wording |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are (decisions D1 to D30) |
+| [docs/PLAN.md](docs/PLAN.md) | Who did what, and when |
+| [docs/LOG.md](docs/LOG.md) | Project log, newest first |
+| [docs/TEAM-WORKFLOW.md](docs/TEAM-WORKFLOW.md) | How we use git branches and pull requests |
+| [docs/LIVE-CHECKS.md](docs/LIVE-CHECKS.md) | What to click through on the live site |
+| [docs/test-results/latest.md](docs/test-results/latest.md) | The last full test run |
+| [docs/assignment/](docs/assignment/) | The original assignment |
 
 ## Setup guide
 
-This section covers the infrastructure: environment variables, Supabase, LINE and Vercel. Real values are never committed. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`, then fill them in.
+How to run the app on your own computer, from nothing. Deploying is under [Deploy](#deploy).
+
+### 0. Prerequisites
+- **Node.js 22** (20.9 or newer works) with npm 10 or newer. CI and the Docker images use Node 22.
+- **Git**.
+- A **Supabase** project (free tier is enough) for the database, the logo storage and live updates.
+- Optional: a **Gmail** account with an app password (email notifications), a **LINE** Messaging API channel (LINE notifications), **Docker** (to run in containers).
+
+Real secret values are never committed. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`, then fill them in as below.
 
 ### 1. Environment variables
 
@@ -27,8 +85,8 @@ This section covers the infrastructure: environment variables, Supabase, LINE an
 | --- | --- | --- | --- |
 | `NODE_ENV` | `development` locally. | Vercel sets `production` itself. | No |
 | `PORT` | Local port, `3001`. | Not needed on Vercel. | No |
-| `FRONTEND_URL` | Allowed CORS origin, for local development only (`http://localhost:3000`). Not used in production. | Not needed on Vercel. | No |
-| `DATABASE_URL` | Pooled Postgres connection, used by the app (transaction pooler, port 6543). No `?pgbouncer=true`. | Supabase > Connect > Transaction pooler. | Yes |
+| `FRONTEND_URL` | The frontend address the backend accepts cross-site calls from (CORS), for local development only (`http://localhost:3000`). Not used in production. | Not needed on Vercel. | No |
+| `DATABASE_URL` | Pooled Postgres connection used by the app: a pooler shares a few database connections between many short requests (transaction pooler, port 6543). No `?pgbouncer=true`. | Supabase > Connect > Transaction pooler. | Yes |
 | `DIRECT_URL` | Direct connection (port 5432), for migrations and the seed only. | Supabase > Connect > Session pooler. | Yes |
 | `JWT_ACCESS_SECRET` | Signs the 15-minute access tokens. | Make a long random value: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` | Yes |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | The first ADMIN account, made by `npm run db:seed`. | You choose. Local only, not needed on Vercel. | Password: yes |
@@ -71,22 +129,11 @@ The `NEXT_PUBLIC_` values are read when the app is built, so rebuild or redeploy
 4. Messaging API tab: set the webhook URL to `<backend URL>/line/webhook`. Use the backend URL itself, not the frontend's `/api`. Turn on "Use webhook".
 5. In LINE Official Account Manager > Response settings, turn off auto-response and response hours, so the bot's own replies do not get in the way of linking.
 
-### 4. Vercel
-- Three projects. The app projects use the function region `sin1`:
-  - fms-backend: root directory `backend`. Add every backend variable above except `NODE_ENV`, `PORT`, `FRONTEND_URL`, `SEED_*` and `SUPABASE_PUBLISHABLE_KEY`. Set `APP_URL` to the frontend URL.
-  - fms-frontend: root directory `frontend`. Add `BACKEND_URL` (the backend URL), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-  - fms-storybook (static, https://fms-storybook.vercel.app): root directory `frontend`, build command `npm run build-storybook`, output directory `storybook-static`. No environment variables.
-- Only `main` deploys ([D14](docs/DECISIONS.md#d14)). Each project has an Ignored Build Step (Settings > Git) that skips every other branch, added after we hit the limit of 100 deployments a day on 13 Dec.
-- Redeploy after changing any variable. A running deployment does not pick up new values.
-- Migrations are not run on deploy. Run `npm run db:migrate` from `backend/` after merging a new migration.
+### 4. Network note
+- Some networks, such as eduroam and other university Wi-Fi, block the Postgres ports: the connection opens, then nothing comes back. Use a phone hotspot for local database work.
+- In `frontend/.env.local`, set `BACKEND_URL=http://localhost:3001`. The backend runs on port 3001 and the frontend on port 3000.
 
-### 5. Local development
-- Some networks, such as eduroam, block the Postgres ports: the connection opens, then nothing comes back. Use a phone hotspot for local database work.
-- In `frontend/.env.local`, set `BACKEND_URL=http://localhost:3001`. Run the backend on port 3001 and the frontend on port 3000.
-
-### 6. Get the code, create the tables and run it
-
-You need Node.js 22 (20.9 or newer works), Git and the Supabase project from step 2.
+### 5. Get the code, create the tables and run it
 
 ```bash
 git clone https://github.com/ppanturat/financial-management-system.git
@@ -98,8 +145,8 @@ cd frontend && npm install && cd ..
 Fill in `backend/.env` and `frontend/.env.local` (step 1), then in `backend/`:
 
 ```bash
-npm run db:migrate        # creates the tables (uses DIRECT_URL)
-npm run db:seed           # creates the first admin and an empty company profile
+npm run db:migrate        # creates the tables (applies every migration; uses DIRECT_URL)
+npm run db:seed           # creates the first admin (SEED_ADMIN_*) and an empty company profile
 ```
 
 Run the app in two terminals:
@@ -114,7 +161,9 @@ cd frontend && npm run dev
 
 Open http://localhost:3000 and sign in with the first admin (`SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`) or a sample account below.
 
-**Checks** (run each in `backend/` or `frontend/`):
+### 6. Run the checks and tests
+
+Run each in `backend/` or `frontend/`:
 
 | What | Command |
 | --- | --- |
@@ -161,12 +210,14 @@ Sign in as a User to see only your own documents. Sign in as an Admin to see eve
 | Problem | What to do |
 | --- | --- |
 | `Cannot find type definition file for 'node'` or `'vitest/globals'` in VS Code | Dependencies are missing. Run `npm install` in that folder, then restart the TypeScript server. |
-| Database connection times out on university Wi-Fi | The network blocks Postgres. Use a phone hotspot. |
+| Database connection times out (`db:migrate`, the seed or the backend hangs, then fails) | The network blocks the Postgres ports 5432 and 6543, as university Wi-Fi often does. Use a phone hotspot or another network. |
+| `Error: listen EADDRINUSE: address already in use :::3001` (or `Port 3000 is in use`) | Another program, often an old dev server, has the port. Stop it: on Windows `netstat -ano \| findstr :3001`, then `taskkill /PID <pid> /F`; on macOS or Linux `lsof -i :3001`, then `kill <pid>`. |
 | `Failed to fetch ... from Google Fonts` during `npm run build` | The network blocks Google Fonts. Use another network. |
 | Login works but pages show "couldn't load" | The backend is not running, or `BACKEND_URL` is wrong. |
 | `npm run db:seed:sample` says admin not found | Run `npm run db:seed` first. |
 | Logo upload returns 503 | `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing in the backend environment. |
-| A merge changed `package-lock.json` for no reason | Install with `npm ci`. Use `npm install <package>` only to add a package on purpose. |
+| `npm ci` fails with "package.json and package-lock.json are not in sync" | Someone changed `package.json` without updating the lock file. Run `npm install` in that folder once and commit the new `package-lock.json`. |
+| A merge changed `package-lock.json` for no reason | Install with `npm ci`, which follows the lock file exactly. Use `npm install <package>` only to add a package on purpose. |
 
 ## Storybook
 
@@ -200,3 +251,14 @@ Runs the backend and frontend in containers. The database stays on Supabase, so 
 Notes:
 - Migrations are not run on start. Apply them from `backend/` with `npm run db:migrate`.
 - The refresh cookie is `Secure`. Chrome and Firefox accept it on `http://localhost`, but Safari does not, so use Chrome or Firefox.
+
+## Deploy
+
+Hosted on Vercel. Pushing to `main` deploys all three projects; nothing else does.
+- Three projects. The app projects use the function region `sin1`:
+  - fms-backend: root directory `backend`. Add every backend variable from step 1 of the setup guide except `NODE_ENV`, `PORT`, `FRONTEND_URL`, `SEED_*` and `SUPABASE_PUBLISHABLE_KEY`. Set `APP_URL` to the frontend URL.
+  - fms-frontend: root directory `frontend`. Add `BACKEND_URL` (the backend URL), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+  - fms-storybook (static, https://fms-storybook.vercel.app): root directory `frontend`, build command `npm run build-storybook`, output directory `storybook-static`. No environment variables.
+- Only `main` deploys ([D14](docs/DECISIONS.md#d14)). Each project has an Ignored Build Step (Settings > Git: a command that tells Vercel to skip a build) that skips every other branch, added after we hit the limit of 100 deployments a day on 13 Dec.
+- Redeploy after changing any variable. A running deployment does not pick up new values.
+- Migrations are not run on deploy. Run `npm run db:migrate` from `backend/` after merging a new migration.

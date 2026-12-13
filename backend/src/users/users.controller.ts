@@ -65,7 +65,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Create a user',
     description:
-      'Admin only. Email is trimmed and lowercased (409 if taken). Password 8 to 72 characters, stored as a bcrypt hash.',
+      'Admin only. Email is trimmed and lowercased (409 if taken). Password 8 to 72 characters, stored only as a bcrypt hash (one-way: it cannot be read back).',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',
@@ -84,7 +84,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Update a user',
     description:
-      'Admin only. Change name, email, role, isActive or password. An Admin cannot deactivate themselves or change their own role (400). Deactivating or changing the password signs the user out everywhere.',
+      'Admin only. Change name, email, role, isActive or password. An Admin cannot deactivate themselves or change their own role (400). Deactivating, changing the role or changing the password signs the user out everywhere.',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',

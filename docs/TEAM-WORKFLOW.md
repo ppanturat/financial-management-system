@@ -11,10 +11,10 @@
 3. Open Claude Code in the repo folder with `claude`
 
 ## Finishing a piece
-1. Build, lint and tests pass (`npm run build`, `npm run lint`, `npm test` in each app you changed).
+1. Build, lint and tests pass (`npm run build`, `npm run lint`, `npm test` in each app you changed, and `npm run test:e2e` in `backend/`).
 2. Ask Claude Code: "Commit my changes with a clear message and push this branch."
 3. On GitHub, open a pull request into `main`.
-4. CI must pass before merge. It runs on every pull request into `main` (`.github/workflows/ci.yml`).
+4. CI (the automatic checks on GitHub: lint, build and tests) must pass before merge. It runs on every pull request into `main` (`.github/workflows/ci.yml`).
 5. A reviews and merges (or B if A is busy).
 6. Delete the branch after merging.
 

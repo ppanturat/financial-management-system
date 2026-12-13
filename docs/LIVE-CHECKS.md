@@ -1,5 +1,7 @@
 # Live checks
 
+A click-through test of the live site as an Admin and as a User, done by hand before the demo. Automated tests are in the README ("Run the checks and tests").
+
 Run on the live site, **in order**: later tests use documents made earlier. Copy values from the **Type this** column.
 
 Write `PASS` or `FAIL` in the last column. For a fail, add the message you saw under the table and tell the owner at once (A = Dear, B = Risa, C = P).

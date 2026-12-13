@@ -17,14 +17,14 @@ Goal: every required feature works on the live site by the night of 13 Dec. 14 D
 ## A: Dear (lead)
 Owns: setup, schema and migrations, auth, users, approval flow, activity logs, quotations, app layout, LINE linking and sending, Swagger, Dockerfile, `.env.example`, deployment, and all shared files (CLAUDE.md).
 - Thu 10
-  - [x] Repo created, B and C invited, starter files pushed
+  - [x] Repo created, B and C invited, starter files pushed ([PR #3](https://github.com/ppanturat/financial-management-system/pull/3))
   - [x] Supabase project (Singapore), Vercel account
-  - [x] Scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin (also the RLS migration)
-  - [x] Both apps deployed on Vercel, frontend calls backend `/health` (fms-backend, fms-frontend, sin1)
+  - [x] Scaffold `frontend/` and `backend/`, Prisma schema, first migration, seed one admin (also the RLS migration) ([PR #3](https://github.com/ppanturat/financial-management-system/pull/3))
+  - [x] Both apps deployed on Vercel, frontend calls backend `/health` (fms-backend, fms-frontend, sin1) ([PR #3](https://github.com/ppanturat/financial-management-system/pull/3); Vercel build fixes [PR #5](https://github.com/ppanturat/financial-management-system/pull/5), [PR #6](https://github.com/ppanturat/financial-management-system/pull/6))
   - [x] Decide [D12](DECISIONS.md#d12), [D17](DECISIONS.md#d17), [D18](DECISIONS.md#d18), [D20](DECISIONS.md#d20), [D21](DECISIONS.md#d21)
   - [x] Supabase: check JWT Keys for a usable shared secret ([D18](DECISIONS.md#d18)), note it for Sat (legacy shared secret exists, saved privately)
 - Fri 11
-  - [x] Login, refresh cookie, logout, roles, guards, `/api` rewrite ([D12](DECISIONS.md#d12)) (by noon) (done Thu 10)
+  - [x] Login, refresh cookie, logout, roles, guards, `/api` rewrite ([D12](DECISIONS.md#d12)) (by noon) (done Thu 10, [PR #7](https://github.com/ppanturat/financial-management-system/pull/7))
   - [x] Stub `notify()` writing in-app rows only ([D20](DECISIONS.md#d20)) (morning) ([PR #15](https://github.com/ppanturat/financial-management-system/pull/15)) (checked online 12 Dec)
   - [x] App layout and navigation (by noon) ([PR #16](https://github.com/ppanturat/financial-management-system/pull/16)) (merged, check online)
   - [x] Admin user management (API [PR #28](https://github.com/ppanturat/financial-management-system/pull/28), screen [PR #30](https://github.com/ppanturat/financial-management-system/pull/30)) (merged, check online)
@@ -38,7 +38,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
   - [x] (Optional, spec 9) Dashboard: `GET /dashboard` and the dashboard page ([D28](DECISIONS.md#d28)), plus the header bell with unread badge and a UX review of every screen ([PR #55](https://github.com/ppanturat/financial-management-system/pull/55)) (merged, check online)
 - Sun 13
   - [x] Permission and input validation check, response time check (<300 ms) (review and fixes in [PR #52](https://github.com/ppanturat/financial-management-system/pull/52); permissions and response time checked online 12 Dec in [PR #50](https://github.com/ppanturat/financial-management-system/pull/50): 403s ok, 50 to 185 ms when warm, 400 to 1,140 ms on a cold start)
-  - [x] Swagger at `/docs`, Dockerfile, `.env.example` (Dockerfiles and `docker-compose.yml` in [PR #49](https://github.com/ppanturat/financial-management-system/pull/49))
+  - [x] Swagger at `/docs`, Dockerfile, `.env.example` (Swagger in [PR #3](https://github.com/ppanturat/financial-management-system/pull/3), detail in [PR #65](https://github.com/ppanturat/financial-management-system/pull/65), live page fixed in [PR #67](https://github.com/ppanturat/financial-management-system/pull/67); Dockerfiles and `docker-compose.yml` in [PR #49](https://github.com/ppanturat/financial-management-system/pull/49))
   - [x] Approved documents keep their template ([D29](DECISIONS.md#d29), [PR #59](https://github.com/ppanturat/financial-management-system/pull/59))
   - [x] Null guard and spec type fixes ([PR #59](https://github.com/ppanturat/financial-management-system/pull/59))
   - [x] (Optional) Storybook, deployed ([D30](DECISIONS.md#d30), [PR #60](https://github.com/ppanturat/financial-management-system/pull/60))
@@ -92,10 +92,10 @@ Multi-language, payment gateway.
 
 ## Deliverables (spec section 10)
 - [x] Source code, database schema ([PR #3](https://github.com/ppanturat/financial-management-system/pull/3); schema changes since are in docs/LOG.md)
-- [x] Swagger / OpenAPI docs (served at `/docs`; C is adding detail)
+- [x] Swagger / OpenAPI docs, served at `/docs` ([PR #3](https://github.com/ppanturat/financial-management-system/pull/3); detail by C in [PR #65](https://github.com/ppanturat/financial-management-system/pull/65); live page fixed in [PR #67](https://github.com/ppanturat/financial-management-system/pull/67))
 - [x] Dockerfile, `.env.example` ([PR #49](https://github.com/ppanturat/financial-management-system/pull/49) Docker; [PR #3](https://github.com/ppanturat/financial-management-system/pull/3) `.env.example`)
 - [x] Setup guide (README) ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64))
 - Sample data and print templates:
-  - [x] Print templates done: [templates.md](templates.md), [D24](DECISIONS.md#d24), [D29](DECISIONS.md#d29)
+  - [x] Print templates done: [templates.md](templates.md), [D24](DECISIONS.md#d24), [D29](DECISIONS.md#d29) (PDFs [PR #21](https://github.com/ppanturat/financial-management-system/pull/21), editor [PR #56](https://github.com/ppanturat/financial-management-system/pull/56), snapshots [PR #59](https://github.com/ppanturat/financial-management-system/pull/59))
   - [x] Sample data (C) (seed [PR #64](https://github.com/ppanturat/financial-management-system/pull/64))
 - [ ] Demo video or live deployment link

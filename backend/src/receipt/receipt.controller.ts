@@ -101,10 +101,14 @@ export class ReceiptController {
   @Get(':id')
   @ApiOperation({
     summary: 'Get one receipt',
-    description: '404 if it is not yours (Admins see all).',
+    description:
+      'A User gets 403 if it belongs to another user (Admins see all).',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',
+  })
+  @ApiForbiddenResponse({
+    description: 'A User asked for a document of another user',
   })
   @ApiNotFoundResponse({
     description: 'Not found, or not visible to this user',

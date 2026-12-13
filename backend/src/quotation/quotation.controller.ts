@@ -50,7 +50,7 @@ export class QuotationController {
   @ApiOperation({
     summary: 'Create a quotation',
     description:
-      'Creates a DRAFT quotation with its items. The number (Q-YYYYMMDD-####), VAT and totals are made by the backend; any totals sent are ignored. The subtotal must be above 0 (D27).',
+      'Creates a DRAFT quotation with its items. The number (Q-YYYYMMDD-####), VAT and totals are made by the backend; a total in the body is refused (400). The subtotal must be above 0, but one free line is fine (D27).',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',
@@ -96,10 +96,13 @@ export class QuotationController {
   @ApiOperation({
     summary: 'Get one quotation',
     description:
-      'With items, invoicedSubtotal and remainingSubtotal (what is left to invoice, D22). 404 if it is not yours (Admins see all).',
+      'With items, invoicedSubtotal and remainingSubtotal (what is left to invoice, D22). A User gets 403 if it belongs to another user (Admins see all).',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',
+  })
+  @ApiForbiddenResponse({
+    description: 'A User asked for a document of another user',
   })
   @ApiNotFoundResponse({
     description: 'Not found, or not visible to this user',

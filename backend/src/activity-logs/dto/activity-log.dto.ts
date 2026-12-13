@@ -37,7 +37,7 @@ export class ActivityLogQueryDto extends PickType(DocListQueryDto, [
 
   @ApiPropertyOptional({
     example: '2026-12-01',
-    description: 'First Bangkok day to include (D16)',
+    description: 'First day to include, YYYY-MM-DD in Thai time (UTC+7, D16)',
   })
   @IsOptional()
   @Transform(blankToUndefined)
@@ -46,7 +46,8 @@ export class ActivityLogQueryDto extends PickType(DocListQueryDto, [
 
   @ApiPropertyOptional({
     example: '2026-12-12',
-    description: 'Last Bangkok day to include, whole day (D16)',
+    description:
+      'Last day to include, the whole day, YYYY-MM-DD in Thai time (UTC+7, D16)',
   })
   @IsOptional()
   @Transform(blankToUndefined)
@@ -55,7 +56,7 @@ export class ActivityLogQueryDto extends PickType(DocListQueryDto, [
 }
 
 export class ActivityLogResponse {
-  @ApiProperty() id: string;
+  @ApiProperty({ example: '8b3f2c1e-5d4a-4c7e-9a1b-2c3d4e5f6a7b' }) id: string;
 
   @ApiProperty({
     example: 'SUBMIT',
@@ -67,7 +68,11 @@ export class ActivityLogResponse {
   @ApiProperty({ enum: DocType, nullable: true, type: String })
   docType: DocType | null;
 
-  @ApiProperty({ nullable: true, type: String })
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: '8b3f2c1e-5d4a-4c7e-9a1b-2c3d4e5f6a7b',
+  })
   docId: string | null;
 
   @ApiProperty({
@@ -89,13 +94,16 @@ export class ActivityLogResponse {
   })
   details: unknown;
 
-  @ApiProperty({ description: 'ISO time (UTC)' })
+  @ApiProperty({
+    description: 'ISO time (UTC)',
+    example: '2026-12-11T03:15:00.000Z',
+  })
   createdAt: string;
 }
 
 export class ActivityLogListResponse {
   @ApiProperty({ type: [ActivityLogResponse] }) data: ActivityLogResponse[];
-  @ApiProperty() total: number;
-  @ApiProperty() page: number;
-  @ApiProperty() pageSize: number;
+  @ApiProperty({ example: 42 }) total: number;
+  @ApiProperty({ example: 1 }) page: number;
+  @ApiProperty({ example: 20 }) pageSize: number;
 }

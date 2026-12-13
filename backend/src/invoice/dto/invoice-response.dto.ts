@@ -9,8 +9,8 @@ import { DocStatus } from '../../generated/prisma/client.js';
  * YYYY-MM-DD, timestamps are ISO 8601.
  */
 export class InvoiceItemResponse {
-  @ApiProperty() lineNo: number;
-  @ApiProperty() description: string;
+  @ApiProperty({ example: 1 }) lineNo: number;
+  @ApiProperty({ example: 'Website design' }) description: string;
   @ApiProperty({ example: '1.00' }) quantity: string;
   @ApiProperty({ example: '10000.00' }) unitPrice: string;
   @ApiProperty({ example: '10000.00' }) lineTotal: string;
@@ -18,19 +18,41 @@ export class InvoiceItemResponse {
 
 /** One row of GET /invoice: everything in the detail except the items. */
 export class InvoiceListItemResponse {
-  @ApiProperty() id: string;
+  @ApiProperty({ example: '8b3f2c1e-5d4a-4c7e-9a1b-2c3d4e5f6a7b' }) id: string;
   @ApiProperty({ example: 'INV-20261211-0001' }) number: string;
   @ApiProperty({ enum: DocStatus }) status: DocStatus;
-  @ApiProperty({ type: String, nullable: true }) quotationId: string | null;
-  @ApiProperty({ type: String, nullable: true }) quotationNumber: string | null;
-  @ApiProperty() customerName: string;
-  @ApiProperty({ type: String, nullable: true }) customerAddress: string | null;
-  @ApiProperty({ type: String, nullable: true }) customerContact: string | null;
-  @ApiProperty({ type: String, nullable: true }) customerTaxId: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '8b3f2c1e-5d4a-4c7e-9a1b-2c3d4e5f6a7b',
+  })
+  quotationId: string | null;
+  @ApiProperty({ type: String, nullable: true, example: 'Q-20261211-0001' })
+  quotationNumber: string | null;
+  @ApiProperty({ example: 'Siam Trading Co., Ltd.' }) customerName: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '99 Sukhumvit Rd, Khlong Toei, Bangkok 10110',
+  })
+  customerAddress: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Khun Malee, 081-234-5678',
+  })
+  customerContact: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '0105551234567' })
+  customerTaxId: string | null;
   @ApiProperty({ example: '2026-12-11' }) issueDate: string;
   @ApiProperty({ example: '2027-01-10' }) dueDate: string;
-  @ApiProperty() paymentTerms: string;
-  @ApiProperty({ type: String, nullable: true }) notes: string | null;
+  @ApiProperty({ example: 'Net 30' }) paymentTerms: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Price valid for 30 days',
+  })
+  notes: string | null;
   @ApiProperty({ example: '7.00' }) vatRate: string;
   @ApiProperty({ example: '10000.00' }) subtotal: string;
   @ApiProperty({ example: '700.00' }) vatAmount: string;
@@ -49,10 +71,20 @@ export class InvoiceListItemResponse {
   @ApiProperty({ type: UserRefResponse }) createdBy: UserRefResponse;
   @ApiProperty({ type: UserRefResponse, nullable: true })
   approvedBy: UserRefResponse | null;
-  @ApiProperty({ type: String, nullable: true }) approvedAt: string | null;
-  @ApiProperty({ type: String, nullable: true }) rejectReason: string | null;
-  @ApiProperty() createdAt: string;
-  @ApiProperty() updatedAt: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '2026-12-12T04:30:00.000Z',
+  })
+  approvedAt: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Please add the delivery fee',
+  })
+  rejectReason: string | null;
+  @ApiProperty({ example: '2026-12-11T03:15:00.000Z' }) createdAt: string;
+  @ApiProperty({ example: '2026-12-11T03:15:00.000Z' }) updatedAt: string;
 }
 
 /** Response of POST /invoice and GET /invoice/:id. */
@@ -71,7 +103,7 @@ export class InvoiceResponse extends InvoiceListItemResponse {
 export class InvoiceListResponse {
   @ApiProperty({ type: [InvoiceListItemResponse] })
   data: InvoiceListItemResponse[];
-  @ApiProperty() total: number;
-  @ApiProperty() page: number;
-  @ApiProperty() pageSize: number;
+  @ApiProperty({ example: 42 }) total: number;
+  @ApiProperty({ example: 1 }) page: number;
+  @ApiProperty({ example: 20 }) pageSize: number;
 }

@@ -1,6 +1,6 @@
 # Print templates (A4)
 
-Converted from docs/assignment/Financial_Document_Templates.docx.
+What the three A4 PDFs (quotation, invoice, receipt) show, converted from docs/assignment/Financial_Document_Templates.docx. The code is in `frontend/components/pdf/`.
 - Values in [brackets] come from company_settings or the document.
 - All three share the same header: logo top left, company details beside or below it.
 - Optional header_text and footer_text come from settings.

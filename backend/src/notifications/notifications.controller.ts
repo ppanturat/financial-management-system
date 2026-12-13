@@ -37,7 +37,7 @@ export class NotificationsController {
   @ApiOperation({
     summary: 'List my notifications',
     description:
-      'Newest first, paged. unread=true lists unread only (the unread count is total of unread=true&pageSize=1). Everyone, Admins included, sees only their own.',
+      'Newest first, paged. unread=true lists unread only. To get just the unread count, call ?unread=true&pageSize=1 and read total. Everyone, Admins included, sees only their own.',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',

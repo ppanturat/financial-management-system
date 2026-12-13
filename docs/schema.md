@@ -1,9 +1,11 @@
 # Database schema
 
-Postgres on Supabase, managed with Prisma. Changes go through A only.
-- All ids are UUID.
+Every table in the Postgres database (hosted on Supabase). Prisma, the database library, defines them in `backend/prisma/schema.prisma` and changes them through migrations in `backend/prisma/migrations/`. Changes go through A only.
+- All ids are UUIDs (random unique ids).
 - All tables have `created_at` and `updated_at` unless noted.
-- Money is `numeric(12,2)`.
+- Money is `numeric(12,2)`: exact decimals, never floating point.
+- Row level security (RLS) is on for every table, with no policies, so only the backend can read or write them.
+- In the notes: PK = primary key (the row's id). FK = foreign key (points to a row in another table). `timestamptz` = date and time with time zone, stored in UTC. `jsonb` = a JSON value.
 
 ## Enums
 - `role`: ADMIN, USER
@@ -25,11 +27,12 @@ Postgres on Supabase, managed with Prisma. Changes go through A only.
 | line_link_expires_at | timestamptz | nullable, code expiry (10 min after issue) |
 
 ## refresh_tokens
+One row per refresh token. A refresh (which replaces the token), logout, a password or role change and deactivation set `revoked_at`.
 | column | type | notes |
 | --- | --- | --- |
 | id | uuid | PK |
 | user_id | uuid | FK users |
-| token_hash | text | |
+| token_hash | text | SHA-256 of the token; the token itself is never stored |
 | expires_at | timestamptz | |
 | revoked_at | timestamptz | nullable |
 
@@ -47,11 +50,12 @@ Postgres on Supabase, managed with Prisma. Changes go through A only.
 | template_config | jsonb | default `{}`. Print template options ([D24](DECISIONS.md#d24)): `accentColor`, `titles`, `showLogo`, `showBankDetails`, `showNotes`, `showSignatures`, `terms`. `{}` = built-in look. |
 
 ## document_counters
+Gives each document its number (`Q-`, `INV-` or `RC-`, the Bangkok date, then a 4-digit count that starts again each day).
 | column | type | notes |
 | --- | --- | --- |
 | doc_type | doc_type | PK part |
 | date | date | PK part |
-| last_number | int | incremented in a transaction |
+| last_number | int | the last number given out that day; raised by one in the same transaction that creates the document |
 
 ## Shared customer and approval columns
 Quotations, invoices and receipts all have:

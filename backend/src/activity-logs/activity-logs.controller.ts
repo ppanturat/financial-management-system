@@ -30,7 +30,7 @@ export class ActivityLogsController {
   @ApiOperation({
     summary: 'List the activity log',
     description:
-      'Admin only. Newest first, paged. Filters: docType, docId, actorId, and from/to dates (Bangkok business days, D16). Every create, update, delete, submit, approve, reject, login and user change writes one row.',
+      'Admin only. Newest first, paged. Filters: docType, docId, actorId, and from/to dates (calendar days in Thai time, UTC+7, D16). Every create, update, delete, submit, approve, reject, login and user change writes one row.',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',

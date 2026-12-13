@@ -1,4 +1,4 @@
-// TODO: use the status type from lib/api.ts once it exists there.
+// The four statuses every document has (docs/api.md). lib/invoice-api.ts re-exports this type.
 export type DocumentStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
 
 // DESIGN.md "Status colours": text / background / dot.

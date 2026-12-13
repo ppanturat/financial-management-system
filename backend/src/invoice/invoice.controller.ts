@@ -50,7 +50,7 @@ export class InvoiceController {
   @ApiOperation({
     summary: 'Create an invoice',
     description:
-      'Creates a DRAFT invoice with its items. The number (INV-YYYYMMDD-####) and all totals are made by the backend; any totals sent are ignored. The invoice belongs to the caller.',
+      'Creates a DRAFT invoice with its items. The number (INV-YYYYMMDD-####) and all totals are made by the backend; a total in the body is refused (400). The invoice belongs to the caller.',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',
@@ -80,6 +80,14 @@ export class InvoiceController {
   })
   @ApiBadRequestResponse({
     description: 'Validation failed. The message lists every problem',
+  })
+  @ApiForbiddenResponse({
+    description: 'The quotation belongs to another user',
+  })
+  @ApiNotFoundResponse({ description: 'Quotation not found' })
+  @ApiConflictResponse({
+    description:
+      'The quotation is not APPROVED, or its invoices that are not REJECTED would add up to more than its subtotal (D22)',
   })
   @ApiBody({ type: FromQuotationDto, required: false })
   @ApiCreatedResponse({
@@ -121,10 +129,13 @@ export class InvoiceController {
   @ApiOperation({
     summary: 'Get one invoice',
     description:
-      'With items and, for an invoice made from a quotation, its quotation number. 404 if it is not yours (Admins see all).',
+      'With items and, for an invoice made from a quotation, its quotation number. A User gets 403 if it belongs to another user (Admins see all).',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',
+  })
+  @ApiForbiddenResponse({
+    description: 'A User asked for a document of another user',
   })
   @ApiNotFoundResponse({
     description: 'Not found, or not visible to this user',

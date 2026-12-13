@@ -124,9 +124,9 @@ export class TemplateTitlesResponse {
 export class TemplateConfigResponse {
   @ApiProperty({ example: DEFAULT_ACCENT }) accentColor: string;
   @ApiProperty({ type: TemplateTitlesResponse }) titles: TemplateTitlesResponse;
-  @ApiProperty() showLogo: boolean;
-  @ApiProperty() showBankDetails: boolean;
-  @ApiProperty() showNotes: boolean;
-  @ApiProperty() showSignatures: boolean;
-  @ApiProperty({ type: String, nullable: true }) terms: string | null;
+  @ApiProperty({ example: true }) showLogo: boolean;
+  @ApiProperty({ example: true }) showBankDetails: boolean;
+  @ApiProperty({ example: true }) showNotes: boolean;
+  @ApiProperty({ example: true }) showSignatures: boolean;
+  @ApiProperty({ type: String, nullable: true, example: 'Payment within 30 days.' }) terms: string | null;
 }
