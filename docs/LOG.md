@@ -52,6 +52,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 ### C (P)
 **Done**
+- Backend part of the template editor fixes ([PR #63](https://github.com/ppanturat/financial-management-system/pull/63)): [PR #62](https://github.com/ppanturat/financial-management-system/pull/62) was merged without its backend files, so on main the editor refused Thai text but the API still accepted it, `null` was still reset quietly, and the settings save was still not locked. This PR adds them: `backend/src/settings/settings.service.ts`, `template-config.ts`, `dto/template-config.dto.ts`, `template-config.spec.ts` and `backend/test/settings.e2e-spec.ts` (what the fixes do is under "Template editor fixes" below). Backend at 619 unit and 170 e2e tests passing.
 - Per-company print template editor ([D24](DECISIONS.md#d24), [PR #56](https://github.com/ppanturat/financial-management-system/pull/56)):
   - New admin page `/settings/template` (in the nav as "Print template"). It sets the accent colour, the three document titles, four on/off sections (logo, bank details, notes, signature lines) and an optional Terms block. A live PDF preview shows a sample quotation, invoice or receipt as you type. Save sends only what changed. Reset to defaults fills the form and waits for Save.
   - The colour must keep white text readable (contrast 4.5:1 or more), so a pale colour is refused. The DRAFT watermark always stays.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   contrastWithWhite,
   DEFAULT_TEMPLATE_CONFIG,
+  hasUnsupportedText,
   isReadableAccent,
   mergeTemplateConfig,
   resolveTemplateConfig,
@@ -72,5 +73,29 @@ describe('mergeTemplateConfig', () => {
 
   it('works on an empty stored value', () => {
     expect(mergeTemplateConfig({}, {})).toEqual(DEFAULT_TEMPLATE_CONFIG);
+  });
+});
+
+describe('hasUnsupportedText (D26: Poppins has no Thai)', () => {
+  it.each([
+    'QUOTATION',
+    'Tax invoice / Facture',
+    'café è ñ đ',
+    'Pay within 15 days – 50% (THB 1,000.00) #1 & more',
+    '© ABC Co., Ltd. ® ™',
+    'Line one\nLine two',
+  ])('allows %j', (text) => {
+    expect(hasUnsupportedText(text)).toBe(false);
+  });
+
+  it.each([
+    ['Thai letters', 'ใบเสร็จ'],
+    ['the baht sign', 'Total ฿100'],
+    ['Chinese', '报价单'],
+    ['Cyrillic', 'Счёт'],
+    ['an emoji', 'Thanks \u{1F600}'],
+    ['Thai mixed into English', 'Invoice ใบ'],
+  ])('refuses %s', (_label, text) => {
+    expect(hasUnsupportedText(text)).toBe(true);
   });
 });
