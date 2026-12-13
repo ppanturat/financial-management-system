@@ -14,7 +14,9 @@ import {
   ApiCreatedResponse,
   ApiExcludeEndpoint,
   ApiNoContentResponse,
+  ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { CurrentUser, Public, type AuthUser } from '../auth/index.js';
@@ -30,6 +32,14 @@ export class LineController {
 
   /** A 6-character code, valid 10 minutes, that the user sends to our LINE account (D13). */
   @Post('link-code')
+  @ApiOperation({
+    summary: 'Get a LINE link code',
+    description:
+      'Makes a 6-character code valid for 10 minutes. The user sends it to the LINE Official Account to link their account. A new code replaces the old one.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiBearerAuth()
   @ApiCreatedResponse({ type: LinkCodeResponseDto })
   linkCode(@CurrentUser() user: AuthUser): Promise<LinkCodeResponseDto> {
@@ -37,6 +47,13 @@ export class LineController {
   }
 
   @Delete('link')
+  @ApiOperation({
+    summary: 'Unlink LINE',
+    description: 'Removes the saved LINE user id of the caller.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @HttpCode(204)
   @ApiBearerAuth()
   @ApiNoContentResponse({ description: 'LINE unlinked' })

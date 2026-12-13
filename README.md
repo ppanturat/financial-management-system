@@ -13,7 +13,7 @@ What it does:
 - Submit, approve and reject send notifications in the app, by LINE and by email, and the lists update live.
 - Every document prints as an A4 PDF. An Admin can change the colour, titles and sections of the print template under "Print template".
 
-Where to read more: `docs/api.md` (every endpoint, rules and error codes), `docs/schema.md` (tables), `docs/templates.md` (print layouts), `docs/DESIGN.md` (UI rules) and `docs/DECISIONS.md` (why things are the way they are).
+Where to read more: `docs/api.md` (every endpoint, rules and error codes), `docs/schema.md` (tables), `docs/templates.md` (print layouts), `docs/DESIGN.md` (UI rules), `docs/DECISIONS.md` (why things are the way they are) and `docs/test-results/latest.md` (the last test run).
 
 ## Setup guide
 
@@ -120,11 +120,12 @@ Open http://localhost:3000 and sign in with the first admin (`SEED_ADMIN_EMAIL` 
 | --- | --- |
 | Lint | `npm run lint` |
 | Build | `npm run build` |
-| Backend unit tests | `npm test` |
+| Unit tests (backend), unit and component tests (frontend) | `npm test` |
 | Backend end-to-end tests (real HTTP, database stubbed) | `npm run test:e2e` |
 | Role check (User and Admin against a running backend with sample data) | backend `npm run check:roles` |
+| Everything above in one go, written to `docs/test-results/` | `npm run test:report` (add `-- --roles` for the role check) |
 
-GitHub Actions runs lint, build and the unit tests on every pull request into `main`.
+GitHub Actions runs lint, build and the tests (backend unit and e2e, frontend unit) on every pull request into `main`. `docs/test-results/latest.md` holds the last full run and `history.csv` one line per run. The Swagger docs are at `/docs` on the backend; the test `backend/test/swagger.e2e-spec.ts` fails if a route has no summary or misses its error answers.
 
 ### 7. Sample data (optional)
 

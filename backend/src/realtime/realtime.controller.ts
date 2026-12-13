@@ -2,8 +2,10 @@ import { Controller, Get } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
+  ApiOperation,
   ApiServiceUnavailableResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser, type AuthUser } from '../auth/index.js';
 import { RealtimeTokenResponse } from './dto/realtime-token.response.js';
@@ -17,6 +19,14 @@ export class RealtimeController {
 
   /** Any logged-in user: a 1-hour Supabase token for the private channels (D18). */
   @Get('token')
+  @ApiOperation({
+    summary: 'Get a live-updates token',
+    description:
+      'A Supabase token for this user, valid 1 hour. The frontend uses it to subscribe to the private channels user:<id> and admins (D18).',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiOkResponse({ type: RealtimeTokenResponse })
   @ApiServiceUnavailableResponse({
     description: 'SUPABASE_JWT_SECRET is not set',

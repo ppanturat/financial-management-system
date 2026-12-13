@@ -19,7 +19,9 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser, Roles, type AuthUser } from '../auth/index.js';
 // DTO classes are imported as values (not `import type`) on purpose: Nest reads them at
@@ -45,6 +47,17 @@ export class QuotationController {
   constructor(private readonly quotations: QuotationService) {}
 
   @Post()
+  @ApiOperation({
+    summary: 'Create a quotation',
+    description:
+      'Creates a DRAFT quotation with its items. The number (Q-YYYYMMDD-####), VAT and totals are made by the backend; any totals sent are ignored. The subtotal must be above 0 (D27).',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiCreatedResponse({
     type: QuotationResponse,
     description: 'Created as DRAFT',
@@ -57,6 +70,17 @@ export class QuotationController {
   }
 
   @Get()
+  @ApiOperation({
+    summary: 'List quotations',
+    description:
+      'A User gets their own quotations, an Admin gets all. Filters: status, search (number or customer), page, pageSize.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiOkResponse({
     type: QuotationListResponse,
     description: 'A User gets their own quotations, an Admin gets all',
@@ -69,6 +93,17 @@ export class QuotationController {
   }
 
   @Get(':id')
+  @ApiOperation({
+    summary: 'Get one quotation',
+    description:
+      'With items, invoicedSubtotal and remainingSubtotal (what is left to invoice, D22). 404 if it is not yours (Admins see all).',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiNotFoundResponse({
+    description: 'Not found, or not visible to this user',
+  })
   @ApiOkResponse({ type: QuotationResponse })
   get(
     @CurrentUser() user: AuthUser,
@@ -78,6 +113,17 @@ export class QuotationController {
   }
 
   @Put(':id')
+  @ApiOperation({
+    summary: 'Edit a quotation',
+    description:
+      'Full update: items are replaced and totals recalculated. Only the owner, and only while DRAFT or REJECTED. Admins who are not the owner get 403.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiOkResponse({
     type: QuotationResponse,
     description:
@@ -95,6 +141,14 @@ export class QuotationController {
   }
 
   @Delete(':id')
+  @ApiOperation({
+    summary: 'Delete a quotation',
+    description:
+      'Only the owner, only while DRAFT or REJECTED. The items are deleted with it.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Deleted with its items' })
   @ApiNotFoundResponse()
@@ -108,6 +162,13 @@ export class QuotationController {
   }
 
   @Put(':id/submit')
+  @ApiOperation({
+    summary: 'Submit a quotation',
+    description: 'DRAFT or REJECTED -> SUBMITTED. Notifies every active admin.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiOkResponse({
     type: QuotationResponse,
     description: 'DRAFT or REJECTED -> SUBMITTED; notifies all active admins',
@@ -123,6 +184,14 @@ export class QuotationController {
   }
 
   @Put(':id/approve')
+  @ApiOperation({
+    summary: 'Approve a quotation',
+    description:
+      'Admin only. SUBMITTED -> APPROVED. The quotation is then locked and invoices can be made from it. Notifies the owner.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @Roles('ADMIN')
   @ApiOkResponse({
     type: QuotationResponse,
@@ -140,6 +209,14 @@ export class QuotationController {
   }
 
   @Put(':id/reject')
+  @ApiOperation({
+    summary: 'Reject a quotation',
+    description:
+      'Admin only. SUBMITTED -> REJECTED with a required reason. Notifies the owner.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @Roles('ADMIN')
   @ApiOkResponse({
     type: QuotationResponse,

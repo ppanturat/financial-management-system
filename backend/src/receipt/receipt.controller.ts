@@ -19,7 +19,9 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser, Roles, type AuthUser } from '../auth/index.js';
 // DTO classes are imported as values (not `import type`) on purpose: Nest reads them at
@@ -44,6 +46,17 @@ export class ReceiptController {
   constructor(private readonly receipts: ReceiptService) {}
 
   @Post()
+  @ApiOperation({
+    summary: 'Record a receipt',
+    description:
+      'Creates a DRAFT receipt on an APPROVED invoice. The amount plus the other receipts that are not REJECTED must not exceed the invoice total (409, D9). The receipt belongs to the invoice owner, also when an Admin records it (D25).',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiCreatedResponse({
     type: ReceiptResponse,
     description:
@@ -63,6 +76,17 @@ export class ReceiptController {
   }
 
   @Get()
+  @ApiOperation({
+    summary: 'List receipts',
+    description:
+      'A User gets their own receipts, an Admin gets all. Filters: status, search (number or customer), invoiceId, page, pageSize.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiOkResponse({
     type: ReceiptListResponse,
     description: 'A User gets their own receipts, an Admin gets all',
@@ -75,6 +99,16 @@ export class ReceiptController {
   }
 
   @Get(':id')
+  @ApiOperation({
+    summary: 'Get one receipt',
+    description: '404 if it is not yours (Admins see all).',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiNotFoundResponse({
+    description: 'Not found, or not visible to this user',
+  })
   @ApiOkResponse({ type: ReceiptResponse })
   get(
     @CurrentUser() user: AuthUser,
@@ -84,6 +118,17 @@ export class ReceiptController {
   }
 
   @Put(':id')
+  @ApiOperation({
+    summary: 'Edit a receipt',
+    description:
+      'Only the owner, only while DRAFT or REJECTED. The invoice and customer never change (invoiceId in the body is a 400). The cap is checked again.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiOkResponse({
     type: ReceiptResponse,
     description:
@@ -104,6 +149,13 @@ export class ReceiptController {
   }
 
   @Delete(':id')
+  @ApiOperation({
+    summary: 'Delete a receipt',
+    description: 'Only the owner, only while DRAFT or REJECTED.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Deleted' })
   @ApiNotFoundResponse()
@@ -117,6 +169,13 @@ export class ReceiptController {
   }
 
   @Put(':id/submit')
+  @ApiOperation({
+    summary: 'Submit a receipt',
+    description: 'DRAFT or REJECTED -> SUBMITTED. Notifies every active admin.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiOkResponse({
     type: ReceiptResponse,
     description: 'DRAFT or REJECTED -> SUBMITTED; notifies all active admins',
@@ -135,6 +194,14 @@ export class ReceiptController {
   }
 
   @Put(':id/approve')
+  @ApiOperation({
+    summary: 'Approve a receipt',
+    description:
+      'Admin only. SUBMITTED -> APPROVED. The receipt is then locked. Notifies the owner.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @Roles('ADMIN')
   @ApiOkResponse({
     type: ReceiptResponse,
@@ -151,6 +218,14 @@ export class ReceiptController {
   }
 
   @Put(':id/reject')
+  @ApiOperation({
+    summary: 'Reject a receipt',
+    description:
+      'Admin only. SUBMITTED -> REJECTED with a required reason. Notifies the owner.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @Roles('ADMIN')
   @ApiOkResponse({
     type: ReceiptResponse,

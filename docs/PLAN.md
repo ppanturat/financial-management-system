@@ -78,9 +78,10 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [x] (Optional) per-company template editor ([D24](DECISIONS.md#d24)): admin page to set colour, titles, sections and terms, with a live PDF preview ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56))
   - [x] Template editor fixes: no Thai or other non-Latin text in titles and terms ([D26](DECISIONS.md#d26)), `null` is a 400 except for `terms`, and the settings merge runs in one locked transaction ([PR #62](https://github.com/ppanturat/financial-management-system/pull/62))
 - Sun 13
-  - [ ] More detailed swagger docs (partly done by A, see LOG 12 Dec)
-  - [ ] Technical documentation (each endpoint does what, result of e2e test (?))
-  - [ ] Frontend test
+  - [x] More detailed swagger docs: a summary and a description on all 43 routes, 401, 403, 404 and 400 answers listed, a how-to-log-in guide and tag descriptions on `/docs`, and a test that fails when a route is left undocumented ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65))
+  - [ ] Technical documentation (each endpoint does what, result of e2e test (?)): the test results part is `docs/test-results/latest.md`
+  - [x] Frontend test: 100 tests with Vitest and Testing Library (API client and token refresh, money and percent helpers, error messages, admin-only pages, the template editor, PDF rendering of all three documents), run by CI ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65))
+  - [x] Test report: `npm run test:report` runs lint and all tests and writes `docs/test-results/latest.md` (overwritten) and `history.csv` (one line per run) ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65))
   - [ ] Architecture/pipeline diagram
 - Mon 14
   - [ ] Live link checked (with everyone). No demo video: spec section 10 accepts a live link.
