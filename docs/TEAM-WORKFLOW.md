@@ -1,7 +1,7 @@
 # Team workflow
 
 ## Branches
-- `main` is always working and deployed.
+- `main` is always working and deployed. Only `main` deploys: other branches get no Vercel preview ([D14](DECISIONS.md#d14)).
 - Make a branch per piece of work: `a/auth`, `b/invoices`, `c/pdf-quotation`.
 - Merge into `main` at least every evening. Small and often beats big and late.
 

@@ -58,9 +58,11 @@ The `NEXT_PUBLIC_` values are read when the app is built, so rebuild or redeploy
 5. In LINE Official Account Manager > Response settings, turn off auto-response and response hours, so the bot's own replies do not get in the way of linking.
 
 ### 4. Vercel
-- Two projects, both with the function region `sin1`:
+- Three projects. The app projects use the function region `sin1`:
   - fms-backend: root directory `backend`. Add every backend variable above except `NODE_ENV`, `PORT`, `FRONTEND_URL`, `SEED_*` and `SUPABASE_PUBLISHABLE_KEY`. Set `APP_URL` to the frontend URL.
   - fms-frontend: root directory `frontend`. Add `BACKEND_URL` (the backend URL), `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+  - fms-storybook (static, https://fms-storybook.vercel.app): root directory `frontend`, build command `npm run build-storybook`, output directory `storybook-static`. No environment variables.
+- Only `main` deploys ([D14](docs/DECISIONS.md#d14)). Each project has an Ignored Build Step (Settings > Git) that skips every other branch, added after we hit the limit of 100 deployments a day on 13 Dec.
 - Redeploy after changing any variable. A running deployment does not pick up new values.
 - Migrations are not run on deploy. Run `npm run db:migrate` from `backend/` after merging a new migration.
 
@@ -76,12 +78,23 @@ The `NEXT_PUBLIC_` values are read when the app is built, so rebuild or redeploy
 
 ## Storybook
 
-Dev-only previews of the shared components and every screen, with mock data ([D30](docs/DECISIONS.md#d30)). Not deployed, and not part of `npm run build`.
-- Run: in `frontend/`, `npm run storybook`, then open http://localhost:6006. No backend is needed: the stories answer `/api/*` with mock data from `frontend/.storybook/mocks/`.
-- Static build: `npm run build-storybook` (writes `frontend/storybook-static/`, which git ignores).
+Storybook shows every screen, every shared component and the 3 PDFs (quotation, invoice, receipt) on mock data ([D30](docs/DECISIONS.md#d30)). It needs no backend and no login: the stories answer `/api/*` in the browser with mock data from `frontend/.storybook/mocks/`.
+- Live: https://fms-storybook.vercel.app
+- Run it locally:
+  ```bash
+  cd frontend
+  npm install
+  npm run storybook
+  ```
+  Then open http://localhost:6006.
+- Controls: change the props and mock data live, such as the role, the status, loading, error or empty, amounts, text and the print template options. The screen reloads with them.
+- Actions: every click and callback, every mock API call and every navigation (link click, router push or replace) is logged with its URL.
+- Static build: `npm run build-storybook` (writes `frontend/storybook-static/`, which git ignores). It is not part of `npm run build`.
+
+Adding stories:
 - Add a story as `<component>.stories.tsx` next to the component. Set `parameters.app: "shell"` to show it inside the logged-in layout, `parameters.user` for the logged-in user, and `parameters.api` for its mock routes. The existing stories show how.
+- Take props and mock data from args, so Controls can change them.
 - Type-check the stories: `npx tsc -p .storybook` (the app's `tsconfig.json` leaves them out).
-- Controls and Actions: every story takes its props and mock data from args (role, status, state such as loading or error, amounts, text, template options), so the Controls panel changes the screen; every callback, API request, link click and router push shows in the Actions panel.
 
 ## Run with Docker
 

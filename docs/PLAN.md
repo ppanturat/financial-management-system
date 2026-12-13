@@ -39,6 +39,9 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
 - Sun 13
   - [x] Permission and input validation check, response time check (<300 ms) (review and fixes in [PR #52](https://github.com/ppanturat/financial-management-system/pull/52); permissions and response time checked online 12 Dec in [PR #50](https://github.com/ppanturat/financial-management-system/pull/50): 403s ok, 50 to 185 ms when warm, 400 to 1,140 ms on a cold start)
   - [x] Swagger at `/docs`, Dockerfile, `.env.example` (Dockerfiles and `docker-compose.yml` in [PR #49](https://github.com/ppanturat/financial-management-system/pull/49))
+  - [x] Approved documents keep their template ([D29](DECISIONS.md#d29), [PR #59](https://github.com/ppanturat/financial-management-system/pull/59))
+  - [x] Null guard and spec type fixes ([PR #59](https://github.com/ppanturat/financial-management-system/pull/59))
+  - [x] (Optional) Storybook, deployed ([D30](DECISIONS.md#d30), [PR #60](https://github.com/ppanturat/financial-management-system/pull/60))
 
 ## B: Risa
 Owns: invoices, receipts, company settings and logo upload, email sending, in-app notifications, realtime, responsive UI.
@@ -85,8 +88,10 @@ Multi-language, payment gateway.
 
 ## Deliverables (spec section 10)
 - [x] Source code, database schema ([PR #3](https://github.com/ppanturat/financial-management-system/pull/3); schema changes since are in docs/LOG.md)
-- [ ] Swagger / OpenAPI docs
+- [x] Swagger / OpenAPI docs (served at `/docs`; C is adding detail)
 - [x] Dockerfile, `.env.example` ([PR #49](https://github.com/ppanturat/financial-management-system/pull/49) Docker; [PR #3](https://github.com/ppanturat/financial-management-system/pull/3) `.env.example`)
 - [ ] Setup guide (README; partly done, see above)
-- [ ] Sample data and print templates
+- Sample data and print templates:
+  - [x] Print templates done: [templates.md](templates.md), [D24](DECISIONS.md#d24), [D29](DECISIONS.md#d29)
+  - [ ] Sample data: C, 14 Dec
 - [ ] Demo video or live deployment link
