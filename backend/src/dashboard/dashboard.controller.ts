@@ -22,7 +22,7 @@ export class DashboardController {
   @ApiOperation({
     summary: 'Dashboard summary',
     description:
-      'Read-only summary for the home page: documents per status, approvals waiting, invoiced and received this month and for the last 6 Bangkok months, the unpaid balance of approved invoices and, for an Admin only, the 5 oldest documents waiting for approval (null for a User). An Admin sees every document, a User only their own.',
+      'Read-only summary for the home page: documents per status, approvals waiting, invoiced and received this month and for the last 6 months (Thai time), the unpaid balance of approved invoices and, for an Admin only, the 5 oldest documents waiting for approval (null for a User). An Admin sees every document, a User only their own.',
   })
   @ApiUnauthorizedResponse({
     description: 'Not logged in, or the access token has expired',

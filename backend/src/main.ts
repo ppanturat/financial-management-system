@@ -4,7 +4,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
-import { buildSwaggerConfig, SWAGGER_OPTIONS } from './docs/swagger.js';
+import { createSwaggerDocument, SWAGGER_OPTIONS } from './docs/swagger.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -25,11 +25,10 @@ async function bootstrap() {
     app.enableCors({ origin: process.env.FRONTEND_URL, credentials: true });
   }
 
-  const config = buildSwaggerConfig();
   SwaggerModule.setup(
     'docs',
     app,
-    () => SwaggerModule.createDocument(app, config),
+    () => createSwaggerDocument(app),
     SWAGGER_OPTIONS,
   );
 

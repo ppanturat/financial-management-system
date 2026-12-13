@@ -272,9 +272,27 @@ describe('UsersService.update', () => {
     expect(log).not.toContain(data.passwordHash);
   });
 
+  it('a role change revokes all refresh tokens', async () => {
+    const { db, service } = withStored(row({ role: 'ADMIN' }));
+    await service.update(admin, USER_ID, { role: 'USER' });
+    expect(db.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: USER_ID, revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+  });
+
+  it('sending the same role does not revoke tokens', async () => {
+    const { db, service } = withStored(row());
+    await service.update(admin, USER_ID, { name: 'Other', role: 'USER' });
+    expect(db.refreshToken.updateMany).not.toHaveBeenCalled();
+  });
+
   it('other changes do not revoke tokens', async () => {
     const { db, service } = withStored(row());
-    await service.update(admin, USER_ID, { name: 'Other', role: 'ADMIN' });
+    await service.update(admin, USER_ID, {
+      name: 'Other',
+      email: 'other@example.com',
+    });
     expect(db.refreshToken.updateMany).not.toHaveBeenCalled();
   });
 

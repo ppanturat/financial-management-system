@@ -11,6 +11,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCookieAuth,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -52,6 +53,9 @@ export class AuthController {
   @ApiBadRequestResponse({
     description: 'Validation failed. The message lists every problem',
   })
+  @ApiUnauthorizedResponse({
+    description: 'Wrong email or password, or the user is inactive',
+  })
   @HttpCode(200)
   @ApiOkResponse({
     type: AuthResponseDto,
@@ -69,10 +73,14 @@ export class AuthController {
   @ApiOperation({
     summary: 'Get a new access token',
     description:
-      'Reads the refresh cookie, returns a new access token and rotates the cookie (the old refresh token stops working). 401 if the cookie is missing, expired or already used.',
+      'Reads the refresh cookie, returns a new access token and replaces the cookie with a new refresh token (rotation: the old one stops working). 401 if the cookie is missing, expired or already used.',
   })
   @HttpCode(200)
   @ApiCookieAuth(REFRESH_COOKIE)
+  @ApiUnauthorizedResponse({
+    description:
+      'The refresh cookie is missing, expired or already used. The cookie is cleared',
+  })
   @ApiOkResponse({
     type: AuthResponseDto,
     description: 'Rotates the refresh_token cookie',
@@ -98,6 +106,9 @@ export class AuthController {
     description: 'Not logged in, or the access token has expired',
   })
   @HttpCode(204)
+  @ApiNoContentResponse({
+    description: 'Logged out. The refresh_token cookie is cleared',
+  })
   @ApiBearerAuth()
   @ApiCookieAuth(REFRESH_COOKIE)
   async logout(

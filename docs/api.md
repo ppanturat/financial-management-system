@@ -1,12 +1,23 @@
 # API contract
 
-Changes go through A only. Swagger at `/docs` must match this file. Decision IDs are in docs/DECISIONS.md.
+How the frontend and the backend talk: every route, who may call it, what it takes and what it answers.
+- Changes go through A only. Swagger at `/docs` must match this file.
+- "D" numbers such as [D22](DECISIONS.md#d22) point to the decision behind a rule, in docs/DECISIONS.md.
+
+## Words used here
+- **Owner**: the user who created the document (`created_by`). A receipt belongs to the owner of its invoice ([D25](DECISIONS.md#d25)).
+- **Access token**: a short-lived login proof (15 min) that the frontend sends with each request.
+- **Refresh token**: a longer-lived proof (7 days) in a cookie. It only gets a new access token. Each use replaces it with a new one ("rotates"), and the old one stops working.
+- **Money string**: an amount sent as text with 2 decimals, such as `"1070.00"`, so no rounding is lost.
+- **Bangkok day**: a calendar day in Thai time (UTC+7). Document numbers, default dates and date filters use it ([D16](DECISIONS.md#d16)).
+- **Cap**: an upper limit on what can be billed or paid: invoices may not add up to more than their quotation ([D22](DECISIONS.md#d22)), receipts not more than their invoice ([D9](DECISIONS.md#d9)).
+- **Template snapshot**: a copy of the print template saved when a document is approved, so its PDF never changes afterwards ([D29](DECISIONS.md#d29)).
 
 ## Base URL and auth ([D12](DECISIONS.md#d12))
-- The frontend calls `/api/...`. A Next.js rewrite forwards `/api/:path*` to the backend (`BACKEND_URL`). The browser only ever talks to the frontend's domain, so there is no CORS.
+- The frontend calls `/api/...`. A Next.js rewrite (a server-side forward) sends `/api/:path*` to the backend (`BACKEND_URL`). The browser only ever talks to the frontend's domain, so no CORS (cross-site request) setup is needed.
 - Paths below are backend paths. Example: the frontend calls `/api/quotation/123`, the backend receives `/quotation/123`.
 - Access token: returned in the JSON body, kept in memory (a variable, not localStorage), sent as `Authorization: Bearer <accessToken>`.
-- Refresh token: set by the backend as a cookie `refresh_token` (httpOnly, Secure, SameSite=Lax, Path=/api/auth, 7 days). Never readable by JavaScript.
+- Refresh token: set by the backend as a cookie `refresh_token` (httpOnly, Secure, SameSite=Lax, Path=/api/auth, 7 days). httpOnly means JavaScript can never read it.
 - On page load or a 401, the frontend calls `POST /auth/refresh` once, then retries the request. If refresh fails, go to the login page.
 
 ## Conventions
@@ -38,7 +49,7 @@ The backend must set the refresh cookie with `Path=/api/auth` (the path the brow
 All routes are ADMIN only (403 otherwise). Responses use the `user` shape from Auth and never include the password hash or LINE code fields.
 - `email` is trimmed and lowercased; 409 if another user has it. `password` is 8 to 72 characters, stored as a bcrypt hash.
 - PATCH: 404 if the user does not exist. An admin cannot deactivate themselves or change their own role (400). Sending the same value is not a change.
-- Deactivating a user or changing their password revokes all their refresh tokens. Their current access token still works until it expires (at most 15 min).
+- Deactivating a user, changing their role or changing their password revokes all their refresh tokens. Their current access token still works until it expires (at most 15 min).
 - Logs: POST writes `USER_CREATE` with `details: { userId, email, role }`. A PATCH that changes something writes `USER_UPDATE` with `details: { userId, changed: [field names] }`; `password` appears only as a name, never a value. A PATCH with no change writes nothing.
 
 ## Quotation ([D21](DECISIONS.md#d21))
@@ -94,7 +105,12 @@ Quotation detail also has `invoicedSubtotal` (sum of the subtotals of its invoic
 Same routes and rules as quotation under `/invoice`, plus:
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
-| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | quotation must be APPROVED; optional body `{ "percent": "40.00" }` (default 100; above 0 and at most 100 ([D27](DECISIONS.md#d27)), at most 2 decimals, so `"0.50"` is allowed and `"0"` is 400); 409 if the invoices from this quotation would exceed its subtotal ([D22](DECISIONS.md#d22)) |
+| POST | /invoice/from-quotation/:quotationId | Owner of quotation or Admin | the quotation must be APPROVED; optional body `{ "percent": "40.00" }`, rules below |
+
+From a quotation ([D22](DECISIONS.md#d22)):
+- Copies the customer and the items of an APPROVED quotation (409 if it is not APPROVED).
+- `percent` is the share of the quotation to bill: above 0 and at most 100 ([D27](DECISIONS.md#d27)), at most 2 decimals. Default 100. So `"0.50"` is allowed and `"0"` is 400.
+- 409 if this invoice and the quotation's other invoices that are not REJECTED would add up to more than the quotation subtotal (the cap).
 
 - Body adds `dueDate` and `paymentTerms`, and drops `validUntil`.
 - Response (list and detail) adds `quotationId, quotationNumber, paidAmount, remainingAmount`.
@@ -229,7 +245,14 @@ ADMIN only (403 otherwise).
 
 - GET returns the fields of `company_settings` in camelCase (no `id`), plus `defaultVatRate` (string, e.g. `"7.00"`), `defaultQuoteValidDays` (int) and `updatedAt` (ISO time).
 - PATCH: send only the fields to change. A `logoUrl` in the body is a 400; only the logo route sets it ([D23](DECISIONS.md#d23)).
-- `templateConfig` ([D24](DECISIONS.md#d24)): GET always returns it complete (defaults fill any gap): `{ accentColor: "#12352B", titles: { quotation, invoice, receipt }, showLogo, showBankDetails, showNotes, showSignatures, terms: string | null }`. PATCH takes a partial `templateConfig` and the backend merges it with the stored one (`terms: null` or `""` removes the terms). 400 for: `accentColor` not `#RRGGBB` or too light for white text (contrast below 4.5:1), a title empty or over 30 characters, `terms` over 500 characters, a non-boolean toggle, or an unknown key. `null` is a 400 for every field except `terms` (`accentColor`, a toggle, `titles` or a title set to `null` do not reset to the default; leave the field out to keep it), and `templateConfig: null` is a 400 too. A title or `terms` with Thai, another non-Latin script or an emoji is a 400 too, because Poppins prints them as empty boxes ([D26](DECISIONS.md#d26)). The merge runs in one transaction with the settings row locked, so two admins saving at once both keep their change.
+- `templateConfig` is the print template ([D24](DECISIONS.md#d24)):
+  - Shape: `{ accentColor: "#12352B", titles: { quotation, invoice, receipt }, showLogo, showBankDetails, showNotes, showSignatures, terms: string | null }`.
+  - GET always returns it complete: defaults fill any gap.
+  - PATCH takes only the fields to change, and the backend merges them into the stored template. `terms: null` or `""` removes the terms.
+  - 400 for: `accentColor` not `#RRGGBB`, or too light for white text on it (contrast below 4.5:1); a title empty or over 30 characters; `terms` over 500 characters; a toggle that is not true or false; an unknown key.
+  - `null` is a 400 for every field except `terms`, and so is `templateConfig: null`. A `null` never resets a field to its default; leave the field out to keep it.
+  - A title or `terms` with Thai, another non-Latin script or an emoji is a 400, because the PDF font (Poppins) prints them as empty boxes ([D26](DECISIONS.md#d26)).
+  - The merge runs in one transaction with the settings row locked, so two admins saving at once both keep their change.
 - Changing `templateConfig` does not change approved documents: each keeps the copy saved when it was approved (`templateSnapshot`, [D29](DECISIONS.md#d29)).
 - Logo errors: 400 (no file, or not PNG or JPG), 413 (over 2 MB), 502 (storage refused), 503 (storage not configured).
 
@@ -255,7 +278,7 @@ ADMIN only (403 otherwise).
 | --- | --- | --- |
 | GET | /realtime/token | logged in -> `{ token, expiresAt }`. Supabase token for this user, valid 1 hour. |
 
-- Token claims: `sub` = user id, `role` = `authenticated`, `aud` = `authenticated`, `app_role` = `ADMIN` or `USER`, `exp` = 1 hour. Signed with the Supabase JWT signing secret (`SUPABASE_JWT_SECRET`, backend only).
+- Token claims (the fields inside the token): `sub` = user id, `role` = `authenticated`, `aud` = `authenticated`, `app_role` = `ADMIN` or `USER`, `exp` = 1 hour. Signed with the Supabase JWT signing secret (`SUPABASE_JWT_SECRET`, backend only).
 - Topics: `user:<id>` (owner of the document) and `admins` (all admins). Channels are private (`config: { private: true }`).
 - Event `changed`, payload `{ docType, id, status }`. The frontend refetches through the API.
   - `docType`: `QUOTATION`, `INVOICE` or `RECEIPT` (uppercase, as in activity logs).
@@ -263,7 +286,7 @@ ADMIN only (403 otherwise).
   - Sent after commit on create, update, delete, submit, approve and reject of quotations, invoices and receipts. An admin who owns the document gets it twice (own topic and `admins`).
 - The backend sends broadcasts with the Supabase secret key (bypasses RLS) to the owner's topic and to `admins`.
 - Frontend: get the token, pass it to the Supabase client before subscribing, and fetch a new one before it expires.
-- RLS on `realtime.messages` (select, extension `broadcast`): allowed when the topic is `'user:' || auth.jwt()->>'sub'`, or the topic is `admins` and `auth.jwt()->>'app_role' = 'ADMIN'`. No insert policy: clients cannot send.
+- RLS (row level security: database rules on which rows a user may read) on `realtime.messages` (select, extension `broadcast`): allowed when the topic is `'user:' || auth.jwt()->>'sub'`, or the topic is `admins` and `auth.jwt()->>'app_role' = 'ADMIN'`. No insert policy: clients cannot send.
 
 ## Internal: notify(event) ([D17](DECISIONS.md#d17), [D20](DECISIONS.md#d20))
 Not an HTTP route. The approval flow calls it inside the transaction.
@@ -278,7 +301,8 @@ type NotifyEvent = {
   reason?: string;   // for REJECTED
 };
 // notify(tx, event) writes in-app rows inside the transaction and returns
-// a function that starts LINE + email after commit (passed to waitUntil).
+// a function that starts LINE + email after commit. It is passed to waitUntil
+// (from @vercel/functions), which keeps the function alive after the response is sent.
 ```
 Recipients: SUBMITTED -> all active admins. APPROVED or REJECTED -> the owner.
 

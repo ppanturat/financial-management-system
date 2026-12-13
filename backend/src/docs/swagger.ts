@@ -1,4 +1,12 @@
-import { DocumentBuilder, type SwaggerCustomOptions } from '@nestjs/swagger';
+import type { INestApplication } from '@nestjs/common';
+import {
+  DocumentBuilder,
+  getSchemaPath,
+  SwaggerModule,
+  type OpenAPIObject,
+  type SwaggerCustomOptions,
+} from '@nestjs/swagger';
+import { ErrorResponse } from './error.response.js';
 
 // What a reader of /docs needs before trying a route. Keep it in step with docs/api.md.
 const DESCRIPTION = `
@@ -29,10 +37,10 @@ notifications, roles and A4 PDF printing. The contract in detail is \`docs/api.m
 
 ## Conventions
 - JSON only. Money is a string with 2 decimals (\`"1070.00"\`), dates are \`YYYY-MM-DD\`, currency is THB.
-- Totals and VAT are calculated by the backend. Any total sent by the client is ignored.
+- Totals and VAT are calculated by the backend. A body with a total in it is refused (400), so a client total is never used.
 - Lists take \`page\`, \`pageSize\` and \`search\`, and answer \`{ data, total, page, pageSize }\`.
 - Errors answer \`{ statusCode, message, error }\`; \`message\` is a text or a list of texts.
-- **401** not logged in or token expired. **403** wrong role or not the owner. **404** not found, or not visible to you.
+- **401** not logged in or token expired. **403** wrong role or not the owner. **404** not found.
   **409** the document is in the wrong status for this action, or a limit would be broken.
 `.trim();
 
@@ -68,6 +76,34 @@ export function buildSwaggerConfig() {
     .addBearerAuth();
   for (const [name, description] of TAGS) builder.addTag(name, description);
   return builder.build();
+}
+
+const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
+
+/**
+ * Builds the OpenAPI document for /docs. Every 4xx and 5xx response that has no body schema
+ * gets the shared ErrorResponse (`{ statusCode, message, error }`), so the controllers only
+ * name the status codes and their meaning.
+ */
+export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
+  const doc = SwaggerModule.createDocument(app, buildSwaggerConfig(), {
+    extraModels: [ErrorResponse],
+  });
+  const errorBody = {
+    'application/json': { schema: { $ref: getSchemaPath(ErrorResponse) } },
+  };
+  for (const item of Object.values(doc.paths)) {
+    for (const method of METHODS) {
+      for (const [code, response] of Object.entries(
+        item[method]?.responses ?? {},
+      )) {
+        if (Number(code) >= 400 && response && 'description' in response) {
+          response.content ??= errorBody;
+        }
+      }
+    }
+  }
+  return doc;
 }
 
 // Vercel's function bundle does not include swagger-ui-dist's static files, so /docs/swagger-ui-bundle.js

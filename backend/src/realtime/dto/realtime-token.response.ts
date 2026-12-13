@@ -2,7 +2,11 @@ import { ApiProperty } from '@nestjs/swagger';
 
 /** GET /realtime/token response (docs/api.md, Realtime). */
 export class RealtimeTokenResponse {
-  @ApiProperty({ description: 'Supabase token for this user (HS256)' })
+  @ApiProperty({
+    description:
+      'Supabase token for this user, signed by the backend with the Supabase JWT secret (HS256)',
+    example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+  })
   token: string;
 
   @ApiProperty({

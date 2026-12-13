@@ -145,8 +145,14 @@ export class UsersService {
 
         const updated = await tx.user.update({ where: { id }, data });
 
+        // These end every session of the user: they must log in again to get a
+        // token with the new state. A new role would otherwise survive in refreshed tokens.
         const deactivated = stored.isActive && dto.isActive === false;
-        if (deactivated || passwordHash !== undefined) {
+        if (
+          deactivated ||
+          passwordHash !== undefined ||
+          changed.includes('role')
+        ) {
           await tx.refreshToken.updateMany({
             where: { userId: id, revokedAt: null },
             data: { revokedAt: new Date() },

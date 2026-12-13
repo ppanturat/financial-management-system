@@ -29,32 +29,40 @@ export class ListUsersQueryDto extends OmitType(DocListQueryDto, [
 ] as const) {}
 
 export class CreateUserDto {
-  @ApiProperty({ maxLength: 100 })
+  @ApiProperty({ maxLength: 100, example: 'Malee Srisuk' })
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   name: string;
 
-  @ApiProperty({ maxLength: 254, description: 'Stored lowercased' })
+  @ApiProperty({
+    maxLength: 254,
+    description: 'Stored lowercased',
+    example: 'malee@sample.example',
+  })
   @Transform(trimLower)
   @IsEmail()
   @MaxLength(254)
   email: string;
 
-  @ApiProperty({ minLength: PASSWORD_MIN, maxLength: PASSWORD_MAX })
+  @ApiProperty({
+    minLength: PASSWORD_MIN,
+    maxLength: PASSWORD_MAX,
+    example: 'Sample-Pass-123',
+  })
   @IsString()
   @MinLength(PASSWORD_MIN)
   @MaxLength(PASSWORD_MAX)
   password: string;
 
-  @ApiProperty({ enum: Role })
+  @ApiProperty({ enum: Role, example: 'USER' })
   @IsEnum(Role)
   role: Role;
 }
 
 export class UpdateUserDto {
-  @ApiPropertyOptional({ maxLength: 100 })
+  @ApiPropertyOptional({ maxLength: 100, example: 'Malee Srisuk' })
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -62,7 +70,11 @@ export class UpdateUserDto {
   @MaxLength(100)
   name?: string;
 
-  @ApiPropertyOptional({ maxLength: 254, description: 'Stored lowercased' })
+  @ApiPropertyOptional({
+    maxLength: 254,
+    description: 'Stored lowercased',
+    example: 'malee@sample.example',
+  })
   @IsOptional()
   @Transform(trimLower)
   @IsEmail()
@@ -71,7 +83,9 @@ export class UpdateUserDto {
 
   @ApiPropertyOptional({
     enum: Role,
-    description: 'An admin cannot change their own role (400)',
+    description:
+      'An admin cannot change their own role (400). A change revokes all refresh tokens.',
+    example: 'ADMIN',
   })
   @IsOptional()
   @IsEnum(Role)
@@ -80,6 +94,7 @@ export class UpdateUserDto {
   @ApiPropertyOptional({
     description:
       'An admin cannot deactivate themselves (400). false revokes all refresh tokens.',
+    example: false,
   })
   @IsOptional()
   @IsBoolean()
@@ -89,6 +104,7 @@ export class UpdateUserDto {
     minLength: PASSWORD_MIN,
     maxLength: PASSWORD_MAX,
     description: 'Revokes all refresh tokens',
+    example: 'New-Pass-456',
   })
   @IsOptional()
   @IsString()
@@ -100,7 +116,7 @@ export class UpdateUserDto {
 /** Swagger shape of GET /users. */
 export class UserListResponse {
   @ApiProperty({ type: [UserResponse] }) data: UserResponse[];
-  @ApiProperty() total: number;
-  @ApiProperty() page: number;
-  @ApiProperty() pageSize: number;
+  @ApiProperty({ example: 42 }) total: number;
+  @ApiProperty({ example: 1 }) page: number;
+  @ApiProperty({ example: 20 }) pageSize: number;
 }
