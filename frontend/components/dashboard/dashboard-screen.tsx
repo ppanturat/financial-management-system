@@ -39,9 +39,25 @@ const DOC_LABEL: Record<DocType, string> = {
   RECEIPT: "Receipt",
 };
 
-// Chart colours: invoiced in the accent (DESIGN.md "chart bars"), received in forest so the two read apart.
-const INVOICED = "bg-lavender-500";
-const RECEIVED = "bg-forest-700";
+// Invoiced is forest and received is lavender, on the stat tiles and the chart alike (DESIGN.md).
+const INVOICED = "bg-forest-700";
+const RECEIVED = "bg-lavender-600";
+
+const PLAIN_TILE = {
+  box: "border-[#E7EAE7] bg-card",
+  soft: "text-muted",
+  value: "text-forest-900",
+};
+const INVOICED_TILE = {
+  box: "border-transparent bg-linear-to-br from-forest-700 to-forest-900",
+  soft: "text-white/90",
+  value: "text-white",
+};
+const RECEIVED_TILE = {
+  box: "border-transparent bg-linear-to-br from-lavender-600 to-[#3F31A8]",
+  soft: "text-white/90",
+  value: "text-white",
+};
 
 // Fixed 3-letter names: en-GB's Intl short month is "Sept", which is wider and inconsistent.
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -104,13 +120,29 @@ export function DashboardScreen() {
 function StatTiles({ data, isAdmin }: { data: Dashboard; isAdmin: boolean }) {
   const month = monthLabel(data.thisMonth.month, true);
   const tiles = [
-    { label: "Invoiced this month", value: baht(data.thisMonth.invoiced), hint: `Approved invoices, ${month}` },
-    { label: "Received this month", value: baht(data.thisMonth.received), hint: `Approved receipts, ${month}` },
-    { label: "Unpaid balance", value: baht(data.unpaidBalance), hint: "Approved invoices not yet paid" },
+    {
+      label: "Invoiced this month",
+      value: baht(data.thisMonth.invoiced),
+      hint: `Approved invoices, ${month}`,
+      tone: INVOICED_TILE,
+    },
+    {
+      label: "Received this month",
+      value: baht(data.thisMonth.received),
+      hint: `Approved receipts, ${month}`,
+      tone: RECEIVED_TILE,
+    },
+    {
+      label: "Unpaid balance",
+      value: baht(data.unpaidBalance),
+      hint: "Approved invoices not yet paid",
+      tone: PLAIN_TILE,
+    },
     {
       label: "Pending approvals",
       value: String(data.pendingApprovals),
       hint: isAdmin ? "Submitted, waiting for an admin" : "Your documents waiting for an admin",
+      tone: PLAIN_TILE,
     },
   ];
   return (
@@ -118,13 +150,13 @@ function StatTiles({ data, isAdmin }: { data: Dashboard; isAdmin: boolean }) {
       {tiles.map((t) => (
         <li
           key={t.label}
-          className="flex min-w-0 flex-col gap-1 rounded-[22px] border border-[#E7EAE7] bg-card p-4 md:p-5"
+          className={`flex min-w-0 flex-col gap-1 rounded-[22px] border p-4 md:p-5 ${t.tone.box}`}
         >
-          <span className="text-[13px] font-medium text-muted">{t.label}</span>
-          <span className="text-xl font-semibold whitespace-nowrap text-forest-900 tabular-nums md:text-2xl">
+          <span className={`text-[13px] font-medium ${t.tone.soft}`}>{t.label}</span>
+          <span className={`text-xl font-semibold whitespace-nowrap tabular-nums md:text-2xl ${t.tone.value}`}>
             {t.value}
           </span>
-          <span className="text-xs text-muted">{t.hint}</span>
+          <span className={`text-xs ${t.tone.soft}`}>{t.hint}</span>
         </li>
       ))}
     </ul>

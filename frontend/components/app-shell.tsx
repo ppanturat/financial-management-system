@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -139,7 +140,10 @@ function Sidebar() {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-card p-4 md:flex">
-      <p className="mb-6 px-3 text-base font-semibold text-forest-900">FMS</p>
+      <p className="mb-6 flex items-center gap-2.5 px-3 text-base font-semibold text-forest-900">
+        <Image src="/mascot.png" alt="" width={44} height={44} className="rounded-md" />
+        FMS
+      </p>
       <nav aria-label="Main" className="flex flex-1 flex-col overflow-y-auto">
         <div className="flex flex-col gap-1">
           {mainNav.map((item) => (

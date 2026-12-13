@@ -44,6 +44,8 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 ## Layout
 - Desktop: white sidebar. The selected item is a forest gradient with white icon and text. Admin items sit under an "ADMIN" label.
 - Mobile (390 wide): bottom tab bar (Home, Quotations, Invoices, Receipts, More). The selected tab is a forest pill with a white icon. No company block on mobile screens.
+- Dashboard: "Invoiced" is forest and "Received" is lavender, on the stat tiles (gradient, white text) and on the chart bars. The other tiles stay white.
+- Logo: `frontend/public/mascot.png` beside "FMS" in the sidebar, on the Sign in page and as the tab icon (`app/icon.png`). Show the whole image; do not crop it.
 - Header bell: top right of every page, desktop and mobile. A red badge (#D93A2F, white text) shows the unread count, "9+" above 9, and is hidden at 0. It links to Notifications. On mobile the More tab gets a red dot, and the Notifications item shows the count.
 - Every list has an Actions column.
 - Long lists on the dashboard show up to 5 rows. With more, a "Show all N" button expands the list in place (there is no "all documents" screen).

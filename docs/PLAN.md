@@ -43,9 +43,7 @@ Owns: setup, schema and migrations, auth, users, approval flow, activity logs, q
 ## B: Risa
 Owns: invoices, receipts, company settings and logo upload, email sending, in-app notifications, realtime, responsive UI.
 - Thu 10
-  - [ ] Test a deploy from your own commit
-  - [ ] Sketch invoice and receipt screens
-  - [ ] Test that an email sent with waitUntil arrives after the response (proves [D17](DECISIONS.md#d17)) (new)
+  - [x] Test that an email sent with waitUntil arrives after the response (proves [D17](DECISIONS.md#d17)) (checked online: email arrived; warm responses 50 to 185 ms, [PR #50](https://github.com/ppanturat/financial-management-system/pull/50))
 - Fri 11
   - [x] Invoice API: create, list, detail, edit, delete, submit, approve, reject, from quotation with percent (PRs [#11](https://github.com/ppanturat/financial-management-system/pull/11), [#19](https://github.com/ppanturat/financial-management-system/pull/19), [#22](https://github.com/ppanturat/financial-management-system/pull/22)) (create from quotation, submit and approve checked online 12 Dec)
   - [x] Invoice screens: list, detail, create and edit form, from quotation ([PR #23](https://github.com/ppanturat/financial-management-system/pull/23)) (merged, check online)

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { DeleteDialog } from "@/components/doc/delete-dialog";
@@ -147,7 +147,21 @@ export function InvoiceDetail({ id }: { id: string }) {
 
         <aside className="flex min-w-0 flex-[1_1_18rem] flex-col gap-4">
           <Card title="Details">
-            <Row label="From quotation" value={invoice.quotationNumber ?? "-"} />
+            <Row
+              label="From quotation"
+              value={
+                invoice.quotationId && invoice.quotationNumber ? (
+                  <Link
+                    href={`/quotations/${invoice.quotationId}`}
+                    className={`font-medium text-lavender-text hover:underline ${tapArea}`}
+                  >
+                    {invoice.quotationNumber}
+                  </Link>
+                ) : (
+                  "-"
+                )
+              }
+            />
             <Row label="Created by" value={invoice.createdBy.name} />
             <Row label="Issued" value={formatDate(invoice.issueDate)} />
             <Row label="Due" value={formatDate(invoice.dueDate)} />
@@ -222,7 +236,7 @@ function Totals({ invoice }: { invoice: Invoice }) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex justify-between gap-3 py-1.5 text-sm">
       <span className="text-muted">{label}</span>
