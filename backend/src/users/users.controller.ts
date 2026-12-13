@@ -16,7 +16,9 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { UserResponse } from '../auth/dto/auth-response.dto.js';
 import {
@@ -44,12 +46,30 @@ export class UsersController {
   constructor(private readonly users: UsersService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'List users',
+    description: 'Admin only. Paged. search matches name or email.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiOkResponse({ type: UserListResponse })
   list(@Query() query: ListUsersQueryDto): Promise<Paged<UserDto>> {
     return this.users.list(query);
   }
 
   @Post()
+  @ApiOperation({
+    summary: 'Create a user',
+    description:
+      'Admin only. Email is trimmed and lowercased (409 if taken). Password 8 to 72 characters, stored as a bcrypt hash.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiCreatedResponse({ type: UserResponse })
   @ApiBadRequestResponse({ description: 'Invalid body' })
   @ApiConflictResponse({ description: 'Email is already in use' })
@@ -61,6 +81,14 @@ export class UsersController {
   }
 
   @Patch(':id')
+  @ApiOperation({
+    summary: 'Update a user',
+    description:
+      'Admin only. Change name, email, role, isActive or password. An Admin cannot deactivate themselves or change their own role (400). Deactivating or changing the password signs the user out everywhere.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiOkResponse({ type: UserResponse })
   @ApiBadRequestResponse({
     description:

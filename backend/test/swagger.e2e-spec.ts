@@ -1,0 +1,124 @@
+import { INestApplication } from '@nestjs/common';
+import { SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { AppModule } from './../src/app.module.js';
+import { buildSwaggerConfig, SWAGGER_OPTIONS } from './../src/docs/swagger.js';
+import { PrismaService } from './../src/prisma/prisma.service.js';
+
+// Guards the API docs at /docs: every route is explained, and the error answers a reader needs are listed.
+// A new route without a summary or its 401 fails here, so the docs cannot silently fall behind.
+describe('Swagger docs (e2e)', () => {
+  let app: INestApplication<App>;
+  let doc: OpenAPIObject;
+
+  // Routes that need no login (api.md). The LINE webhook is hidden from the docs on purpose.
+  const PUBLIC = new Set([
+    'POST /auth/login',
+    'POST /auth/refresh',
+    'GET /health',
+  ]);
+  const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
+
+  const operations = () =>
+    Object.entries(doc.paths).flatMap(([path, item]) =>
+      METHODS.flatMap((m) => {
+        const op = item?.[m];
+        return op ? [{ key: `${m.toUpperCase()} ${path}`, path, op }] : [];
+      }),
+    );
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
+    app = moduleRef.createNestApplication();
+    // Same order as main.ts: build the document and mount /docs, then start.
+    doc = SwaggerModule.createDocument(app, buildSwaggerConfig());
+    SwaggerModule.setup('docs', app, doc, SWAGGER_OPTIONS);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('documents every route', () => {
+    expect(operations().length).toBeGreaterThanOrEqual(44);
+  });
+
+  it('gives every route a summary and a description', () => {
+    const missing = operations()
+      .filter(({ op }) => !op.summary || !op.description)
+      .map(({ key }) => key);
+    expect(missing).toEqual([]);
+  });
+
+  it('lists 401 on every route that needs a login', () => {
+    const missing = operations()
+      .filter(({ key, op }) => !PUBLIC.has(key) && !op.responses?.['401'])
+      .map(({ key }) => key);
+    expect(missing).toEqual([]);
+  });
+
+  it('lists 403 on every Admin-only route', () => {
+    const adminOnly = operations().filter(
+      ({ path, key }) =>
+        path.startsWith('/users') ||
+        path.startsWith('/activity-logs') ||
+        /\/(approve|reject)$/.test(path) ||
+        key === 'PATCH /settings/company' ||
+        key === 'POST /settings/company/logo',
+    );
+    expect(adminOnly.length).toBeGreaterThan(10);
+    const missing = adminOnly
+      .filter(({ op }) => !op.responses?.['403'])
+      .map(({ key }) => key);
+    expect(missing).toEqual([]);
+  });
+
+  it('lists 404 on every route with an :id', () => {
+    const missing = operations()
+      .filter(({ path }) => path.includes('{id}'))
+      .filter(({ op }) => !op.responses?.['404'])
+      .map(({ key }) => key);
+    expect(missing).toEqual([]);
+  });
+
+  it('lists 400 on every route that takes a body', () => {
+    const missing = operations()
+      .filter(({ op }) => op.requestBody)
+      .filter(({ op }) => !op.responses?.['400'])
+      .map(({ key }) => key);
+    expect(missing).toEqual([]);
+  });
+
+  it('describes every tag and uses only described tags', () => {
+    const described = new Set(
+      (doc.tags ?? []).filter((t) => t.description).map((t) => t.name),
+    );
+    const used = new Set(operations().flatMap(({ op }) => op.tags ?? []));
+    expect([...used].filter((t) => !described.has(t))).toEqual([]);
+  });
+
+  it('explains how to log in, and offers the bearer token', () => {
+    expect(doc.info.description).toContain('POST /auth/login');
+    expect(doc.components?.securitySchemes).toHaveProperty('bearer');
+  });
+
+  it('describes the print template in the company settings answer (D24)', () => {
+    const schemas = doc.components?.schemas ?? {};
+    expect(schemas).toHaveProperty('TemplateConfigResponse');
+    expect(schemas).toHaveProperty('TemplateConfigDto');
+  });
+
+  it('serves the Swagger page and the JSON', async () => {
+    await request(app.getHttpServer()).get('/docs').expect(200);
+    const res = await request(app.getHttpServer())
+      .get('/docs-json')
+      .expect(200);
+    expect(res.body.info.title).toBe('Financial Management System API');
+  });
+});

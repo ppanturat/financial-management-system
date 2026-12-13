@@ -20,7 +20,9 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser, Roles, type AuthUser } from '../auth/index.js';
 // DTO classes are imported as values (not `import type`) on purpose: Nest reads them at
@@ -45,6 +47,17 @@ export class InvoiceController {
   constructor(private readonly invoices: InvoiceService) {}
 
   @Post()
+  @ApiOperation({
+    summary: 'Create an invoice',
+    description:
+      'Creates a DRAFT invoice with its items. The number (INV-YYYYMMDD-####) and all totals are made by the backend; any totals sent are ignored. The invoice belongs to the caller.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiCreatedResponse({
     type: InvoiceResponse,
     description: 'Created as DRAFT',
@@ -57,6 +70,17 @@ export class InvoiceController {
   }
 
   @Post('from-quotation/:quotationId')
+  @ApiOperation({
+    summary: 'Create an invoice from an approved quotation',
+    description:
+      'Copies the customer and items of an APPROVED quotation. Optional body { percent } (above 0, at most 100, default 100) takes that share of every line (D22). 409 if the quotation is not APPROVED or the invoices that are not REJECTED would add up to more than its subtotal.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiBody({ type: FromQuotationDto, required: false })
   @ApiCreatedResponse({
     type: InvoiceResponse,
@@ -71,6 +95,17 @@ export class InvoiceController {
   }
 
   @Get()
+  @ApiOperation({
+    summary: 'List invoices',
+    description:
+      'A User gets their own invoices, an Admin gets all. Filters: status, search (number or customer), page, pageSize.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiOkResponse({
     type: InvoiceListResponse,
     description: 'A User gets their own invoices, an Admin gets all',
@@ -83,6 +118,17 @@ export class InvoiceController {
   }
 
   @Get(':id')
+  @ApiOperation({
+    summary: 'Get one invoice',
+    description:
+      'With items and, for an invoice made from a quotation, its quotation number. 404 if it is not yours (Admins see all).',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiNotFoundResponse({
+    description: 'Not found, or not visible to this user',
+  })
   @ApiOkResponse({ type: InvoiceResponse })
   get(
     @CurrentUser() user: AuthUser,
@@ -92,6 +138,17 @@ export class InvoiceController {
   }
 
   @Put(':id')
+  @ApiOperation({
+    summary: 'Edit an invoice',
+    description:
+      'Full update: items are replaced and totals recalculated. Only the owner, and only while DRAFT or REJECTED. Admins who are not the owner get 403.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiOkResponse({
     type: InvoiceResponse,
     description:
@@ -112,6 +169,14 @@ export class InvoiceController {
   }
 
   @Delete(':id')
+  @ApiOperation({
+    summary: 'Delete an invoice',
+    description:
+      'Only the owner, only while DRAFT or REJECTED. The items are deleted with it.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Deleted with its items' })
   @ApiNotFoundResponse()
@@ -125,6 +190,14 @@ export class InvoiceController {
   }
 
   @Put(':id/submit')
+  @ApiOperation({
+    summary: 'Submit an invoice',
+    description:
+      'DRAFT or REJECTED -> SUBMITTED. Notifies every active admin (in app, LINE and email).',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiOkResponse({
     type: InvoiceResponse,
     description: 'DRAFT or REJECTED -> SUBMITTED; notifies all active admins',
@@ -143,6 +216,14 @@ export class InvoiceController {
   }
 
   @Put(':id/approve')
+  @ApiOperation({
+    summary: 'Approve an invoice',
+    description:
+      'Admin only. SUBMITTED -> APPROVED. The invoice is then locked and receipts can be recorded. Notifies the owner.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @Roles('ADMIN')
   @ApiOkResponse({
     type: InvoiceResponse,
@@ -160,6 +241,14 @@ export class InvoiceController {
   }
 
   @Put(':id/reject')
+  @ApiOperation({
+    summary: 'Reject an invoice',
+    description:
+      'Admin only. SUBMITTED -> REJECTED with a required reason. The owner can edit and submit again. Notifies the owner.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @Roles('ADMIN')
   @ApiOkResponse({
     type: InvoiceResponse,

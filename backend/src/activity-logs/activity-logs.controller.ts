@@ -4,7 +4,9 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Roles } from '../auth/index.js';
 import type { Paged } from '../common/index.js';
@@ -25,6 +27,14 @@ export class ActivityLogsController {
   constructor(private readonly logs: ActivityLogsService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'List the activity log',
+    description:
+      'Admin only. Newest first, paged. Filters: docType, docId, actorId, and from/to dates (Bangkok business days, D16). Every create, update, delete, submit, approve, reject, login and user change writes one row.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiOkResponse({ type: ActivityLogListResponse })
   @ApiBadRequestResponse({
     description: 'Invalid query, or from is after to',

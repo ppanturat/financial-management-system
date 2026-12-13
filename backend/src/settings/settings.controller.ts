@@ -14,9 +14,12 @@ import {
   ApiBody,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiPayloadTooLargeResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Roles } from '../auth/index.js';
 // DTO classes are imported as values on purpose: Nest reads them at runtime to validate the body.
@@ -36,20 +39,53 @@ export class SettingsController {
   constructor(private readonly settings: SettingsService) {}
 
   @Get()
-  @ApiOkResponse({ type: CompanySettingsResponse, description: 'Any logged-in user (the PDFs need it)' })
+  @ApiOperation({
+    summary: 'Get the company profile and print template',
+    description:
+      'Any logged-in user (the PDFs need it). Includes templateConfig, always complete (D24).',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiOkResponse({
+    type: CompanySettingsResponse,
+    description: 'Any logged-in user (the PDFs need it)',
+  })
   get(): Promise<CompanySettingsResponse> {
     return this.settings.getCompany();
   }
 
   @Patch()
+  @ApiOperation({
+    summary: 'Update the company profile and print template',
+    description:
+      'Admin only. Send only the fields to change. templateConfig is merged with the stored one. logoUrl cannot be set here.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiForbiddenResponse({ description: 'Not an admin' })
   @Roles('ADMIN')
   @ApiOkResponse({ type: CompanySettingsResponse })
-  @ApiBadRequestResponse({ description: 'Invalid field, or a field that is not allowed (logoUrl)' })
-  update(@Body() dto: UpdateCompanySettingsDto): Promise<CompanySettingsResponse> {
+  @ApiBadRequestResponse({
+    description: 'Invalid field, or a field that is not allowed (logoUrl)',
+  })
+  update(
+    @Body() dto: UpdateCompanySettingsDto,
+  ): Promise<CompanySettingsResponse> {
     return this.settings.updateCompany(dto);
   }
 
   @Post('logo')
+  @ApiOperation({
+    summary: 'Upload the company logo',
+    description:
+      'Admin only. multipart/form-data, field "file": PNG or JPG, at most 2 MB. Returns the public logoUrl.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiForbiddenResponse({ description: 'Not an admin' })
   @Roles('ADMIN')
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: MAX_LOGO_BYTES, files: 1 } }),
@@ -65,7 +101,9 @@ export class SettingsController {
   @ApiCreatedResponse({ type: LogoUploadResponse })
   @ApiBadRequestResponse({ description: 'No file, or not a PNG or JPG' })
   @ApiPayloadTooLargeResponse({ description: 'Larger than 2 MB' })
-  uploadLogo(@UploadedFile() file: UploadedLogo | undefined): Promise<LogoUploadResponse> {
+  uploadLogo(
+    @UploadedFile() file: UploadedLogo | undefined,
+  ): Promise<LogoUploadResponse> {
     return this.settings.uploadLogo(file);
   }
 }

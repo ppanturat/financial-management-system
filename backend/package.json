@@ -28,7 +28,8 @@
     "realtime:listen": "tsx scripts/realtime-listen.ts",
     "db:seed:sample": "tsx prisma/seed-sample.ts",
     "db:seed:sample:reset": "tsx prisma/seed-sample.ts --reset",
-    "check:roles": "node scripts/role-check.mjs"
+    "check:roles": "node scripts/role-check.mjs",
+    "test:report": "node ../test/test-report.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

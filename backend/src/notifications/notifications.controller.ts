@@ -7,10 +7,13 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser, type AuthUser } from '../auth/index.js';
 import type { Paged } from '../common/index.js';
@@ -31,6 +34,17 @@ export class NotificationsController {
   constructor(private readonly inbox: NotificationInboxService) {}
 
   @Get()
+  @ApiOperation({
+    summary: 'List my notifications',
+    description:
+      'Newest first, paged. unread=true lists unread only (the unread count is total of unread=true&pageSize=1). Everyone, Admins included, sees only their own.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @ApiOkResponse({
     type: NotificationListResponse,
     description: 'Newest first',
@@ -43,12 +57,27 @@ export class NotificationsController {
   }
 
   @Put('read-all')
+  @ApiOperation({
+    summary: 'Mark all notifications as read',
+    description: 'Returns { updated } with the number of rows changed.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiOkResponse({ type: ReadAllResponse })
   readAll(@CurrentUser() user: AuthUser): Promise<ReadAllResponse> {
     return this.inbox.markAllRead(user.id);
   }
 
   @Put(':id/read')
+  @ApiOperation({
+    summary: 'Mark one notification as read',
+    description:
+      "A second call keeps the first readAt. Someone else's notification is 404.",
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiOkResponse({ type: NotificationResponse })
   @ApiNotFoundResponse({ description: 'No such notification of yours' })
   read(

@@ -8,10 +8,13 @@ import {
   Res,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCookieAuth,
   ApiOkResponse,
+  ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
 import {
@@ -41,6 +44,14 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @ApiOperation({
+    summary: 'Log in',
+    description:
+      'Checks email and password and returns a 15-minute access token. The 7-day refresh token is set as an httpOnly cookie. Wrong credentials or an inactive user give 401.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Validation failed. The message lists every problem',
+  })
   @HttpCode(200)
   @ApiOkResponse({
     type: AuthResponseDto,
@@ -55,6 +66,11 @@ export class AuthController {
 
   @Public()
   @Post('refresh')
+  @ApiOperation({
+    summary: 'Get a new access token',
+    description:
+      'Reads the refresh cookie, returns a new access token and rotates the cookie (the old refresh token stops working). 401 if the cookie is missing, expired or already used.',
+  })
   @HttpCode(200)
   @ApiCookieAuth(REFRESH_COOKIE)
   @ApiOkResponse({
@@ -74,6 +90,13 @@ export class AuthController {
   }
 
   @Post('logout')
+  @ApiOperation({
+    summary: 'Log out',
+    description: 'Revokes the refresh token and clears the cookie.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @HttpCode(204)
   @ApiBearerAuth()
   @ApiCookieAuth(REFRESH_COOKIE)
@@ -87,6 +110,14 @@ export class AuthController {
   }
 
   @Get('me')
+  @ApiOperation({
+    summary: 'Current user',
+    description:
+      'Returns the signed-in user: id, name, email, role, isActive and lineLinked.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not logged in, or the access token has expired',
+  })
   @ApiBearerAuth()
   @ApiOkResponse({ type: UserResponse })
   me(@CurrentUser() user: AuthUser): Promise<UserDto> {

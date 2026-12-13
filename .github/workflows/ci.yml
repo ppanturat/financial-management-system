@@ -44,9 +44,13 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
-      - name: Unit tests
-        if: matrix.app == 'backend'
+      # Backend: unit tests and e2e tests (the database is stubbed). Frontend: unit and component tests.
+      - name: Tests
         run: npm test
+
+      - name: Backend e2e tests
+        if: matrix.app == 'backend'
+        run: npm run test:e2e
 
       # Docker.
       - name: Docker build check
