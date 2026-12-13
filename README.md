@@ -53,6 +53,8 @@ financial-management-system/
 
 | File | What is in it |
 | --- | --- |
+| [docs/TECHNICAL.md](docs/TECHNICAL.md) | How the system works: architecture, modules, login, document lifecycle, notifications, PDFs, tests, deploy |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Diagrams: system, data model, login and token refresh, document status |
 | [docs/api.md](docs/api.md) | Every route, its rules and its error codes (the contract between frontend and backend) |
 | [docs/schema.md](docs/schema.md) | Every database table and column |
 | [docs/templates.md](docs/templates.md) | What the three PDFs show |

@@ -116,6 +116,7 @@ describe('Swagger docs (e2e)', () => {
     const responses = (key: string) =>
       Object.keys(operations().find((o) => o.key === key)?.op.responses ?? {});
     expect(responses('POST /auth/login')).toContain('401');
+    expect(responses('POST /auth/login')).toContain('403');
     expect(responses('POST /auth/refresh')).toContain('401');
     expect(responses('POST /auth/logout')).toContain('204');
     for (const docPath of ['quotation', 'invoice', 'receipt']) {
