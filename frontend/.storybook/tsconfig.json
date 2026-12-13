@@ -1,0 +1,8 @@
+{
+  // Type-checks Storybook and the stories, which the app's tsconfig.json leaves out (D30).
+  // Run: npx tsc -p .storybook
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "incremental": false, "paths": { "@/*": ["../*"] } },
+  "include": ["../next-env.d.ts", "./**/*.ts", "./**/*.tsx", "../**/*.stories.tsx"],
+  "exclude": ["../node_modules"]
+}

@@ -21,6 +21,9 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
   - Single-document responses return `templateSnapshot`; lists do not. The PDFs use it when it is there, otherwise the current template.
   - I rewrote [D24](DECISIONS.md#d24) to describe what was built, and updated schema.md and api.md.
 - In PLAN.md Deliverables I ticked "Source code, database schema" and "Dockerfile, `.env.example`". The setup guide stays open.
+- I added Storybook to the frontend for our shared components, every screen and the 3 PDFs, dev-only and not deployed ([D30](DECISIONS.md#d30), [PR #60](https://github.com/ppanturat/financial-management-system/pull/60)). The screens run on mock data through a fake `/api/*`, so stories never call the backend. `npm run build` does not include it.
+  - The PDF stories show the quotation, invoice and receipt in the PDF viewer: DRAFT (watermark) and APPROVED, with and without a `templateSnapshot`, with the default and a custom template.
+  - I made every story interactive. The Controls panel sets the props and the mock data (role, status, loading, error or empty, amounts, text, PDF template options, snapshot or current template), and the screen reloads with it. The Actions panel logs every callback, mock API request, link click and router push or replace, with its URL.
 
 **Next**
 - Before the backend deploys, I run `npm run db:migrate` for [PR #58](https://github.com/ppanturat/financial-management-system/pull/58) before the backend deploys; the document queries need the new column.
@@ -30,6 +33,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - For C: `PATCH` reads the stored template, merges and writes it back outside a transaction, so two admins saving at once lose one change. Please do it in one transaction (or lock the row).
 - For C: [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) edited my `schema.prisma`, `docs/schema.md` and `docs/api.md`. That's fine, just tell me next time. In [PR #58](https://github.com/ppanturat/financial-management-system/pull/58) I also changed `pdf-context.tsx`, `pdf/types.ts`, one line in each of the 3 PDFs, and the note at the top of the template editor.
 - For A (later): a role change does not revoke the user's sessions, so a demoted admin keeps ADMIN rights until the access token expires (up to 15 min). Revoke their refresh tokens on a role change, as on deactivate.
+- For B and C: I added Storybook stories for every screen, including yours. Please check yours later (`npm run storybook` in `frontend`) and fix anything that looks wrong.
 
 ### B (Risa)
 **Done**
