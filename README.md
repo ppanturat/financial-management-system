@@ -123,6 +123,7 @@ Open http://localhost:3000 and sign in with the first admin (`SEED_ADMIN_EMAIL` 
 | Unit tests (backend), unit and component tests (frontend) | `npm test` |
 | Backend end-to-end tests (real HTTP, database stubbed) | `npm run test:e2e` |
 | Role check (User and Admin against a running backend with sample data) | backend `npm run check:roles` |
+| Click-through test on the live site as Admin and User | [docs/LIVE-CHECKS.md](docs/LIVE-CHECKS.md) |
 | Everything above in one go, written to `docs/test-results/` | `npm run test:report` (add `-- --roles` for the role check) |
 
 GitHub Actions runs lint, build and the tests (backend unit and e2e, frontend unit) on every pull request into `main`. `docs/test-results/latest.md` holds the last full run and `history.csv` one line per run. The Swagger docs are at `/docs` on the backend; the test `backend/test/swagger.e2e-spec.ts` fails if a route has no summary or misses its error answers.

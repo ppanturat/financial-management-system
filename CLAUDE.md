@@ -42,7 +42,7 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - Dev: backend `npm run start:dev` (http://localhost:3001, Swagger at /docs). Frontend `npm run dev` (http://localhost:3000, `/api/*` goes to `BACKEND_URL`).
 - Build: `npm run build` (both)
 - Lint: backend `npm run lint` (oxlint). Frontend `npm run lint` (eslint).
-- Test: backend `npm test` (vitest) and `npm run test:e2e`
+- Test: `npm test` in both apps (vitest; the frontend also uses Testing Library), backend also `npm run test:e2e`. Everything with a report: `npm run test:report` (writes `docs/test-results/`).
 - Prisma (in `backend/`). URLs are in `prisma.config.ts`. The client is generated to `src/generated/prisma` on install.
   - Generate: `npm run prisma:generate`.
   - Apply migrations: `npm run db:migrate` (deploy, uses `DIRECT_URL`).
