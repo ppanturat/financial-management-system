@@ -93,5 +93,5 @@ Multi-language, payment gateway.
 - [ ] Setup guide (README; partly done, see above)
 - Sample data and print templates:
   - [x] Print templates done: [templates.md](templates.md), [D24](DECISIONS.md#d24), [D29](DECISIONS.md#d29)
-  - [ ] Sample data: C, 14 Dec
+  - [ ] Sample data (C)
 - [ ] Demo video or live deployment link

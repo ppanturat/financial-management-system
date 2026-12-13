@@ -10,31 +10,31 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 ## 2026-12-13 (Sun)
 ### A (Dear)
 **Done**
-- I confirmed the live `template_config` migration from [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) was applied, so Company settings works on the live site.
-- My live check passed: Print template, Company settings, a full quotation → invoice → receipt flow, the 3 PDFs, and User scoping.
-- I reviewed main ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56) first, then the rest of the backend and frontend). The review found no high-severity bugs.
-- I fixed the null guard: `PATCH /settings/company` with `templateConfig: null` now answers 400 instead of 500 ([PR #59](https://github.com/ppanturat/financial-management-system/pull/59)).
-- I fixed the type errors in the spec files (missing `RealtimeService` import, one cast), so the backend type-check passes ([PR #59](https://github.com/ppanturat/financial-management-system/pull/59)).
-- After B and C agreed, I made approved documents keep their template ([D29](DECISIONS.md#d29), [PR #59](https://github.com/ppanturat/financial-management-system/pull/59)):
+- Confirmed the live `template_config` migration from [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) was applied, so Company settings works on the live site.
+- Live check passed: Print template, Company settings, a full quotation → invoice → receipt flow, the 3 PDFs, and User scoping.
+- Reviewed main ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56) first, then the rest of the backend and frontend). The review found no high-severity bugs.
+- Fixed the null guard: `PATCH /settings/company` with `templateConfig: null` now answers 400 instead of 500 ([PR #59](https://github.com/ppanturat/financial-management-system/pull/59)).
+- Fixed the type errors in the spec files (missing `RealtimeService` import, one cast), so the backend type-check passes ([PR #59](https://github.com/ppanturat/financial-management-system/pull/59)).
+- Approved documents now keep their template, after B and C agreed ([D29](DECISIONS.md#d29), [PR #59](https://github.com/ppanturat/financial-management-system/pull/59)):
   - New nullable `template_snapshot` (jsonb) on quotations, invoices and receipts. Migration `20261213120000_template_snapshot` also backfills every document that is already APPROVED with today's template.
   - Approve saves a complete copy of the company template in the same transaction as the status change. Submit and reject do not touch it.
   - Single-document responses return `templateSnapshot`; lists do not. The PDFs use it when it is there, otherwise the current template.
-  - I rewrote [D24](DECISIONS.md#d24) to describe what was built, and updated schema.md and api.md.
-- I ran `npm run db:migrate` for [PR #59](https://github.com/ppanturat/financial-management-system/pull/59) on the live DB.
-- In PLAN.md Deliverables I ticked "Source code, database schema" and "Dockerfile, `.env.example`". The setup guide stays open.
-- I brought the docs up to date with main: Storybook (live link, Controls, Actions), the 3rd Vercel project and main-only deploys ([D14](DECISIONS.md#d14)), template snapshots in templates.md, CLAUDE.md, frontend/README.md, and the Swagger and print-template deliverables in PLAN.md.
-- I added Storybook to the frontend for our shared components, every screen and the 3 PDFs ([D30](DECISIONS.md#d30), [PR #60](https://github.com/ppanturat/financial-management-system/pull/60)). It is deployed from main as a 3rd Vercel project, fms-storybook, at https://fms-storybook.vercel.app. The screens run on mock data through a fake `/api/*`, so stories never call the backend. `npm run build` does not include it.
+  - Rewrote [D24](DECISIONS.md#d24) to describe what was built, and updated schema.md and api.md.
+- Ran `npm run db:migrate` for [PR #59](https://github.com/ppanturat/financial-management-system/pull/59) on the live DB.
+- Ticked "Source code, database schema" and "Dockerfile, `.env.example`" in PLAN.md Deliverables. The setup guide stays open.
+- Docs brought up to date with main: Storybook (live link, Controls, Actions), the 3rd Vercel project and main-only deploys ([D14](DECISIONS.md#d14)), template snapshots in templates.md, CLAUDE.md, frontend/README.md, and the Swagger and print-template deliverables in PLAN.md.
+- Storybook added to the frontend for our shared components, every screen and the 3 PDFs ([D30](DECISIONS.md#d30), [PR #60](https://github.com/ppanturat/financial-management-system/pull/60)). It is deployed from main as a 3rd Vercel project, fms-storybook, at https://fms-storybook.vercel.app. The screens run on mock data through a fake `/api/*`, so stories never call the backend. `npm run build` does not include it.
   - The PDF stories show the quotation, invoice and receipt in the PDF viewer: DRAFT (watermark) and APPROVED, with and without a `templateSnapshot`, with the default and a custom template.
-  - I made every story interactive. The Controls panel sets the props and the mock data (role, status, loading, error or empty, amounts, text, PDF template options, snapshot or current template), and the screen reloads with it. The Actions panel logs every callback, mock API request, link click and router push or replace, with its URL.
+  - Every story is interactive. The Controls panel sets the props and the mock data (role, status, loading, error or empty, amounts, text, PDF template options, snapshot or current template), and the screen reloads with it. The Actions panel logs every callback, mock API request, link click and router push or replace, with its URL.
 
 **Next**
-- For B: I touched the invoice and receipt approve steps (`transition()` in `invoice.service.ts` and `receipt.service.ts` now read the company template and save the snapshot). For receipts I also split the mapper and DTO: `toReceiptListItem` / `ReceiptListItemResponse` for `GET /receipt`, and `toReceipt` / `ReceiptResponse` (with `templateSnapshot`) for the single receipt ([PR #59](https://github.com/ppanturat/financial-management-system/pull/59)).
+- For B: changed the invoice and receipt approve steps (`transition()` in `invoice.service.ts` and `receipt.service.ts` now read the company template and save the snapshot). For receipts, the mapper and DTO are split: `toReceiptListItem` / `ReceiptListItemResponse` for `GET /receipt`, and `toReceipt` / `ReceiptResponse` (with `templateSnapshot`) for the single receipt ([PR #59](https://github.com/ppanturat/financial-management-system/pull/59)).
 - For C: titles and terms accept any script, but Thai prints as empty boxes in Poppins ([D26](DECISIONS.md#d26)). Please refuse non-Latin text there, or warn in the editor.
 - For C: `accentColor: null`, a toggle set to `null` or `titles.x: null` quietly resets that field to its default. api.md says only `terms` may be null, so please make those a 400.
 - For C: `PATCH` reads the stored template, merges and writes it back outside a transaction, so two admins saving at once lose one change. Please do it in one transaction (or lock the row).
-- For C: [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) edited my `schema.prisma`, `docs/schema.md` and `docs/api.md`. That's fine, just tell me next time. In [PR #59](https://github.com/ppanturat/financial-management-system/pull/59) I also changed `pdf-context.tsx`, `pdf/types.ts`, one line in each of the 3 PDFs, and the note at the top of the template editor.
+- For C: [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) edited my `schema.prisma`, `docs/schema.md` and `docs/api.md`. That's fine, just tell me next time. [PR #59](https://github.com/ppanturat/financial-management-system/pull/59) also changed `pdf-context.tsx`, `pdf/types.ts`, one line in each of the 3 PDFs, and the note at the top of the template editor.
 - For A (later): a role change does not revoke the user's sessions, so a demoted admin keeps ADMIN rights until the access token expires (up to 15 min). Revoke their refresh tokens on a role change, as on deactivate.
-- For B and C: I added Storybook stories for every screen, including yours. Please check yours later (`npm run storybook` in `frontend`) and fix anything that looks wrong.
+- For B and C: every screen has Storybook stories now, including yours. Please check yours later (`npm run storybook` in `frontend`) and fix anything that looks wrong.
 
 ### B (Risa)
 **Done**
@@ -46,9 +46,9 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 **Next**
 - For C: please run [LIVE-CHECKS.md](LIVE-CHECKS.md), fill in Result and Notes, and include the file in one of your PRs.
-- For A: I changed your `dashboard-screen.tsx` (colours), `app-shell.tsx` and `login/page.tsx` (logo), added `app/icon.png` and removed `app/favicon.ico` ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
-- For A: retry buttons are left as they are, so no change is needed on your quotation detail.
-- For A: has `npm run db:migrate` been run for [PR #56](https://github.com/ppanturat/financial-management-system/pull/56)? Company settings needs it.
+- For A: I changed your `dashboard-screen.tsx` (colours), `app-shell.tsx` and `login/page.tsx` (logo), added `app/icon.png` and removed `app/favicon.ico` ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)). (seen in A's review, 13 Dec)
+- For A: retry buttons are left as they are, so no change is needed on your quotation detail. (noted)
+- For A: has `npm run db:migrate` been run for [PR #56](https://github.com/ppanturat/financial-management-system/pull/56)? Company settings needs it. (done, see A 13 Dec)
 
 ### C (P)
 **Done**
@@ -65,7 +65,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Problem: a pale accent colour would make white table headers unreadable. Fix: the backend refuses a colour below 4.5:1 contrast, and the editor shows the same message before saving.
 
 **Next**
-- For A: please review the schema change ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56)): one column `template_config` on `company_settings` (`schema.prisma`, new migration, one row in `docs/schema.md`, one bullet in `docs/api.md`). After merging, run `npm run db:migrate`. Existing rows keep printing as before.
+- For A: please review the schema change ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56)): one column `template_config` on `company_settings` (`schema.prisma`, new migration, one row in `docs/schema.md`, one bullet in `docs/api.md`). After merging, run `npm run db:migrate`. Existing rows keep printing as before. (done: reviewed and migrated, see A 13 Dec)
 - For B: I changed three of your files, all small ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56)):
   - `frontend/lib/settings-api.ts`: `templateConfig` added to `CompanySettingsFull` and to `CompanySettingsPatch`.
   - `frontend/components/settings/company-form.tsx`: `FieldKey` now leaves out `templateConfig` (one line), so the Company form does not touch it.
@@ -179,15 +179,15 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - After the deploy, test on the live site: two browsers, submit and approve, and the other page updates by itself ([D18](DECISIONS.md#d18)). Also that the email arrives and the response does not wait for it ([D17](DECISIONS.md#d17)).
 - For A: please set these in the Vercel backend project and redeploy, or no email is sent ([D17](DECISIONS.md#d17)): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASS` (C's Gmail app password, no spaces), `MAIL_FROM`, `APP_URL` (the live frontend URL). Names are in `backend/.env.example`. (done, see 2026-12-12)
 - For A: realtime needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the Vercel frontend project (publishable key only, never the secret key), then a redeploy. Needed by Sun morning, or we use the [D18](DECISIONS.md#d18) fallback at noon. (done, see 2026-12-12)
-- For A: the [D18](DECISIONS.md#d18) fallback needs more than the Supabase setting. A public subscriber does not get private messages, so `private: true` in your `realtime.service.ts` and `PRIVATE_CHANNELS` in `frontend/lib/realtime.ts` must both change to false ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
-- For A: I added one `useRealtime` line to your quotation list and detail pages, and the two names to `frontend/.env.example` ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)).
+- For A: the [D18](DECISIONS.md#d18) fallback needs more than the Supabase setting. A public subscriber does not get private messages, so `private: true` in your `realtime.service.ts` and `PRIVATE_CHANNELS` in `frontend/lib/realtime.ts` must both change to false ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)). (not needed: private realtime works, see 2026-12-12)
+- For A: I added one `useRealtime` line to your quotation list and detail pages, and the two names to `frontend/.env.example` ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)). (seen)
 - For A: admin accounts need real email addresses before the demo; mail to an `@example.com` address bounces. (done, see 2026-12-12)
 - For A: LINE ([D20](DECISIONS.md#d20)): fill `sendLine(lineUserIds, message)` in `backend/src/notifications/line.ts`. It already runs after commit, next to the email, with a 5 s timeout; `notifications.service.ts` needs no change. (done, see 2026-12-12)
 - For A: please review the new response shapes under Notifications in docs/api.md (your file). (done, see 2026-12-12)
-- For A: receipt numbers on your Activity log page are links now (one line in `activity-logs-screen.tsx`, [PR #42](https://github.com/ppanturat/financial-management-system/pull/42)).
+- For A: receipt numbers on your Activity log page are links now (one line in `activity-logs-screen.tsx`, [PR #42](https://github.com/ppanturat/financial-management-system/pull/42)). (seen)
 - For A: the red unread badge and header bell on the canvas are not built. They belong in your app layout; `useRealtime` from `frontend/lib/use-realtime.ts` can keep the count live. Optional ([PR #45](https://github.com/ppanturat/financial-management-system/pull/45)). (done, see 2026-12-12)
 - For A: the PLAN item "Activity logs written for every action" still says receipts are not built. `receipt.service.ts` now writes them ([PR #37](https://github.com/ppanturat/financial-management-system/pull/37)), so please check and tick it. (done, see 2026-12-12)
-- For A: I changed your quotation list, form and detail for phones (the lines table is now shared in `components/doc/items-view.tsx`) and added `app/not-found.tsx` ([PR #48](https://github.com/ppanturat/financial-management-system/pull/48)).
+- For A: I changed your quotation list, form and detail for phones (the lines table is now shared in `components/doc/items-view.tsx`) and added `app/not-found.tsx` ([PR #48](https://github.com/ppanturat/financial-management-system/pull/48)). (seen)
 - For A: in `frontend/lib/api.ts`, `refreshSession()` returns null when the server fails or is unreachable, so a signed-in user lands on Login as if signed out. Please keep the session and show an error unless the answer is 401. (done, see 2026-12-12)
 - For C: receipt responses match `ReceiptDetail` in `frontend/components/pdf/types.ts`, so the receipt PDF can be tested once this PR is deployed.
 
