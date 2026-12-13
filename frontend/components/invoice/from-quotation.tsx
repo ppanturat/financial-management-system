@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ErrorBanner } from "@/components/doc/error-banner";
 import { baht } from "@/components/doc/format";
-import { Banner, Button, Card, Field, inputClass, tapArea } from "@/components/doc/ui";
+import { ItemsView } from "@/components/doc/items-view";
+import { Banner, Button, Card, Field, LinkButton, inputClass, tapArea } from "@/components/doc/ui";
 import { PageTitle } from "@/components/page-title";
 import { createInvoiceFromQuotation, getQuotation } from "@/lib/from-quotation-api";
 import { estimateTotals } from "@/lib/invoice-estimate";
@@ -77,6 +78,28 @@ export function FromQuotation({ quotationId }: { quotationId: string }) {
       toCents(remaining ?? "0") === 0
         ? "Nothing is left to invoice. Drafts count too: edit or delete a draft invoice to free some up."
         : `Only ${baht(remaining)} is left, less than 0.01% of the quotation. Create a normal invoice for it instead.`;
+  }
+
+  // Nothing to create: show what the quotation holds and a way back, not a dead form.
+  if (nothingLeft) {
+    return (
+      <div className="flex flex-col gap-5">
+        <header className="flex flex-col gap-1">
+          {crumbs}
+          <PageTitle>Invoice from {q.number}</PageTitle>
+          <p className="text-sm text-muted">{q.customerName}</p>
+        </header>
+        <Banner tone="warn">{blocked}</Banner>
+        {q.items ? (
+          <Card title="Quotation lines">
+            <ItemsView items={q.items} />
+          </Card>
+        ) : null}
+        <LinkButton href={`/quotations/${quotationId}`} className="self-start">
+          Back to quotation
+        </LinkButton>
+      </div>
+    );
   }
 
   // A preview of the new invoice. The server calculates the real amounts.

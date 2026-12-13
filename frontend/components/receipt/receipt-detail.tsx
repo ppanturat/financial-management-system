@@ -72,7 +72,13 @@ export function ReceiptDetail({ id }: { id: string }) {
           <StatusBadge status={receipt.status} />
         </div>
         <p className="text-sm text-muted">
-          {receipt.customerName} · for {receipt.invoiceNumber}
+          {receipt.customerName} · for{" "}
+          <Link
+            href={`/invoices/${receipt.invoiceId}`}
+            className={`font-medium text-lavender-text hover:underline ${tapArea}`}
+          >
+            {receipt.invoiceNumber}
+          </Link>
         </p>
       </header>
 

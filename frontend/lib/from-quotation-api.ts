@@ -23,6 +23,7 @@ export type QuotationOption = {
 export type QuotationForInvoice = QuotationOption & {
   invoicedSubtotal?: string;
   remainingSubtotal?: string;
+  items?: { lineNo: number; description: string; quantity: string; unitPrice: string; lineTotal: string }[];
 };
 
 export function listApprovedQuotations(

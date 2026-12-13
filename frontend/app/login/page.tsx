@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth-provider";
@@ -56,6 +57,7 @@ export default function LoginPage() {
   return (
     <main className="flex flex-1 items-center justify-center bg-backdrop p-4">
       <div className="w-full max-w-sm rounded-2xl bg-card p-8 shadow-sm">
+        <Image src="/mascot.png" alt="" width={160} height={160} className="mx-auto mb-4 rounded-xl" />
         <h1 className="text-[30px] font-semibold leading-tight text-forest-900">Sign in</h1>
         <p className="mt-1 text-sm text-muted">Financial Management System</p>
 

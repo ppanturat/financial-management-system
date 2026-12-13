@@ -8,6 +8,19 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 11 Dec cleanup also come from git.
 
 ## 2026-12-13 (Sun)
+### B (Risa)
+**Done**
+- Did A's UX notes: quotation link on invoice detail, invoice link on receipt detail, "Upload logo" is now secondary, and a fully invoiced quotation shows its lines and "Back to quotation" instead of a disabled form ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
+- Dashboard colours: "Invoiced" is forest and "Received" is lavender, on the tiles and the chart ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
+- App logo (mascot © Nudaeng, used with permission) in the sidebar, on Sign in and as the tab icon ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
+- New [LIVE-CHECKS.md](LIVE-CHECKS.md): what to test on the live site ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
+
+**Next**
+- For C: please run [LIVE-CHECKS.md](LIVE-CHECKS.md), fill in Result and Notes, and include the file in one of your PRs.
+- For A: I changed your `dashboard-screen.tsx` (colours), `app-shell.tsx` and `login/page.tsx` (logo), added `app/icon.png` and removed `app/favicon.ico` ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
+- For A: retry buttons are left as they are, so no change is needed on your quotation detail.
+- For A: has `npm run db:migrate` been run for [PR #56](https://github.com/ppanturat/financial-management-system/pull/56)? Company settings needs it.
+
 ### C (P)
 **Done**
 - Per-company print template editor ([D24](DECISIONS.md#d24), [PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)):
@@ -99,11 +112,11 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 **Next**
 - For B: `lib/notification-api.ts` now fires `fms:notifications-changed` on `window` after `markRead` and `markAllRead` succeed, so the header bell drops at once ([PR #55](https://github.com/ppanturat/financial-management-system/pull/55)). Please keep it if you change those functions.
 - For B: UX review findings on your screens ([PR #55](https://github.com/ppanturat/financial-management-system/pull/55)), not changed:
-  - Invoice detail: "From quotation" in Details is plain text; make it a link to `/quotations/<quotationId>` so the user can go back to the quotation.
-  - Receipt detail: "for INV-..." under the title is plain text; a link to the invoice would match the progress card.
-  - Company settings: "Upload logo" and "Save changes" are both primary (lime). DESIGN.md allows one primary per screen; make Upload secondary.
+  - Invoice detail: "From quotation" in Details is plain text; make it a link to `/quotations/<quotationId>` so the user can go back to the quotation. (done, see 2026-12-13)
+  - Receipt detail: "for INV-..." under the title is plain text; a link to the invoice would match the progress card. (done, see 2026-12-13)
+  - Company settings: "Upload logo" and "Save changes" are both primary (lime). DESIGN.md allows one primary per screen; make Upload secondary. (done, see 2026-12-13)
   - Detail screens (invoice, receipt): after a failed Submit or Approve, the error's retry button reloads the document instead of trying the action again. Consider no retry button there, since the action button is right above. A's quotation detail has the same pattern; A will change it to match whatever you choose.
-- For B: Invoice from quotation page (invoices/from-quotation) is a dead end when the quotation is fully invoiced (Left to invoice ฿0.00): it shows only the banner and a disabled Create button. Suggest: hide the form and show the quotation's lines, its invoices (with links) and a Back to quotation button. Low priority, since the quotation page already hides Create invoice at 0.
+- For B: Invoice from quotation page (invoices/from-quotation) is a dead end when the quotation is fully invoiced (Left to invoice ฿0.00): it shows only the banner and a disabled Create button. Suggest: hide the form and show the quotation's lines, its invoices (with links) and a Back to quotation button. Low priority, since the quotation page already hides Create invoice at 0. (done, see 2026-12-13)
 - For C: UX review findings on the PDFs ([PR #55](https://github.com/ppanturat/financial-management-system/pull/55)), not changed:
   - `download-pdf-button.tsx`: `URL.revokeObjectURL` runs right after `a.click()`; Firefox and Safari can cancel the download. Revoke it after a short delay (for example `setTimeout(..., 1000)`).
   - Print preview (`/quotation/:id/print` and the others): on an error the page has only a red line, no way back. Add a link back to the document.

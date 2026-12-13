@@ -148,7 +148,7 @@ export function LogoCard({
 
         {pick ? (
           <div className="flex flex-wrap gap-3">
-            <Button variant="primary" disabled={busy} onClick={() => void upload()}>
+            <Button disabled={busy} onClick={() => void upload()}>
               <Upload size={16} aria-hidden />
               {busy ? "Uploading..." : "Upload logo"}
             </Button>
