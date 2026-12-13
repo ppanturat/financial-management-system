@@ -13,6 +13,7 @@ Deadlines: all required features work online by 13 Dec 2026. 14 Dec is the buffe
 - docs/TEAM-WORKFLOW.md: git workflow
 - docs/DECISIONS.md: decisions and their status (Confirmed / Proposed / Open / Replaced)
 - docs/LOG.md: project log, newest first
+- docs/LIVE-CHECKS.md: what to test on the live site
 
 ## Stack
 - Monorepo: `frontend/` (Next.js App Router, TypeScript, Tailwind) and `backend/` (NestJS, TypeScript).
@@ -33,7 +34,7 @@ Deadlines: all required features work online by 13 Dec 2026. 14 Dec is the buffe
 - PDF: `@react-pdf/renderer` in the frontend, A4, Poppins font. No Thai text in PDFs for now ([D26](docs/DECISIONS.md#d26)).
 - Notifications: LINE Messaging API (push) and email with nodemailer over SMTP.
 - API docs: `@nestjs/swagger` served at `/docs`.
-- Deploy: two Vercel projects (root directories `frontend` and `backend`), function region `sin1`.
+- Deploy ([D14](docs/DECISIONS.md#d14)): three Vercel projects: frontend and backend (root directories `frontend` and `backend`, function region `sin1`), and Storybook (static, root `frontend`). Only `main` deploys.
 
 ## Commands
 Run each in its own folder. First time: copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`.
@@ -47,6 +48,7 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
   - Apply migrations: `npm run db:migrate` (deploy, uses `DIRECT_URL`).
   - New migration: `npm run db:migrate:dev -- --name <name>`.
   - Seed: `npm run db:seed`.
+- Storybook (in `frontend/`, [D30](docs/DECISIONS.md#d30)): `npm run storybook` (http://localhost:6006), static build `npm run build-storybook`.
 
 ## Business rules
 - Roles: ADMIN and USER. Users see and edit only their own documents. Admin sees everything, manages users, and approves or rejects.
@@ -61,6 +63,7 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - Numbers: `Q-YYYYMMDD-####`, `INV-YYYYMMDD-####`, `RC-YYYYMMDD-####` from `document_counters`, assigned on create inside a transaction.
 - Every create, update, delete, submit, approve and reject writes an `activity_logs` row in the same transaction.
 - On submit, notify all admins. On approve or reject, notify the owner. Each notification = in-app row + LINE (if linked) + email.
+- Approve saves `template_snapshot`; PDFs of approved documents use it ([D29](docs/DECISIONS.md#d29)).
 - Totals and VAT are calculated in the backend only. Ignore totals sent by the client. Prices exclude VAT. Use Decimal and round to 2 places.
 - Show dates as DD/MM/YYYY. Currency is THB.
 
@@ -71,6 +74,7 @@ Run each in its own folder. First time: copy `backend/.env.example` to `backend/
 - Request logging middleware: method, path, status, duration in ms, user id.
 - No CORS needed in production (same-site via `/api`). Allow `FRONTEND_URL` only for local development.
 - Never commit `.env`. Add every new variable to `.env.example`.
+- New screens and shared components get a `.stories.tsx` next to them ([D30](docs/DECISIONS.md#d30)).
 - Frontend: all API calls go through `frontend/lib/api.ts`, with types that match docs/api.md.
   - Typed API functions for each feature live in `lib/<feature>-api.ts` and call `api()`.
 

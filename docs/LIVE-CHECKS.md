@@ -9,7 +9,7 @@ Write `PASS` or `FAIL` in the last column. For a fail, add the message you saw u
 | # | Check |
 | --- | --- |
 | 1 | Risa's PR is merged and deployed |
-| 2 | Dear has run `npm run db:migrate` for PR #56. If not, stop |
+| 2 | Dear has run `npm run db:migrate` for [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) and [PR #59](https://github.com/ppanturat/financial-management-system/pull/59) (both done 13 Dec). If not, stop |
 | 3 | You have the live link and an admin account from Dear, shared privately. Never write a password in this file |
 | 4 | Two windows side by side: **ADMIN** (normal) and **USER** (private/incognito) |
 
@@ -185,6 +185,7 @@ Notes:
 | Step | Who | Do this | Type this | You should see | Result |
 | --- | --- | --- | --- | --- | --- |
 | 14.1 | ADMIN | **Print template** > **Reset to defaults** > **Save template** |  | Original colour back | |
+| 14.2 | ADMIN | **Download PDF** of the approved `LIVE 13 Dec` quotation |  | Still blue: approved documents keep their template ([D29](DECISIONS.md#d29)) | |
 
 Notes:
 

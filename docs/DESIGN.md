@@ -67,6 +67,7 @@ The screens are drawn on the design canvas: https://claude.ai/artifact/RmKrU1wEo
 - "Download PDF" (secondary button; icon button on mobile) sits on each document's detail screen.
 - Who: a User for their own documents, an Admin for any document ([D5](DECISIONS.md#d5)).
 - Draft, Submitted or Rejected print with a DRAFT watermark and a blank "Approved by" (templates.md). Approved prints clean.
+- Colour, titles and sections come from the print template; approved documents use their saved copy (templates.md, [D24](DECISIONS.md#d24), [D29](DECISIONS.md#d29)).
 
 ## Building the screens (frontend)
 - Shared pieces live in `frontend/components/doc/` (buttons, banners, dialogs, items editor). Reuse them for quotations and receipts instead of copying styles.

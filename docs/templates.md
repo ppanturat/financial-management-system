@@ -102,3 +102,8 @@ Amount Received is not in the Word template but the spec requires it, so add it.
 ## Status on print
 - DRAFT, SUBMITTED or REJECTED: show a light diagonal "DRAFT" watermark, and leave "Approved by" blank.
 - APPROVED: no watermark, fill in "Approved by" and date.
+
+## Template editor and snapshots
+- Admins set the accent colour, the three titles, the on/off sections (logo, bank details, notes, signature lines) and optional terms at Settings > Print template (`/settings/template`, admin menu; [D24](DECISIONS.md#d24)).
+- Approved documents print with the copy of the template saved when they were approved (`template_snapshot`, [D29](DECISIONS.md#d29)). Other documents print with the current template.
+- The DRAFT watermark always stays; the template cannot turn it off.
