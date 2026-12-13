@@ -11,6 +11,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCookieAuth,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -48,13 +49,16 @@ export class AuthController {
   @ApiOperation({
     summary: 'Log in',
     description:
-      'Checks email and password and returns a 15-minute access token. The 7-day refresh token is set as an httpOnly cookie. Wrong credentials or an inactive user give 401.',
+      'Checks email and password and returns a 15-minute access token. The 7-day refresh token is set as an httpOnly cookie. Wrong credentials give 401. An inactive user gives 403 "Account disabled".',
   })
   @ApiBadRequestResponse({
     description: 'Validation failed. The message lists every problem',
   })
   @ApiUnauthorizedResponse({
-    description: 'Wrong email or password, or the user is inactive',
+    description: 'Wrong email or password',
+  })
+  @ApiForbiddenResponse({
+    description: 'The user is inactive ("Account disabled")',
   })
   @HttpCode(200)
   @ApiOkResponse({

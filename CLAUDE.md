@@ -4,6 +4,8 @@ Test project for our cooperative senior project: a web app for quotations, invoi
 Deadlines: all required features work online by 13 Dec 2026. 14 Dec is the buffer. 15 Dec is the hard deadline.
 
 ## Docs (read only the one you need)
+- docs/TECHNICAL.md: how the system works, for a new developer or our advisor
+- docs/ARCHITECTURE.md: Mermaid diagrams (system, ER, login and refresh, document status)
 - docs/assignment/spec.md: original requirements (given to us; do not edit)
 - docs/schema.md: database tables (source of truth)
 - docs/api.md: API contract between frontend and backend (source of truth), incl. the edit/delete rules

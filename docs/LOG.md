@@ -7,6 +7,14 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Notes for another person go under Next and start with "For A:", "For B:" or "For C:".
 - "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 11 Dec cleanup also come from git.
 
+## 2026-12-14 (Mon)
+### A (Dear)
+**Done**
+- I drafted the technical documentation (docs/TECHNICAL.md) and architecture diagrams (docs/ARCHITECTURE.md) for C, [PR #69](https://github.com/ppanturat/financial-management-system/pull/69). I also fixed the Swagger text for `POST /auth/login`: an inactive user gets 403 "Account disabled", not 401, as the code already did (text only, no behaviour change; the Swagger e2e test now checks the 403).
+
+**Next**
+- For C: Please review TECHNICAL.md and ARCHITECTURE.md, correct anything wrong and add what's missing. Then run LIVE-CHECKS.md on the live site.
+
 ## 2026-12-13 (Sun)
 ### A (Dear)
 **Done**

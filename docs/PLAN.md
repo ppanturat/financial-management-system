@@ -80,10 +80,10 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [x] Docs checked against the code at [PR #61](https://github.com/ppanturat/financial-management-system/pull/61): routes, tables, environment variables, links and anchors, commands. Fixed the test commands, the route count and the open-item notes ([PR #66](https://github.com/ppanturat/financial-management-system/pull/66))
 - Sun 13
   - [x] More detailed swagger docs: a summary and a description on all 44 routes, 401, 403, 404 and 400 answers listed, a how-to-log-in guide and tag descriptions on `/docs`, and a test that fails when a route is left undocumented ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65))
-  - [ ] Technical documentation (each endpoint does what, result of e2e test (?)): the test results part is `docs/test-results/latest.md`
+  - [ ] Technical documentation (each endpoint does what, result of e2e test (?)): the test results part is `docs/test-results/latest.md`. Drafted by A, C to review: [TECHNICAL.md](TECHNICAL.md) ([PR #69](https://github.com/ppanturat/financial-management-system/pull/69))
   - [x] Frontend test: 100 tests with Vitest and Testing Library (API client and token refresh, money and percent helpers, error messages, admin-only pages, the template editor, PDF rendering of all three documents), run by CI ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65))
   - [x] Test report: `npm run test:report` runs lint and all tests and writes `docs/test-results/latest.md` (overwritten) and `history.csv` (one line per run) ([PR #65](https://github.com/ppanturat/financial-management-system/pull/65))
-  - [ ] Architecture/pipeline diagram
+  - [ ] Architecture/pipeline diagram. Drafted by A, C to review: [ARCHITECTURE.md](ARCHITECTURE.md) ([PR #69](https://github.com/ppanturat/financial-management-system/pull/69))
 - Mon 14
   - [ ] Live link checked (with everyone). No demo video: spec section 10 accepts a live link.
 
