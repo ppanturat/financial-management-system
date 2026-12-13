@@ -14,6 +14,8 @@ import type { AuthUser } from '../auth/index.js';
 import { Prisma, type DocStatus } from '../generated/prisma/client.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { resolveTemplateConfig } from '../settings/template-config.js';
+import type { RealtimeService } from '../realtime/realtime.service.js';
 import type { CreateReceiptDto } from './dto/create-receipt.dto.js';
 import { buildReceiptListWhere, ReceiptService } from './receipt.service.js';
 
@@ -71,6 +73,17 @@ const body = (patch: Partial<CreateReceiptDto> = {}): CreateReceiptDto => ({
  * receipts that are not REJECTED); `amountAfterLock` is what a re-read of the
  * receipt returns after the lock.
  */
+/** The company template stored when the document is approved (D29). */
+const STORED_TEMPLATE = {
+  accentColor: '#1A237E',
+  titles: { invoice: 'TAX INVOICE' },
+  terms: 'Pay in 15 days',
+};
+
+/** The `data` of the first updateMany call (the status move). */
+const dataOf = (fn: { mock: { calls: unknown[][] } }) =>
+  (fn.mock.calls[0][0] as { data: Record<string, unknown> }).data;
+
 function setup(
   options: {
     invoice?: ReturnType<typeof invoice> | null;
@@ -81,6 +94,12 @@ function setup(
 ) {
   const order: string[] = [];
   const tx = {
+    companySettings: {
+      findUnique: vi.fn(async (_args: unknown) => {
+        order.push('companySettings.findUnique');
+        return { templateConfig: STORED_TEMPLATE };
+      }),
+    },
     $queryRaw: vi.fn(
       async (strings: TemplateStringsArray, ..._v: unknown[]) => {
         if (strings.join('?').includes('document_counters')) {
@@ -413,7 +432,12 @@ describe('ReceiptService status moves', () => {
       current: stored({ status: 'SUBMITTED' }),
     });
     await service.approve(admin, RECEIPT_ID, NOW);
-    expect(order).toEqual(['read', 'status', 'log']);
+    expect(order).toEqual([
+      'read',
+      'companySettings.findUnique',
+      'status',
+      'log',
+    ]);
     expect(notify.mock.calls[0][1]).toMatchObject({
       action: 'APPROVED',
       actorId: ADMIN_ID,
@@ -521,6 +545,41 @@ describe('ReceiptService realtime (D18)', () => {
     expect(realtime.broadcast).toHaveBeenCalledExactlyOnceWith(
       USER_ID,
       expect.objectContaining({ docType: 'RECEIPT', id: RECEIPT_ID }),
+    );
+  });
+});
+
+describe('ReceiptService template snapshot (D29)', () => {
+  it('approve saves the current company template, read inside the transaction', async () => {
+    const { service, tx } = setup({ current: stored({ status: 'SUBMITTED' }) });
+    await service.approve(admin, RECEIPT_ID, NOW);
+    expect(tx.companySettings.findUnique).toHaveBeenCalledWith({
+      where: { id: 1 },
+      select: { templateConfig: true },
+    });
+    const data = dataOf(tx.receipt.updateMany);
+    expect(data.templateSnapshot).toEqual(
+      resolveTemplateConfig(STORED_TEMPLATE),
+    );
+    expect(data.templateSnapshot).toMatchObject({
+      accentColor: '#1A237E',
+      terms: 'Pay in 15 days',
+      titles: { invoice: 'TAX INVOICE', quotation: 'QUOTATION' },
+    });
+  });
+
+  it('submit and reject do not read or save a template', async () => {
+    const { service, tx } = setup({ current: stored({ status: 'DRAFT' }) });
+    await service.submit(user, RECEIPT_ID, NOW);
+    const s2 = setup({ current: stored({ status: 'SUBMITTED' }) });
+    await s2.service.reject(admin, RECEIPT_ID, 'Wrong', NOW);
+    expect(tx.companySettings.findUnique).not.toHaveBeenCalled();
+    expect(s2.tx.companySettings.findUnique).not.toHaveBeenCalled();
+    expect(dataOf(tx.receipt.updateMany)).not.toHaveProperty(
+      'templateSnapshot',
+    );
+    expect(dataOf(s2.tx.receipt.updateMany)).not.toHaveProperty(
+      'templateSnapshot',
     );
   });
 });

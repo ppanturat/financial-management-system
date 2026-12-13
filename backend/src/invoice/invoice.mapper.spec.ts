@@ -35,6 +35,7 @@ describe('toInvoice', () => {
       approvedBy: null,
       approvedAt: null,
       rejectReason: null,
+      templateSnapshot: null,
       createdAt: '2026-12-11T05:00:00.000Z',
       updatedAt: '2026-12-11T05:00:00.000Z',
       items: [
@@ -114,10 +115,15 @@ describe('toInvoice', () => {
 describe('toInvoiceListItem', () => {
   it('is the detail without items', () => {
     const row = fakeInvoiceRow();
-    const { items: _items, ...detailWithoutItems } = toInvoice(row);
+    const {
+      items: _items,
+      templateSnapshot: _snapshot,
+      ...detailWithoutItems
+    } = toInvoice(row);
     const item = toInvoiceListItem(row);
     expect(item).toEqual(detailWithoutItems);
     expect(item).not.toHaveProperty('items');
+    expect(item).not.toHaveProperty('templateSnapshot');
   });
 });
 

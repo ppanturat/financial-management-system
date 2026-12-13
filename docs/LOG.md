@@ -8,6 +8,29 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - "(from git)" marks entries rebuilt later from the git history, not written on the day. PR numbers added to older bullets during the 11 Dec cleanup also come from git.
 
 ## 2026-12-13 (Sun)
+### A (Dear)
+**Done**
+- I confirmed the live `template_config` migration from [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) was applied, so Company settings works on the live site.
+- My live check passed: Print template, Company settings, a full quotation → invoice → receipt flow, the 3 PDFs, and User scoping.
+- I reviewed main ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56) first, then the rest of the backend and frontend). The review found no high-severity bugs.
+- I fixed the null guard: `PATCH /settings/company` with `templateConfig: null` now answers 400 instead of 500 ([PR #58](https://github.com/ppanturat/financial-management-system/pull/58)).
+- I fixed the type errors in the spec files (missing `RealtimeService` import, one cast), so the backend type-check passes ([PR #58](https://github.com/ppanturat/financial-management-system/pull/58)).
+- After B and C agreed, I made approved documents keep their template ([D29](DECISIONS.md#d29), [PR #58](https://github.com/ppanturat/financial-management-system/pull/58)):
+  - New nullable `template_snapshot` (jsonb) on quotations, invoices and receipts. Migration `20261213120000_template_snapshot` also backfills every document that is already APPROVED with today's template.
+  - Approve saves a complete copy of the company template in the same transaction as the status change. Submit and reject do not touch it.
+  - Single-document responses return `templateSnapshot`; lists do not. The PDFs use it when it is there, otherwise the current template.
+  - I rewrote [D24](DECISIONS.md#d24) to describe what was built, and updated schema.md and api.md.
+- In PLAN.md Deliverables I ticked "Source code, database schema" and "Dockerfile, `.env.example`". The setup guide stays open.
+
+**Next**
+- Before the backend deploys, I run `npm run db:migrate` for [PR #58](https://github.com/ppanturat/financial-management-system/pull/58) before the backend deploys; the document queries need the new column.
+- For B: I touched the invoice and receipt approve steps (`transition()` in `invoice.service.ts` and `receipt.service.ts` now read the company template and save the snapshot). For receipts I also split the mapper and DTO: `toReceiptListItem` / `ReceiptListItemResponse` for `GET /receipt`, and `toReceipt` / `ReceiptResponse` (with `templateSnapshot`) for the single receipt ([PR #58](https://github.com/ppanturat/financial-management-system/pull/58)).
+- For C: titles and terms accept any script, but Thai prints as empty boxes in Poppins ([D26](DECISIONS.md#d26)). Please refuse non-Latin text there, or warn in the editor.
+- For C: `accentColor: null`, a toggle set to `null` or `titles.x: null` quietly resets that field to its default. api.md says only `terms` may be null, so please make those a 400.
+- For C: `PATCH` reads the stored template, merges and writes it back outside a transaction, so two admins saving at once lose one change. Please do it in one transaction (or lock the row).
+- For C: [PR #56](https://github.com/ppanturat/financial-management-system/pull/56) edited my `schema.prisma`, `docs/schema.md` and `docs/api.md`. That's fine, just tell me next time. In [PR #58](https://github.com/ppanturat/financial-management-system/pull/58) I also changed `pdf-context.tsx`, `pdf/types.ts`, one line in each of the 3 PDFs, and the note at the top of the template editor.
+- For A (later): a role change does not revoke the user's sessions, so a demoted admin keeps ADMIN rights until the access token expires (up to 15 min). Revoke their refresh tokens on a role change, as on deactivate.
+
 ### B (Risa)
 **Done**
 - Did A's UX notes: quotation link on invoice detail, invoice link on receipt detail, "Upload logo" is now secondary, and a fully invoiced quotation shows its lines and "Back to quotation" instead of a disabled form ([PR #57](https://github.com/ppanturat/financial-management-system/pull/57)).
@@ -23,7 +46,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 ### C (P)
 **Done**
-- Per-company print template editor ([D24](DECISIONS.md#d24), [PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)):
+- Per-company print template editor ([D24](DECISIONS.md#d24), [PR #56](https://github.com/ppanturat/financial-management-system/pull/56)):
   - New admin page `/settings/template` (in the nav as "Print template"). It sets the accent colour, the three document titles, four on/off sections (logo, bank details, notes, signature lines) and an optional Terms block. A live PDF preview shows a sample quotation, invoice or receipt as you type. Save sends only what changed. Reset to defaults fills the form and waits for Save.
   - The colour must keep white text readable (contrast 4.5:1 or more), so a pale colour is refused. The DRAFT watermark always stays.
   - The settings apply to every document, also ones already approved.
@@ -36,8 +59,8 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Problem: a pale accent colour would make white table headers unreadable. Fix: the backend refuses a colour below 4.5:1 contrast, and the editor shows the same message before saving.
 
 **Next**
-- For A: please review the schema change ([PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)): one column `template_config` on `company_settings` (`schema.prisma`, new migration, one row in `docs/schema.md`, one bullet in `docs/api.md`). After merging, run `npm run db:migrate`. Existing rows keep printing as before.
-- For B: I changed three of your files, all small ([PR #56](https://github.com/ppanturat/financial-management-system/pull/PR_EDITOR)):
+- For A: please review the schema change ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56)): one column `template_config` on `company_settings` (`schema.prisma`, new migration, one row in `docs/schema.md`, one bullet in `docs/api.md`). After merging, run `npm run db:migrate`. Existing rows keep printing as before.
+- For B: I changed three of your files, all small ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56)):
   - `frontend/lib/settings-api.ts`: `templateConfig` added to `CompanySettingsFull` and to `CompanySettingsPatch`.
   - `frontend/components/settings/company-form.tsx`: `FieldKey` now leaves out `templateConfig` (one line), so the Company form does not touch it.
   - `frontend/components/nav-items.ts`: new "Print template" link for admins.

@@ -58,6 +58,7 @@ Quotations, invoices and receipts all have:
 - `customer_name`, `customer_address`, `customer_contact`, `customer_tax_id` (text; nullable except name)
 - `status` (doc_status, default DRAFT), `created_by` (FK users)
 - `submitted_at`, `approved_by` (FK users), `approved_at`, `rejected_by`, `rejected_at`, `reject_reason` (all nullable)
+- `template_snapshot` (jsonb, nullable): a complete copy of `company_settings.template_config`, saved on approve ([D29](DECISIONS.md#d29)). Null until approved. Documents that were already APPROVED on 13 Dec were backfilled with the template of that day.
 
 ## quotations
 | column | type | notes |

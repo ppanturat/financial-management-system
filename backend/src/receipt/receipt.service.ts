@@ -26,13 +26,21 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { readTemplateSnapshot } from '../settings/template-config.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import type { RealtimeStatus } from '../realtime/realtime.types.js';
 import type { CreateReceiptDto } from './dto/create-receipt.dto.js';
 import type { ReceiptListQueryDto } from './dto/receipt-list-query.dto.js';
-import type { ReceiptResponse } from './dto/receipt-response.dto.js';
+import type {
+  ReceiptListItemResponse,
+  ReceiptResponse,
+} from './dto/receipt-response.dto.js';
 import type { UpdateReceiptDto } from './dto/update-receipt.dto.js';
-import { receiptInclude, toReceipt } from './receipt.mapper.js';
+import {
+  receiptInclude,
+  toReceipt,
+  toReceiptListItem,
+} from './receipt.mapper.js';
 
 /** Optional text fields: nothing, null and "" all mean "no value" and are stored as null. */
 const orNull = (value?: string | null): string | null => value || null;
@@ -219,7 +227,7 @@ export class ReceiptService {
   async list(
     user: AuthUser,
     query: ReceiptListQueryDto,
-  ): Promise<Paged<ReceiptResponse>> {
+  ): Promise<Paged<ReceiptListItemResponse>> {
     const params = pageParams(query);
     const where = buildReceiptListWhere(user, query);
     const [rows, total] = await Promise.all([
@@ -233,7 +241,7 @@ export class ReceiptService {
       }),
       this.prisma.receipt.count({ where }),
     ]);
-    return paged(rows.map(toReceipt), total, params);
+    return paged(rows.map(toReceiptListItem), total, params);
   }
 
   /** GET /receipt/:id: 404 if it does not exist, 403 if it is not yours (Admin sees all). */
@@ -391,12 +399,11 @@ export class ReceiptService {
       }
 
       const to = TRANSITIONS[action].to;
-      await conditionalTransition(
-        tx.receipt,
-        id,
-        action,
-        transitionData(action, user.id, now, reason),
-      );
+      const data = transitionData(action, user.id, now, reason);
+      // D29: an approved document keeps the template it was approved with.
+      if (action === 'APPROVE')
+        data.templateSnapshot = await readTemplateSnapshot(tx);
+      await conditionalTransition(tx.receipt, id, action, data);
       await tx.activityLog.create({
         data: {
           actorId: user.id,

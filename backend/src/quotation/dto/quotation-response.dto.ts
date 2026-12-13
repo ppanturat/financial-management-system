@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { TemplateConfigResponse } from '../../settings/dto/template-config.dto.js';
 import { UserRefResponse } from '../../common/index.js';
 import { DocStatus } from '../../generated/prisma/client.js';
 
@@ -51,11 +52,19 @@ export class QuotationResponse extends QuotationListItemResponse {
   invoicedSubtotal: string;
   @ApiProperty({
     example: '6000.00',
-    description: 'Quotation subtotal minus invoicedSubtotal, never below 0 (D22)',
+    description:
+      'Quotation subtotal minus invoicedSubtotal, never below 0 (D22)',
   })
   remainingSubtotal: string;
   @ApiProperty({ type: [QuotationItemResponse] })
   items: QuotationItemResponse[];
+  @ApiProperty({
+    type: TemplateConfigResponse,
+    nullable: true,
+    description:
+      'The print template this document keeps, saved on approve (D29). null until approved: the PDF then uses the current company template.',
+  })
+  templateSnapshot: TemplateConfigResponse | null;
 }
 
 /** Response of GET /quotation. */

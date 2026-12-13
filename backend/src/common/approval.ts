@@ -1,6 +1,6 @@
 import { ConflictException, type Logger } from '@nestjs/common';
 import { waitUntil } from '@vercel/functions';
-import type { DocStatus } from '../generated/prisma/client.js';
+import type { DocStatus, Prisma } from '../generated/prisma/client.js';
 
 /** The approval actions, as written to activity_logs.action. */
 export type ApprovalAction = 'SUBMIT' | 'APPROVE' | 'REJECT';
@@ -53,6 +53,8 @@ export type TransitionData = {
   rejectedById?: string | null;
   rejectedAt?: Date | null;
   rejectReason?: string | null;
+  /** Set on approve only: the print template the document keeps (D29). */
+  templateSnapshot?: Prisma.InputJsonValue;
 };
 
 /**

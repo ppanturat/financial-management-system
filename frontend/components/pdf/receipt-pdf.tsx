@@ -22,7 +22,7 @@ function Checkbox({ checked, label }: { checked: boolean; label: string }) {
 }
 
 export function ReceiptPdf({ receipt: r, company }: { receipt: ReceiptDetail; company: CompanySettings }) {
-  const tpl = buildTemplate(company);
+  const tpl = buildTemplate(company, r.templateSnapshot);
   const { styles, cfg } = tpl;
   const approved = r.status === "APPROVED";
   // "Received by" is what was typed on the receipt, otherwise the approving admin.

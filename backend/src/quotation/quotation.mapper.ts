@@ -1,5 +1,6 @@
 import { formatDateOnly } from '../common/index.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { snapshotOf } from '../settings/template-config.js';
 import type {
   QuotationListItemResponse,
   QuotationResponse,
@@ -71,7 +72,7 @@ export function toQuotation(row: QuotationRow): QuotationResponse {
   // Typed as a plain object (not the Swagger class) so the spread below is a plain copy.
   const listFields: Omit<
     QuotationResponse,
-    'items' | 'invoicedSubtotal' | 'remainingSubtotal'
+    'items' | 'invoicedSubtotal' | 'remainingSubtotal' | 'templateSnapshot'
   > = toQuotationListItem(row);
   const invoiced = row.invoices.reduce(
     (sum, invoice) => sum.plus(invoice.subtotal),
@@ -92,5 +93,6 @@ export function toQuotation(row: QuotationRow): QuotationResponse {
       unitPrice: money(item.unitPrice),
       lineTotal: money(item.lineTotal),
     })),
+    templateSnapshot: snapshotOf(row.templateSnapshot),
   };
 }

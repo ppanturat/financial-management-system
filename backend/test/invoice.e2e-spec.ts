@@ -78,6 +78,12 @@ function createStubPrisma() {
       ),
     },
     activityLog: { create: vi.fn(async (_args?: unknown) => undefined) },
+    // Read on approve for the template snapshot (D29).
+    companySettings: {
+      findUnique: vi.fn(async (_args?: unknown) => ({
+        templateConfig: { titles: { invoice: 'TAX INVOICE' } },
+      })),
+    },
     // What the real NotificationsService.notify() reads and writes in the transaction.
     user: { findMany: vi.fn(async (_args?: unknown) => [{ id: ADMIN_ID }]) },
     notification: {
@@ -763,7 +769,12 @@ describe('Invoice (e2e)', () => {
       );
       await act('approve', await asAdmin()).expect(200);
       expect(prisma.tx.invoice.updateMany.mock.calls[0][0]).toMatchObject({
-        data: { status: 'APPROVED', approvedById: ADMIN_ID },
+        data: {
+          status: 'APPROVED',
+          approvedById: ADMIN_ID,
+          // D29: the approved invoice keeps the company template as it is now.
+          templateSnapshot: { titles: { invoice: 'TAX INVOICE' }, accentColor: '#12352B' },
+        },
       });
       // Only the owner is looked up, for the email and LINE sends.
       expect(prisma.tx.user.findMany).toHaveBeenCalledWith({

@@ -15,6 +15,8 @@ import type { AuthUser } from '../auth/index.js';
 import { Prisma, type DocStatus } from '../generated/prisma/client.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { resolveTemplateConfig } from '../settings/template-config.js';
+import type { RealtimeService } from '../realtime/realtime.service.js';
 import type { CreateQuotationDto } from './dto/create-quotation.dto.js';
 import { buildListWhere, QuotationService } from './quotation.service.js';
 
@@ -61,10 +63,27 @@ const p2025 = () =>
   });
 
 /** Records what the service asks Prisma to do, in order, instead of using a database. */
+/** The company template stored when the document is approved (D29). */
+const STORED_TEMPLATE = {
+  accentColor: '#1A237E',
+  titles: { invoice: 'TAX INVOICE' },
+  terms: 'Pay in 15 days',
+};
+
+/** The `data` of the first updateMany call (the status move). */
+const dataOf = (fn: { mock: { calls: unknown[][] } }) =>
+  (fn.mock.calls[0][0] as { data: Record<string, unknown> }).data;
+
 function setup() {
   const order: string[] = [];
   const counterArgs: unknown[][] = [];
   const tx = {
+    companySettings: {
+      findUnique: vi.fn(async (_args: unknown) => {
+        order.push('companySettings.findUnique');
+        return { templateConfig: STORED_TEMPLATE };
+      }),
+    },
     $queryRaw: vi.fn(async (...args: unknown[]) => {
       order.push('nextNumber');
       counterArgs.push(args);
@@ -797,7 +816,13 @@ describe('QuotationService.submit / approve / reject', () => {
     await service.approve(admin, QUOTATION_ID, NOW);
     expect(tx.quotation.updateMany).toHaveBeenCalledWith({
       where: { id: QUOTATION_ID, status: { in: ['SUBMITTED'] } },
-      data: { status: 'APPROVED', approvedById: ADMIN_ID, approvedAt: NOW },
+      data: {
+        status: 'APPROVED',
+        approvedById: ADMIN_ID,
+        approvedAt: NOW,
+        // D29: the complete current company template, read inside the same transaction.
+        templateSnapshot: resolveTemplateConfig(STORED_TEMPLATE),
+      },
     });
     expect(tx.activityLog.create).toHaveBeenCalledWith({
       data: {
@@ -1053,5 +1078,47 @@ describe('QuotationService realtime broadcasts (D18)', () => {
     );
     expect(waitUntil).not.toHaveBeenCalled();
     expect(realtime.broadcast).not.toHaveBeenCalled();
+  });
+});
+
+describe('QuotationService template snapshot (D29)', () => {
+  it('approve saves the current company template, read inside the transaction', async () => {
+    const { service, tx } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'SUBMITTED' }),
+    );
+    await service.approve(admin, QUOTATION_ID, NOW);
+    expect(tx.companySettings.findUnique).toHaveBeenCalledWith({
+      where: { id: 1 },
+      select: { templateConfig: true },
+    });
+    const data = dataOf(tx.quotation.updateMany);
+    expect(data.templateSnapshot).toEqual(
+      resolveTemplateConfig(STORED_TEMPLATE),
+    );
+    expect(data.templateSnapshot).toMatchObject({
+      accentColor: '#1A237E',
+      terms: 'Pay in 15 days',
+      titles: { invoice: 'TAX INVOICE', quotation: 'QUOTATION' },
+    });
+  });
+
+  it('submit and reject do not read or save a template', async () => {
+    const { service, tx } = setup();
+    tx.quotation.findUnique.mockResolvedValueOnce(stored({ status: 'DRAFT' }));
+    await service.submit(user, QUOTATION_ID, NOW);
+    const s2 = setup();
+    s2.tx.quotation.findUnique.mockResolvedValueOnce(
+      stored({ status: 'SUBMITTED' }),
+    );
+    await s2.service.reject(admin, QUOTATION_ID, 'Wrong', NOW);
+    expect(tx.companySettings.findUnique).not.toHaveBeenCalled();
+    expect(s2.tx.companySettings.findUnique).not.toHaveBeenCalled();
+    expect(dataOf(tx.quotation.updateMany)).not.toHaveProperty(
+      'templateSnapshot',
+    );
+    expect(dataOf(s2.tx.quotation.updateMany)).not.toHaveProperty(
+      'templateSnapshot',
+    );
   });
 });

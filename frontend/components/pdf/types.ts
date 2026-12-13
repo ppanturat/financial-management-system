@@ -45,6 +45,8 @@ type Approval = {
   createdAt: string;
   approvedBy: PersonRef | null;
   approvedAt: string | null;
+  /** The template saved on approve (D29); null until approved. Optional so sample data still prints. */
+  templateSnapshot?: TemplateConfig | null;
 };
 
 type Money = {
