@@ -71,9 +71,10 @@ Owns: PDF templates, LINE and email account setup, sample data, setup guide (REA
   - [x] Quotation PDF with company settings ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (merged, check online)
 - Sat 12
   - [x] Invoice and receipt PDFs ([PR #21](https://github.com/ppanturat/financial-management-system/pull/21)) (invoice and receipt PDFs checked online 12 Dec)
-  - [ ] Sample data seed
-  - [ ] Setup guide (README) (partly done by A, see LOG 12 Dec)
-  - [ ] Test as User and as Admin (partly done by A, see LOG 12 Dec)
+  - [x] Sample data seed: `npm run db:seed:sample` (3 users, 6 quotations, 5 invoices, 5 receipts in every status) and `db:seed:sample:reset` ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64))
+  - [x] Setup guide (README): intro, local run steps, sample data, test accounts and troubleshooting added to A's infrastructure and Docker sections ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64))
+  - [x] Test as User and as Admin, API: `npm run check:roles` runs 95 checks on permissions, status rules, totals, the invoice cap, notifications, logs and response time ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64)) (A's live test: [PR #50](https://github.com/ppanturat/financial-management-system/pull/50))
+  - [ ] Test as User and as Admin, screens: run [LIVE-CHECKS.md](LIVE-CHECKS.md) on the live site as each role, write PASS or FAIL in each row, and check the PDFs by hand (checklist by B, [PR #57](https://github.com/ppanturat/financial-management-system/pull/57))
   - [x] (Optional) per-company template editor ([D24](DECISIONS.md#d24)): admin page to set colour, titles, sections and terms, with a live PDF preview ([PR #56](https://github.com/ppanturat/financial-management-system/pull/56))
   - [x] Template editor fixes: no Thai or other non-Latin text in titles and terms ([D26](DECISIONS.md#d26)), `null` is a 400 except for `terms`, and the settings merge runs in one locked transaction ([PR #62](https://github.com/ppanturat/financial-management-system/pull/62))
 - Sun 13
@@ -91,8 +92,8 @@ Multi-language, payment gateway.
 - [x] Source code, database schema ([PR #3](https://github.com/ppanturat/financial-management-system/pull/3); schema changes since are in docs/LOG.md)
 - [x] Swagger / OpenAPI docs (served at `/docs`; C is adding detail)
 - [x] Dockerfile, `.env.example` ([PR #49](https://github.com/ppanturat/financial-management-system/pull/49) Docker; [PR #3](https://github.com/ppanturat/financial-management-system/pull/3) `.env.example`)
-- [ ] Setup guide (README; partly done, see above)
+- [x] Setup guide (README) ([PR #64](https://github.com/ppanturat/financial-management-system/pull/64))
 - Sample data and print templates:
   - [x] Print templates done: [templates.md](templates.md), [D24](DECISIONS.md#d24), [D29](DECISIONS.md#d29)
-  - [ ] Sample data (C)
+  - [x] Sample data (C) (seed [PR #64](https://github.com/ppanturat/financial-management-system/pull/64))
 - [ ] Demo video or live deployment link
