@@ -1,11 +1,13 @@
 # Architecture diagrams
 
-Four pictures of FMS, drawn from the code on `main`. GitHub renders them from the Mermaid text below. [TECHNICAL.md](TECHNICAL.md) explains each one in words.
+Six pictures of FMS, drawn from the code on `main`. GitHub renders them from the Mermaid text below. [TECHNICAL.md](TECHNICAL.md) explains each one in words.
 
 1. [System](#1-system): the parts and how they talk.
 2. [Data model](#2-data-model): the tables and how they connect.
 3. [Login and token refresh](#3-login-and-token-refresh): how a user stays logged in.
 4. [Document status](#4-document-status): how a quotation, invoice or receipt moves to approval.
+5. [CI and deploy pipeline](#5-ci-and-deploy-pipeline): how a change goes live.
+6. [From quotation to receipt](#6-from-quotation-to-receipt): the main business flow.
 
 ## 1. System
 
@@ -242,3 +244,32 @@ What each move does, besides changing the status. Every move runs in one transac
 | Reject | Admin, from SUBMITTED | Saves the reason. Notifies the owner. |
 
 A move from any other status is a 409. If two Admins act on the same document at once, the status update only applies while the status is still SUBMITTED, so the second one gets 409.
+
+## 5. CI and deploy pipeline
+
+How a change reaches the live site. Migrations are a manual step.
+
+```mermaid
+flowchart LR
+  pr["Pull request into main"] --> ci["GitHub Actions CI<br/>frontend and backend: npm ci, lint, build, tests<br/>backend also: e2e tests, Docker build"]
+  ci -->|"green"| merge["Merge into main"]
+  merge --> deploy["Vercel builds and deploys<br/>fms-frontend, fms-backend, fms-storybook"]
+  merge -.->|"only when there is a new migration"| migrate["A person runs<br/>npm run db:migrate"]
+  migrate --> db[("Supabase Postgres")]
+```
+
+## 6. From quotation to receipt
+
+The main business flow and its two limits ([D22](DECISIONS.md#d22), [D9](DECISIONS.md#d9)).
+
+```mermaid
+flowchart TD
+  q["Quotation"] -->|"Admin approves"| qa["Approved quotation"]
+  qa -->|"full copy or a percentage"| inv["Invoice"]
+  direct["Created directly"] --> inv
+  inv -->|"Admin approves"| ia["Approved invoice"]
+  ia -->|"record a payment"| rc["Receipt"]
+  rc -->|"Admin approves"| ra["Approved receipt"]
+  cap1["Limit: subtotals of a quotation's invoices that are not rejected<br/>cannot exceed the quotation subtotal"] -.- inv
+  cap2["Limit: an invoice's receipts that are not rejected<br/>cannot exceed the invoice total"] -.- rc
+```
