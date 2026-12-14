@@ -210,6 +210,12 @@ An Admin can change the print template (colour, titles, which sections show) on 
 
 An approved document must not change its look later. So approve copies the current template into the document's `template_snapshot` column, in the same transaction as the status change ([D29](DECISIONS.md#d29)). The PDF uses the snapshot if there is one, otherwise the current template. Documents that are not approved therefore always show the latest template.
 
+The backend checks the template on every save, so a bad value never reaches the database:
+- Colour must contrast with white text at 4.5:1 or better, titles are at most 30 characters and the terms at most 500.
+- Titles and terms accept Latin text only. Thai, emoji and the baht sign are a 400, because the PDF font would print them as empty boxes ([D26](DECISIONS.md#d26)). The editor shows a warning and does not call the server.
+- `null` is a 400 for the colour, the show toggles and the titles. Only `terms` may be `null` (meaning no terms).
+- A `PATCH` sends only the fields that change. The backend locks the settings row (`SELECT ... FOR UPDATE`), merges them into the saved template and writes the result in one transaction, so two admins saving at once cannot overwrite each other's change.
+
 ## 7. Notifications and live updates
 
 FMS tells people about changes in two separate ways:
@@ -309,6 +315,8 @@ The spec asks for under 300 ms on standard API calls. Measured on 14 Dec 2026 on
 With 10 calls, p95 is the slowest call. Every route is well under 300 ms. Two cases are slower, as expected, and no code was changed for the numbers:
 - Cold start: the first call after the function has been idle starts a new instance. It took 2.7 s (`/health`).
 - Login: about 0.45 s when warm (983 ms on the first login, then 452 and 443 ms), because the password check uses bcrypt with 12 rounds, which is slow on purpose so that guessing passwords is slow too.
+
+`npm run test:report` runs lint and every automated test and writes [test-results/latest.md](test-results/latest.md), plus one line per run in `history.csv`. The latest numbers are always in [test-results/latest.md](test-results/latest.md). Storybook is the visual check: every screen and the three PDFs in each status.
 
 ## 12. CI and deploy
 
