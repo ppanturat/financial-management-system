@@ -13,6 +13,7 @@ import { StatusBanner } from "@/components/doc/status-banner";
 import { Button, Card, LinkButton, tapArea } from "@/components/doc/ui";
 import { DownloadPdfButton } from "@/components/pdf/download-pdf-button";
 import { StatusBadge } from "@/components/status-badge";
+import { ApiError } from "@/lib/api";
 import { invoiceActions } from "@/lib/invoice-actions";
 import { getInvoice } from "@/lib/invoice-api";
 import { centsToString, toCents } from "@/lib/money";
@@ -38,7 +39,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const [rejecting, setRejecting] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  if (!receipt) {
+  if (!receipt || (error instanceof ApiError && error.status === 404)) {
     return (
       <div className="flex flex-col gap-4">
         <Breadcrumb label="Receipt" />
