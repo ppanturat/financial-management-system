@@ -39,6 +39,9 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - Checked TECHNICAL.md and ARCHITECTURE.md against the code, fixed 5 points and added the pipeline and quotation-to-receipt diagrams ([PR #70](https://github.com/ppanturat/financial-management-system/pull/70)).
 - Ran `npm run test:report` on main after [PR #70](https://github.com/ppanturat/financial-management-system/pull/70) (`0a5c8b0`): lint clean, 621 unit, 210 e2e and 110 frontend tests, all green. Results in [test-results/latest.md](test-results/latest.md). The role check was not run (it needs a local database with sample data).
 
+**Problems and fixes**
+- Fixed a new invoice, quotation or receipt form keeping the last one's values and saved ID, so saving could overwrite the earlier draft (LIVE-CHECKS item 7). The forms now reset when you leave the page. Checked new invoices and quotations on the live site, [PR #76](https://github.com/ppanturat/financial-management-system/pull/76).
+
 ### C (P)
 **Done**
 - Reviewed TECHNICAL.md and ARCHITECTURE.md on main after [PR #73](https://github.com/ppanturat/financial-management-system/pull/73) against the code and schema (versions, token lifetimes and cookie, refresh and rotation, 5 s send timeout, `sin1`, ER keys and columns, status moves, realtime refetch). Nothing was wrong.
