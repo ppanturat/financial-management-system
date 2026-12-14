@@ -19,6 +19,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 ### B (Risa)
 **Done**
 - Checked TECHNICAL.md and ARCHITECTURE.md against the code, fixed 5 points and added the pipeline and quotation-to-receipt diagrams ([PR #70](https://github.com/ppanturat/financial-management-system/pull/70)).
+- Ran `npm run test:report` on main after PR #70 (`0a5c8b0`): lint clean, 621 unit, 210 e2e and 110 frontend tests, all green. Results in [test-results/latest.md](test-results/latest.md). The role check was not run (it needs a local database with sample data).
 
 ## 2026-12-13 (Sun)
 ### A (Dear)
