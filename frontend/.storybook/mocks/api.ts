@@ -98,6 +98,19 @@ function readBody(init?: RequestInit): unknown {
   }
 }
 
+/** Mock requests not answered yet (LOADING, or still in the network delay): how to end each. */
+const pending = new Set<() => void>();
+
+/**
+ * Ends every unanswered request of the story before (they reject with AbortError). preview.tsx
+ * calls it when the story or its args change. Needed because lib/api.ts shares one session refresh
+ * between callers and sends it with no abort signal: left pending, the next story would wait on the
+ * old story's refresh, forever for LOADING or with the old story's user, and stay on "Loading...".
+ */
+export function abortMockRequests(): void {
+  for (const abort of [...pending]) abort();
+}
+
 export function createMockFetch(realFetch: typeof fetch): typeof fetch {
   return async (input, init) => {
     const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -113,15 +126,26 @@ export function createMockFetch(realFetch: typeof fetch): typeof fetch {
       return json(fail(404, "No mock for this request"));
     }
     const reply = typeof route.reply === "function" ? route.reply(req) : route.reply;
-    if (reply === LOADING) {
-      // Never settles, except when the screen aborts it (unmount or a new key).
-      return new Promise<Response>((_, reject) =>
-        init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))),
-      );
-    }
-    await new Promise((r) => setTimeout(r, 150)); // feels like a network
+    // LOADING never settles, except when the screen aborts it (unmount or a new key) or the story
+    // changes. Anything else waits 150 ms, which feels like a network.
+    await new Promise<void>((resolve, reject) => {
+      const abort = () => {
+        clearTimeout(timer);
+        pending.delete(abort);
+        reject(new DOMException("Aborted", "AbortError"));
+      };
+      const timer =
+        reply === LOADING
+          ? undefined
+          : setTimeout(() => {
+              pending.delete(abort);
+              resolve();
+            }, 150);
+      pending.add(abort);
+      init?.signal?.addEventListener("abort", abort);
+    });
     if (reply === OFFLINE) throw new TypeError("Failed to fetch");
-    return json(reply);
+    return json(reply as HttpReply); // LOADING never gets here
   };
 }
 
