@@ -40,7 +40,7 @@ Deadlines: all required features work online by 13 Dec 2026. 14 Dec is the buffe
 
 ## Commands
 Run each in its own folder. First time: copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`.
-- Install: `npm install` (in `backend/` and in `frontend/`)
+- Install: `npm ci` (in `backend/` and in `frontend/`). Not `npm install`: on Windows it breaks `frontend/package-lock.json` for Linux (README, Troubleshooting).
 - Dev: backend `npm run start:dev` (http://localhost:3001, Swagger at /docs). Frontend `npm run dev` (http://localhost:3000, `/api/*` goes to `BACKEND_URL`).
 - Build: `npm run build` (both)
 - Lint: backend `npm run lint` (oxlint). Frontend `npm run lint` (eslint).

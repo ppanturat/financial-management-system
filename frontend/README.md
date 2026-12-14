@@ -3,6 +3,7 @@
 The Next.js app of the Financial Management System. Setup, environment variables and deployment are in the [root README](../README.md). UI rules are in [docs/DESIGN.md](../docs/DESIGN.md).
 
 Run these in `frontend/`:
+- `npm ci`: install exactly what `package-lock.json` says (use it instead of `npm install`, see the root README)
 - `npm run dev`: dev server at http://localhost:3000 (`/api/*` goes to `BACKEND_URL`)
 - `npm run build`: production build
 - `npm run lint`: ESLint

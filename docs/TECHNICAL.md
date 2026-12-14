@@ -294,6 +294,22 @@ The full contract is [api.md](api.md). The live, clickable version is the [Swagg
 
 `npm run test:report` runs lint and every automated test and writes [test-results/latest.md](test-results/latest.md), plus one line per run in `history.csv`. Storybook is the visual check: every screen and the three PDFs in each status.
 
+### Performance
+
+The spec asks for under 300 ms on standard API calls. Measured on 14 Dec 2026 on the live backend (Vercel, `sin1`) from a PC in Bangkok, so the times include the network. The backend was warmed with a few calls, then each route was called 10 times with an admin token ([PR #74](https://github.com/ppanturat/financial-management-system/pull/74)):
+
+| Route | Median | p95 |
+| --- | ---: | ---: |
+| `GET /health` | 63 ms | 102 ms |
+| `GET /quotation` | 74 ms | 91 ms |
+| `GET /invoice` | 74 ms | 97 ms |
+| `GET /receipt` | 70 ms | 88 ms |
+| `GET /dashboard` | 71 ms | 143 ms |
+
+With 10 calls, p95 is the slowest call. Every route is well under 300 ms. Two cases are slower, as expected, and no code was changed for the numbers:
+- Cold start: the first call after the function has been idle starts a new instance. It took 2.7 s (`/health`).
+- Login: about 0.45 s when warm (983 ms on the first login, then 452 and 443 ms), because the password check uses bcrypt with 12 rounds, which is slow on purpose so that guessing passwords is slow too.
+
 ## 12. CI and deploy
 
 **CI** (continuous integration) is the automatic check on every change: `.github/workflows/ci.yml`, run by GitHub Actions on each pull request into `main` and each push to `main`. It runs the frontend and the backend side by side, each with:
@@ -301,7 +317,8 @@ The full contract is [api.md](api.md). The live, clickable version is the [Swagg
 2. `npm run lint`
 3. `npm run build`
 4. `npm test`
-5. Backend only: `npm run test:e2e` and a Docker build of the backend image.
+5. Backend only: `npm run test:e2e`.
+6. A Docker build of that app's image (`backend/Dockerfile` or `frontend/Dockerfile`), from the committed lock file.
 
 CI uses dummy secrets only. A pull request should not be merged until CI is green.
 
@@ -310,7 +327,7 @@ CI uses dummy secrets only. A pull request should not be merged until CI is gree
 - Environment variables are set in each Vercel project. Changing one needs a redeploy.
 - Migrations are **not** run on deploy. After merging a migration, someone runs `npm run db:migrate` from `backend/`.
 - On Vercel, the Swagger page loads its scripts and styles from a CDN, because the function bundle does not include them.
-- A `Dockerfile` for each app and `docker-compose.yml` run both apps in containers, against the same Supabase database. Setup steps: [README](../README.md#run-with-docker).
+- A `Dockerfile` for each app and `docker-compose.yml` run both apps in containers, against the same Supabase database. An opt-in `migrate` service (`docker compose run --rm migrate`) applies the migrations and seeds the first admin, so Docker alone is enough. Setup steps: [README](../README.md#run-with-docker).
 
 ## 13. Key decisions
 

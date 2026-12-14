@@ -3,6 +3,7 @@
 The NestJS API of the Financial Management System. Setup, environment variables and deployment are in the [root README](../README.md). The API contract is [docs/api.md](../docs/api.md) and the tables are in [docs/schema.md](../docs/schema.md).
 
 Run these in `backend/`:
+- `npm ci`: install exactly what `package-lock.json` says, and generate the Prisma client (use it instead of `npm install`, see the root README)
 - `npm run start:dev`: API at http://localhost:3001, Swagger docs at http://localhost:3001/docs
 - `npm run build`: production build (also generates the Prisma client)
 - `npm run lint`: oxlint
