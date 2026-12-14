@@ -4,19 +4,19 @@ Written by `node test/test-report.mjs`. Every run overwrites this file; `history
 
 | | |
 | --- | --- |
-| Run at | 2026-12-14 00:17:50 (Bangkok) |
-| Commit | `0e6a376` (with uncommitted changes) on `c/update-swagger` |
+| Run at | 2026-12-14 14:42:49 (Bangkok) |
+| Commit | `0a5c8b0` on `main` |
 | Result | **All green** |
 
 ## Summary
 
 | Check | Result | Time | What it covers |
 | --- | --- | --- | --- |
-| backend lint | PASS | 1.6 s | oxlint with type checking on `src/` and `test/` |
-| backend unit | PASS 619/619 | 19.8 s | services, helpers, DTOs and controllers with the database replaced by stubs |
-| backend e2e | PASS 180/180 | 11.4 s | real HTTP requests through the whole Nest app (guards, validation, roles), database stubbed |
-| frontend lint | PASS | 14.9 s | eslint (Next.js rules) |
-| frontend | PASS 110/110 | 12.4 s | helpers, the API client (token refresh), components, PDF rendering |
+| backend lint | PASS | 2.2 s | oxlint with type checking on `src/` and `test/` |
+| backend unit | PASS 621/621 | 15.3 s | services, helpers, DTOs and controllers with the database replaced by stubs |
+| backend e2e | PASS 210/210 | 9.3 s | real HTTP requests through the whole Nest app (guards, validation, roles), database stubbed |
+| frontend lint | PASS | 8.8 s | eslint (Next.js rules) |
+| frontend | PASS 110/110 | 8.7 s | helpers, the API client (token refresh), components, PDF rendering |
 | role check | not run | | add `--roles` with a backend running on sample data |
 
 ## backend unit
@@ -48,8 +48,8 @@ Written by `node test/test-report.mjs`. Every run overwrites this file; `history
 | `src/invoice/invoice.transition.spec.ts` | 39 |  |
 | `src/invoice/invoice.update.spec.ts` | 31 |  |
 | `src/invoice/quotation-copy.spec.ts` | 13 |  |
-| `src/line/line.service.spec.ts` | 9 |  |
 | `src/line/line-signature.spec.ts` | 7 |  |
+| `src/line/line.service.spec.ts` | 9 |  |
 | `src/notifications/email.spec.ts` | 7 |  |
 | `src/notifications/line.spec.ts` | 6 |  |
 | `src/notifications/notifications.send.spec.ts` | 6 |  |
@@ -69,9 +69,9 @@ Written by `node test/test-report.mjs`. Every run overwrites this file; `history
 | `src/settings/template-config.spec.ts` | 21 |  |
 | `src/settings/template-snapshot.spec.ts` | 8 |  |
 | `src/users/users.controller.spec.ts` | 7 |  |
-| `src/users/users.service.spec.ts` | 18 |  |
+| `src/users/users.service.spec.ts` | 20 |  |
 
-Slowest tests: UsersService.update a password change revokes tokens and logs "passwor (1.0 s); UsersService.create lowercases the email, hashes the password and logs (1.0 s); UsersService.create 409 when the email is taken (579 ms); AuthService rejects a wrong password or unknown email with 401 (545 ms); UsersService.create 409 when a concurrent create wins the unique index (508 ms)
+Slowest tests: UsersService.create lowercases the email, hashes the password and logs (931 ms); UsersService.update a password change revokes tokens and logs "passwor (803 ms); AuthService rejects a wrong password or unknown email with 401 (392 ms); UsersService.create 409 when a concurrent create wins the unique index (386 ms); UsersService.create 409 when the email is taken (385 ms)
 
 ## backend e2e
 
@@ -82,11 +82,13 @@ Slowest tests: UsersService.update a password change revokes tokens and logs "pa
 | `test/invoice.e2e-spec.ts` | 88 |  |
 | `test/line.e2e-spec.ts` | 5 |  |
 | `test/notifications.e2e-spec.ts` | 13 |  |
+| `test/quotation.e2e-spec.ts` | 23 |  |
 | `test/receipt.e2e-spec.ts` | 18 |  |
 | `test/settings.e2e-spec.ts` | 42 |  |
-| `test/swagger.e2e-spec.ts` | 10 |  |
+| `test/swagger.e2e-spec.ts` | 13 |  |
+| `test/users.e2e-spec.ts` | 4 |  |
 
-Slowest tests: Invoice (e2e) login is required on every invoice route (401) (334 ms); Auth (e2e) login -> me -> refresh (rotates) -> logout (326 ms); Receipt (e2e) needs a login on every receipt route (401) (293 ms); Company settings (e2e) login is required on every settings route (401) (265 ms); LINE (e2e) webhook: 200 without login for a valid signature over the r (243 ms)
+Slowest tests: Auth (e2e) login -> me -> refresh (rotates) -> logout (236 ms); Invoice (e2e) login is required on every invoice route (401) (225 ms); Quotation (e2e) needs a login on every quotation route (401) (216 ms); Receipt (e2e) needs a login on every receipt route (401) (209 ms); Company settings (e2e) login is required on every settings route (401) (199 ms)
 
 ## frontend
 
@@ -105,7 +107,7 @@ Slowest tests: Invoice (e2e) login is required on every invoice route (401) (334
 | `lib/money.spec.ts` | 14 |  |
 | `lib/percent-share.spec.ts` | 7 |  |
 
-Slowest tests: PDF rendering (A4, one page for the sample documents) quotation: built (650 ms); PDF rendering (A4, one page for the sample documents) the terms block  (365 ms); TemplateEditorScreen sends only what changed, and shows Saved (341 ms); PDF rendering (A4, one page for the sample documents) invoice: built-i (335 ms); TemplateEditorScreen refuses Thai text in a title and in the terms, an (300 ms)
+Slowest tests: TemplateEditorScreen sends only what changed, and shows Saved (319 ms); PDF rendering (A4, one page for the sample documents) quotation: built (301 ms); TemplateEditorScreen refuses Thai text in a title and in the terms, an (281 ms); TemplateEditorScreen refuses a colour that is too light, and does not  (281 ms); PDF rendering (A4, one page for the sample documents) the terms block  (221 ms)
 
 ## Failures
 
