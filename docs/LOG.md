@@ -14,6 +14,7 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 **Problems and fixes**
 - I fixed Storybook getting stuck on "Loading..." after a few fast clicks: a "Loading" story's mock session refresh never answered, and `lib/api.ts` shares one refresh between callers, so every later story waited on it. The mock API now ends the old story's unanswered requests before the next story starts (Storybook mocks only, no app change), [PR #71](https://github.com/ppanturat/financial-management-system/pull/71).
+- I fixed two Storybook App pages stories that looked broken: the start and logged-in page stories now show a note saying what the real app does (waits for the session, or goes to /dashboard or /login), and "Admin page, opened by an admin" highlights Users in the menu instead of Dashboard ([PR #73](https://github.com/ppanturat/financial-management-system/pull/73)).
 
 **Next**
 - For B: Please check TECHNICAL.md and ARCHITECTURE.md, especially the parts you built (notifications, realtime, invoice and receipt caps), and correct anything wrong. (done, see B below)

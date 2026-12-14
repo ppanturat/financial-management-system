@@ -5,12 +5,15 @@ import { AdminOnly } from "@/components/admin-only";
 import { PageTitle } from "@/components/page-title";
 import { adminUser, normalUser } from "../.storybook/mocks/data";
 import { LOADING, OFFLINE, fail, ok, type MockReply } from "../.storybook/mocks/api";
+import { pathnameArg } from "../.storybook/mocks/args";
 
 type Args = {
   page: "start page (/)" | "logged-in page" | "admin-only page" | "not found (404)";
   /** What the session check (POST /auth/refresh) answers. */
   session: "admin" | "user" | "logged out" | "checking" | "server error" | "offline";
   pageTitle: string;
+  /** The current URL: the active menu item of the logged-in pages. */
+  pathname: string;
 };
 
 const sessions: Record<Args["session"], MockReply> = {
@@ -39,6 +42,16 @@ function Page({ page, pageTitle }: Args) {
   }
 }
 
+/** What the real app does next, which Storybook can't show: it never navigates. */
+function noteFor({ page, session }: Args): string | null {
+  if (page === "not found (404)") return null;
+  if (session === "checking") return 'the session check (POST /auth/refresh) never answers here, so the page stays on "Loading...".';
+  if (session === "logged out") return 'logged out, so the app goes to /login (useRouter().replace in Actions). Storybook stays on "Loading...".';
+  if (page === "start page (/)" && (session === "admin" || session === "user"))
+    return 'logged in, so the app goes to /dashboard (useRouter().replace in Actions). Storybook stays on "Loading...".';
+  return null;
+}
+
 /**
  * The pages around the screens: the start page, 404, and what RequireAuth and AdminOnly show while
  * the session is checked. Redirects (to /dashboard or /login) show as useRouter().replace in Actions.
@@ -48,12 +61,14 @@ const meta: Meta<Args> = {
   render: (args) => <Page {...args} />,
   parameters: {
     layout: "fullscreen",
+    note: (args: Record<string, unknown>) => noteFor(args as Args),
     api: (args: Record<string, unknown>) => [{ method: "POST", path: "/auth/refresh", reply: sessions[(args as Args).session] }],
   },
-  args: { page: "start page (/)", session: "checking", pageTitle: "Dashboard" },
+  args: { page: "start page (/)", session: "checking", pageTitle: "Dashboard", pathname: "/dashboard" },
   argTypes: {
     page: { control: "select", options: ["start page (/)", "logged-in page", "admin-only page", "not found (404)"] },
     session: { control: "select", options: Object.keys(sessions) },
+    pathname: pathnameArg,
   },
 };
 export default meta;
@@ -74,11 +89,11 @@ export const ShellError: Story = { name: "Logged-in page, session check fails", 
 export const ShellLoggedOut: Story = { name: "Logged-in page, logged out (goes to /login)", args: { page: "logged-in page", session: "logged out" }, ...inShell };
 export const AdminOnlyUser: Story = {
   name: "Admin page, opened by a user",
-  args: { page: "admin-only page", session: "user", pageTitle: "Users" },
+  args: { page: "admin-only page", session: "user", pageTitle: "Users", pathname: "/admin/users" },
   ...inShell,
 };
 export const AdminOnlyAdmin: Story = {
   name: "Admin page, opened by an admin",
-  args: { page: "admin-only page", session: "admin", pageTitle: "Users" },
+  args: { page: "admin-only page", session: "admin", pageTitle: "Users", pathname: "/admin/users" },
   ...inShell,
 };
