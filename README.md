@@ -60,7 +60,7 @@ financial-management-system/
 | [docs/schema.md](docs/schema.md) | Every database table and column |
 | [docs/templates.md](docs/templates.md) | What the three PDFs show |
 | [docs/DESIGN.md](docs/DESIGN.md) | UI rules: fonts, colours, buttons, wording |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are (decisions D1 to D30) |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are (decisions [D1](docs/DECISIONS.md#d1) to [D30](docs/DECISIONS.md#d30)) |
 | [docs/PLAN.md](docs/PLAN.md) | Who did what, and when |
 | [docs/LOG.md](docs/LOG.md) | Project log, newest first |
 | [docs/TEAM-WORKFLOW.md](docs/TEAM-WORKFLOW.md) | How we use git branches and pull requests |
