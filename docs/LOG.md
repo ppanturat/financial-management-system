@@ -32,12 +32,22 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 
 **Next**
 - For B: Please check TECHNICAL.md and ARCHITECTURE.md, especially the parts you built (notifications, realtime, invoice and receipt caps), and correct anything wrong. (done, see B below)
-- For C: Please review TECHNICAL.md and ARCHITECTURE.md, correct anything wrong and add what's missing. Then run LIVE-CHECKS.md on the live site.
+- For C: Please review TECHNICAL.md and ARCHITECTURE.md, correct anything wrong and add what's missing. Then run LIVE-CHECKS.md on the live site. (done, see C below)
 
 ### B (Risa)
 **Done**
 - Checked TECHNICAL.md and ARCHITECTURE.md against the code, fixed 5 points and added the pipeline and quotation-to-receipt diagrams ([PR #70](https://github.com/ppanturat/financial-management-system/pull/70)).
 - Ran `npm run test:report` on main after [PR #70](https://github.com/ppanturat/financial-management-system/pull/70) (`0a5c8b0`): lint clean, 621 unit, 210 e2e and 110 frontend tests, all green. Results in [test-results/latest.md](test-results/latest.md). The role check was not run (it needs a local database with sample data).
+
+### C (P)
+**Done**
+- Reviewed TECHNICAL.md and ARCHITECTURE.md on main after [PR #73](https://github.com/ppanturat/financial-management-system/pull/73) against the code and schema (versions, token lifetimes and cookie, refresh and rotation, 5 s send timeout, `sin1`, ER keys and columns, status moves, realtime refetch). Nothing was wrong.
+- Added what was missing to TECHNICAL.md: the template editor rules (Latin-only text, `null` is 400, `PATCH` merge under a row lock) and a pointer to `test-results/latest.md`, [PR #75](https://github.com/ppanturat/financial-management-system/pull/75).
+- Wrote a plain-language version of the technical documentation with three diagrams (architecture, status, delivery pipeline) and the latest test results (621 unit, 210 e2e, 110 frontend, all green).
+- Ran LIVE-CHECKS.md: every items passed. [PR #75](https://github.com/ppanturat/financial-management-system/pull/75).
+
+**Problems**
+- Check notes in docs/LIVE-CHECKS.md item 7 and item 12. [PR #75](https://github.com/ppanturat/financial-management-system/pull/75).
 
 ## 2026-12-13 (Sun)
 ### A (Dear)
