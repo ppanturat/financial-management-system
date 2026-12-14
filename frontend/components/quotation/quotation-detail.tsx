@@ -13,6 +13,7 @@ import { RejectDialog } from "@/components/doc/reject-dialog";
 import { Banner, Button, Card, LinkButton, tapArea } from "@/components/doc/ui";
 import { DownloadPdfButton } from "@/components/pdf/download-pdf-button";
 import { StatusBadge } from "@/components/status-badge";
+import { ApiError } from "@/lib/api";
 import { quotationActions } from "@/lib/quotation-actions";
 import {
   approveQuotation,
@@ -36,7 +37,7 @@ export function QuotationDetail({ id }: { id: string }) {
   const [rejecting, setRejecting] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  if (!quotation) {
+  if (!quotation || (error instanceof ApiError && error.status === 404)) {
     return (
       <div className="flex flex-col gap-4">
         <Breadcrumb label="Quotation" />

@@ -15,6 +15,7 @@ import { Button, Card, LinkButton, tapArea } from "@/components/doc/ui";
 import { InvoicePayments } from "@/components/invoice/invoice-payments";
 import { DownloadPdfButton } from "@/components/pdf/download-pdf-button";
 import { StatusBadge } from "@/components/status-badge";
+import { ApiError } from "@/lib/api";
 import { invoiceActions } from "@/lib/invoice-actions";
 import {
   approveInvoice,
@@ -38,7 +39,7 @@ export function InvoiceDetail({ id }: { id: string }) {
   const [rejecting, setRejecting] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  if (!invoice) {
+  if (!invoice || (error instanceof ApiError && error.status === 404)) {
     return (
       <div className="flex flex-col gap-4">
         <Breadcrumb label="Invoice" />
