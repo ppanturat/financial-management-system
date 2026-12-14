@@ -13,8 +13,12 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 - I drafted the technical documentation (docs/TECHNICAL.md) and architecture diagrams (docs/ARCHITECTURE.md) for C, [PR #69](https://github.com/ppanturat/financial-management-system/pull/69). I also fixed the Swagger text for `POST /auth/login`: an inactive user gets 403 "Account disabled", not 401, as the code already did (text only, no behaviour change; the Swagger e2e test now checks the 403).
 
 **Next**
-- For B: Please check TECHNICAL.md and ARCHITECTURE.md, especially the parts you built (notifications, realtime, invoice and receipt caps), and correct anything wrong.
+- For B: Please check TECHNICAL.md and ARCHITECTURE.md, especially the parts you built (notifications, realtime, invoice and receipt caps), and correct anything wrong. (done, see B below)
 - For C: Please review TECHNICAL.md and ARCHITECTURE.md, correct anything wrong and add what's missing. Then run LIVE-CHECKS.md on the live site.
+
+### B (Risa)
+**Done**
+- Checked TECHNICAL.md and ARCHITECTURE.md against the code, fixed 5 points and added the pipeline and quotation-to-receipt diagrams ([PR #70](https://github.com/ppanturat/financial-management-system/pull/70)).
 
 ## 2026-12-13 (Sun)
 ### A (Dear)

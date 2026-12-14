@@ -117,7 +117,7 @@ A request logger middleware writes one line per request: method, path, status, d
 | `app/(app)/` | The pages behind login: dashboard, quotations, invoices, receipts, notifications, settings, and `admin/` (users, activity log). They share the app layout (sidebar and header). |
 | `app/login/` | The login page. |
 | `app/<doc>/[id]/print/` | Full-screen PDF pages for a quotation, invoice or receipt, outside the app layout. |
-| `components/` | Screens and shared parts, each with a `*.stories.tsx` next to it. `components/pdf/` has the three PDFs. |
+| `components/` | Screens and shared parts, most with a `*.stories.tsx` next to them. `components/pdf/` has the three PDFs. |
 | `lib/api.ts` | The only place that calls the backend (section 5). |
 | `lib/<feature>-api.ts` | Typed functions per feature, e.g. `quotation-api.ts`. They call `api()`. |
 | `lib/realtime.ts`, `lib/use-realtime.ts` | The live-update connection and the hook screens use (section 7). |
@@ -170,8 +170,8 @@ On the frontend, `<RequireAuth>` wraps pages that need a login, and admin-only p
 
 | Document | Made from | Main rule |
 | --- | --- | --- |
-| Quotation | Nothing | Items with quantity and unit price. Valid for `default_quote_valid_days` (30) by default. |
-| Invoice | Nothing, or an APPROVED quotation | From a quotation: either a full copy of its customer and items, or one line for a percentage (deposit, milestone). The invoices of one quotation that are not REJECTED must not add up to more than the quotation's subtotal ([D22](DECISIONS.md#d22)). |
+| Quotation | Nothing | Items with quantity and unit price. The form suggests 30 days of validity and 7% VAT, and both can be changed on each quotation. |
+| Invoice | Nothing, or an APPROVED quotation | From a quotation: either a full copy of its customer and items, or one line for a percentage (deposit, milestone). The invoices of one quotation that are not REJECTED must not add up to more than the quotation's subtotal ([D22](DECISIONS.md#d22)). An invoice made from a quotation belongs to the quotation's owner, even when an Admin creates it. |
 | Receipt | An APPROVED invoice | One invoice can have several receipts. Receipts that are not REJECTED must not add up to more than the invoice total ([D9](DECISIONS.md#d9)). The receipt belongs to the invoice's owner, even when an Admin records it ([D25](DECISIONS.md#d25)). |
 
 Both caps are checked safely when two requests arrive at once. Inside the transaction, the backend first locks the parent row (`SELECT ... FOR UPDATE`, which makes any other transaction wait for that row), then adds up the amounts again ([D15](DECISIONS.md#d15)). A **transaction** is a group of database writes that either all succeed or all roll back.
@@ -239,7 +239,7 @@ Live updates use **Supabase Realtime broadcast**: the backend publishes a small 
 1. After every document change (create, edit, delete and each status move), the backend sends `{ docType, id, status }` to two topics: `user:<ownerId>` and `admins`. The message has ids and a status only, no names or amounts.
 2. Each browser opens one connection per tab. A User joins `user:<their id>`. An Admin also joins `admins`.
 3. Topics are **private**. The browser first gets a 1-hour Supabase token from `GET /realtime/token`, which the backend signs. An **RLS** (row level security) policy on `realtime.messages` then lets each token receive only its own topic, plus `admins` for an Admin. Browsers cannot send.
-4. When a message arrives, the screen does not trust its content. `useRealtime()` waits 300 ms (so a burst of messages causes one reload) and refetches the list through our API, which applies the normal permission checks. It also refetches after a reconnect, because missed broadcasts are not replayed.
+4. When a message arrives, the screen does not trust its content. `useRealtime()` waits 300 ms (so a burst of messages causes one reload) and refetches through our API, which applies the normal permission checks. Lists, detail pages, the dashboard and the unread count all do this. They also refetch after a reconnect and when the tab becomes visible again, because missed broadcasts are not replayed.
 
 ## 8. PDF generation
 
@@ -264,7 +264,7 @@ The tables, briefly. See [schema.md](schema.md) for every column and the [ER dia
 | `document_items` | Line items of quotations and invoices (one table for both: each row points to one of them) |
 | `notifications` | In-app notifications, with read time |
 | `activity_logs` | Who did what to which document, and logins and user changes |
-| `company_settings` | One row: company profile, bank details, default VAT, print template |
+| `company_settings` | One row: company profile, bank details, print template. It also has default VAT and quote validity columns, which no screen uses yet |
 | `document_counters` | The last number used per document type and day |
 
 Rules that apply to the whole database:
