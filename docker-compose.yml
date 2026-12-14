@@ -25,6 +25,7 @@ services:
   # Opt-in, never started by `docker compose up` (profile "tools").
   #   docker compose run --rm migrate                              # apply migrations, then seed the first admin
   #   docker compose run --rm migrate npm run db:seed:sample       # optional sample data
+  #   docker compose build migrate                                 # after pulling a new migration, then run it again
   # Uses the backend image's build stage, which has the Prisma CLI and tsx, and DIRECT_URL from backend/.env.
   migrate:
     build:

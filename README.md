@@ -107,7 +107,7 @@ Real secret values are never committed. Copy `backend/.env.example` to `backend/
 | `LINE_CHANNEL_ACCESS_TOKEN` | Sends LINE messages (push and multicast). | LINE Developers console > Messaging API > Channel access token (long-lived) > Issue. | Yes |
 | `LINE_ADD_FRIEND_URL` | Add-friend link shown next to the link code, e.g. `https://lin.ee/xxxx`. | LINE Official Account Manager > Add friends. | No |
 
-Required: `DATABASE_URL`, `DIRECT_URL`, `JWT_ACCESS_SECRET`, and the `SEED_ADMIN_*` values for the seed. The rest is optional: without the SMTP values, no email is sent. Without the LINE token, LINE sends fail and are logged. Without the storage values, the logo upload fails. Without `SUPABASE_JWT_SECRET`, `GET /realtime/token` answers 503 and lists do not update by themselves. Everything else still works. `backend/.env.example` marks each block Required or Optional, and also lists the variables only the dev scripts read (`check:roles`, `realtime:listen`).
+Required: `DATABASE_URL`, `DIRECT_URL`, `JWT_ACCESS_SECRET`, and `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` for the seed. The rest is optional: without the SMTP values, no email is sent. Without the LINE token, LINE sends fail and are logged. Without the storage values, the logo upload fails. Without `SUPABASE_JWT_SECRET`, `GET /realtime/token` answers 503 and lists do not update by themselves. Everything else still works. `backend/.env.example` marks each block Required or Optional, and also lists the variables only the dev scripts read (`check:roles`, `realtime:listen`).
 
 **Frontend** (`frontend/.env.local`; on Vercel, the fms-frontend project)
 
@@ -260,7 +260,7 @@ You need only Docker and Git: no Node on your computer.
    docker compose run --rm migrate                          # npm run db:migrate, then npm run db:seed (uses DIRECT_URL)
    docker compose run --rm migrate npm run db:seed:sample   # optional: sample data and the test accounts
    ```
-   `migrate` is an opt-in service (Compose profile `tools`): `docker compose up` never starts it. Run it again after pulling a new migration.
+   `migrate` is an opt-in service (Compose profile `tools`): `docker compose up` never starts it. After pulling a new migration, rebuild it and run it again: `docker compose build migrate`, then `docker compose run --rm migrate` (the seed is safe to run twice).
 4. From the repo root, run `docker compose up --build`.
 5. Open http://localhost:3000. The backend is at http://localhost:3001, with Swagger at http://localhost:3001/docs.
 
