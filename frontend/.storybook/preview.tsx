@@ -24,12 +24,19 @@ window.fetch = createMockFetch(window.fetch.bind(window));
  * Every story is inside AuthProvider, which restores the mock session.
  * Story args used here: `role`, `userName`, `unread` (mocks/api.ts), `pathname` (the current URL) and
  * `query` (its query string).
+ * - `note`: a line above the story (or a function of the args that returns one, or null for none), for
+ *   what the real app does that Storybook can't show, e.g. a redirect. Outside RequireAuth, so it
+ *   shows while the page is on "Loading...".
  * Changing any control remounts the story, so the screen loads again with the new mock data.
  *
  * Actions: every API request ("API"), next/link clicks ("next/link::Link") and router push/replace
  * ("next/navigation::useRouter().push") show in the Actions panel, with the URL.
  */
-type AppParameters = MockApiParameters & { app?: "shell" | "auth"; layout?: string };
+type AppParameters = MockApiParameters & {
+  app?: "shell" | "auth";
+  layout?: string;
+  note?: string | ((args: Record<string, unknown>) => string | null);
+};
 
 /** Args as a key: functions (fn() actions) are left out by JSON.stringify. */
 const keyOf = (args: Record<string, unknown>) => JSON.stringify(args);
@@ -52,7 +59,8 @@ const preview: Preview = {
   },
   decorators: [
     (Story, { id, parameters, args }) => {
-      const { app, layout } = parameters as AppParameters;
+      const { app, layout, note } = parameters as AppParameters;
+      const noteText = typeof note === "function" ? note(args) : note;
       // New args remount everything: end the old requests first (mocks/api.ts). A new story did
       // that already in beforeEach.
       if (shown !== id + keyOf(args)) {
@@ -87,6 +95,11 @@ const preview: Preview = {
           key={keyOf(args)}
           className={`${poppins.variable} ${prompt.variable} flex flex-col font-sans antialiased ${layout === "fullscreen" ? "min-h-screen" : ""}`}
         >
+          {noteText && (
+            <p className="border-b border-lavender-500 bg-lavender-50 px-4 py-2 text-sm text-lavender-text">
+              Storybook: {noteText}
+            </p>
+          )}
           <AuthProvider>{inner}</AuthProvider>
         </div>
       );
