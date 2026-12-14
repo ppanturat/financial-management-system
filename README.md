@@ -45,8 +45,9 @@ financial-management-system/
 │   └── test/            end-to-end tests
 ├── docs/                project documents (see below)
 ├── test/                test-report.mjs (npm run test:report)
-├── .github/workflows/   CI: lint, build and tests on every pull request
-└── docker-compose.yml   runs both apps in containers
+├── .github/workflows/   CI: lint, build, tests and Docker image builds on every pull request
+├── .nvmrc               Node version for nvm or fnm (22)
+└── docker-compose.yml   runs both apps in containers, plus an opt-in migrate service
 ```
 
 ## Documentation
@@ -72,7 +73,7 @@ financial-management-system/
 How to run the app on your own computer, from nothing. Deploying is under [Deploy](#deploy).
 
 ### 0. Prerequisites
-- **Node.js 22** (20.9 or newer works) with npm 10 or newer. CI and the Docker images use Node 22.
+- **Node.js 22.22.3 or newer** in the 22 line (24.15 or newer also works) with npm 10 or newer. Older versions print `EBADENGINE` warnings during install, because the Nest CLI and jsdom need these. `.nvmrc` says 22, so `nvm use` or `fnm use` picks it. CI and the Docker images use Node 22. On Vercel, each project's own Node setting applies.
 - **Git**.
 - A **Supabase** project (free tier is enough) for the database, the logo storage and live updates.
 - Optional: a **Gmail** account with an app password (email notifications), a **LINE** Messaging API channel (LINE notifications), **Docker** (to run in containers).
@@ -92,7 +93,7 @@ Real secret values are never committed. Copy `backend/.env.example` to `backend/
 | `DIRECT_URL` | Direct connection (port 5432), for migrations and the seed only. | Supabase > Connect > Session pooler. | Yes |
 | `JWT_ACCESS_SECRET` | Signs the 15-minute access tokens. | Make a long random value: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` | Yes |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` | The first ADMIN account, made by `npm run db:seed`. | You choose. Local only, not needed on Vercel. | Password: yes |
-| `SEED_SAMPLE_PASSWORD` | Password of the three sample accounts made by `npm run db:seed:sample`. Optional (default `Sample-Pass-123`). | You choose. Local or demo database only. | Yes |
+| `SEED_SAMPLE_PASSWORD` | Password of the three sample accounts made by `npm run db:seed:sample`, also used by `npm run check:roles`. Optional (default `Sample-Pass-123`). It is commented out in `.env.example`; do not set it to an empty value. | You choose. Local or demo database only. | Yes |
 | `SUPABASE_URL` | Project URL, used for the logo upload and realtime broadcasts. | Supabase > Project Settings > API. | No |
 | `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_...`). It bypasses RLS, so keep it in the backend only. | Supabase > Project Settings > API Keys. | Yes |
 | `SUPABASE_JWT_SECRET` | Signs the realtime tokens (`GET /realtime/token`). | Supabase > Project Settings > JWT Keys > Legacy JWT Secret. | Yes |
@@ -106,7 +107,7 @@ Real secret values are never committed. Copy `backend/.env.example` to `backend/
 | `LINE_CHANNEL_ACCESS_TOKEN` | Sends LINE messages (push and multicast). | LINE Developers console > Messaging API > Channel access token (long-lived) > Issue. | Yes |
 | `LINE_ADD_FRIEND_URL` | Add-friend link shown next to the link code, e.g. `https://lin.ee/xxxx`. | LINE Official Account Manager > Add friends. | No |
 
-Without the SMTP values, no email is sent. Without the LINE token, LINE sends fail and are logged. Without the storage values, the logo upload fails. Everything else still works.
+Required: `DATABASE_URL`, `DIRECT_URL`, `JWT_ACCESS_SECRET`, and the `SEED_ADMIN_*` values for the seed. The rest is optional: without the SMTP values, no email is sent. Without the LINE token, LINE sends fail and are logged. Without the storage values, the logo upload fails. Without `SUPABASE_JWT_SECRET`, `GET /realtime/token` answers 503 and lists do not update by themselves. Everything else still works. `backend/.env.example` marks each block Required or Optional, and also lists the variables only the dev scripts read (`check:roles`, `realtime:listen`).
 
 **Frontend** (`frontend/.env.local`; on Vercel, the fms-frontend project)
 
@@ -140,9 +141,11 @@ The `NEXT_PUBLIC_` values are read when the app is built, so rebuild or redeploy
 ```bash
 git clone https://github.com/ppanturat/financial-management-system.git
 cd financial-management-system
-cd backend  && npm install && cd ..    # also generates the Prisma client
-cd frontend && npm install && cd ..
+cd backend  && npm ci && cd ..    # installs exactly what package-lock.json says; also generates the Prisma client
+cd frontend && npm ci && cd ..
 ```
+
+Use `npm ci`, not `npm install`: on Windows, `npm install` rewrites `frontend/package-lock.json` and drops entries that Linux needs, and then the Docker build and CI fail (see Troubleshooting).
 
 Fill in `backend/.env` and `frontend/.env.local` (step 1), then in `backend/`:
 
@@ -177,7 +180,7 @@ Run each in `backend/` or `frontend/`:
 | Click-through test on the live site as Admin and User | [docs/LIVE-CHECKS.md](docs/LIVE-CHECKS.md) |
 | Everything above in one go, written to `docs/test-results/` | `npm run test:report` (add `-- --roles` for the role check) |
 
-GitHub Actions runs lint, build and the tests (backend unit and e2e, frontend unit) on every pull request into `main`. `docs/test-results/latest.md` holds the last full run and `history.csv` one line per run. The Swagger docs are at `/docs` on the backend; the test `backend/test/swagger.e2e-spec.ts` fails if a route has no summary or misses its error answers.
+GitHub Actions runs lint, build, the tests (backend unit and e2e, frontend unit) and a Docker build of each app's image on every pull request into `main`. `docs/test-results/latest.md` holds the last full run and `history.csv` one line per run. The Swagger docs are at `/docs` on the backend; the test `backend/test/swagger.e2e-spec.ts` fails if a route has no summary or misses its error answers.
 
 ### 7. Sample data (optional)
 
@@ -203,23 +206,26 @@ npm run db:seed:sample:reset    # delete the sample documents and make them agai
 | User | `somchai@sample.example` | `Sample-Pass-123` |
 | User | `malee@sample.example` | `Sample-Pass-123` |
 
+The sample accounts use `Sample-Pass-123` unless you set `SEED_SAMPLE_PASSWORD` before `npm run db:seed:sample`; then they use that value.
+
 Sign in as a User to see only your own documents. Sign in as an Admin to see everything, approve or reject, and open Users, Activity logs, Company settings and Print template.
 
-`npm run check:roles` in `backend/` signs in as these accounts and checks what each role may and may not do. It creates a few documents named "Role Check Co." (approved ones are locked), so run it on a test or demo database only.
+`npm run check:roles` in `backend/` signs in as the three sample accounts and checks what each role may and may not do. It reads `backend/.env`, so it uses the same `SEED_SAMPLE_PASSWORD` as the sample seed. To test another backend, set `BASE_URL` (default `http://localhost:3001`). It creates a few documents named "Role Check Co." (approved ones are locked), so run it on a test or demo database only.
 
 ### 9. Troubleshooting
 
 | Problem | What to do |
 | --- | --- |
-| `Cannot find type definition file for 'node'` or `'vitest/globals'` in VS Code | Dependencies are missing. Run `npm install` in that folder, then restart the TypeScript server. |
+| `Cannot find type definition file for 'node'` or `'vitest/globals'` in VS Code | Dependencies are missing. Run `npm ci` in that folder, then restart the TypeScript server. |
 | Database connection times out (`db:migrate`, the seed or the backend hangs, then fails) | The network blocks the Postgres ports 5432 and 6543, as university Wi-Fi often does. Use a phone hotspot or another network. |
 | `Error: listen EADDRINUSE: address already in use :::3001` (or `Port 3000 is in use`) | Another program, often an old dev server, has the port. Stop it: on Windows `netstat -ano \| findstr :3001`, then `taskkill /PID <pid> /F`; on macOS or Linux `lsof -i :3001`, then `kill <pid>`. |
 | `Failed to fetch ... from Google Fonts` during `npm run build` | The network blocks Google Fonts. Use another network. |
 | Login works but pages show "couldn't load" | The backend is not running, or `BACKEND_URL` is wrong. |
 | `npm run db:seed:sample` says admin not found | Run `npm run db:seed` first. |
 | Logo upload returns 503 | `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing in the backend environment. |
-| `npm ci` fails with "package.json and package-lock.json are not in sync" | Someone changed `package.json` without updating the lock file. Run `npm install` in that folder once and commit the new `package-lock.json`. |
-| A merge changed `package-lock.json` for no reason | Install with `npm ci`, which follows the lock file exactly. Use `npm install <package>` only to add a package on purpose. |
+| `npm ci` (or the Docker build) fails with "package.json and package-lock.json are not in sync" or "Missing: @emnapi/... from lock file" | The lock file was regenerated on Windows, which drops the `@emnapi/*` entries Linux needs, or `package.json` changed without the lock. Do not commit a lock made by `npm install` on Windows. Regenerate it on Linux instead, from that app folder: `docker run --rm -v "$PWD":/app -w /app node:22-alpine npm install --package-lock-only` (in PowerShell write `${PWD}` instead of `"$PWD"`), then commit `package-lock.json`. |
+| A merge or an install changed `package-lock.json` for no reason | Undo it (`git checkout -- package-lock.json`) and install with `npm ci`, which follows the lock file exactly. Use `npm install <package>` only to add a package on purpose, and then regenerate the lock on Linux as above. |
+| `npm warn EBADENGINE` during install | Your Node is older than the packages want. Use Node 22.22.3 or newer (`nvm use`). |
 
 ## Storybook
 
@@ -228,7 +234,7 @@ Storybook shows every screen, every shared component and the 3 PDFs (quotation, 
 - Run it locally:
   ```bash
   cd frontend
-  npm install
+  npm ci
   npm run storybook
   ```
   Then open http://localhost:6006.
@@ -245,13 +251,23 @@ Adding stories:
 
 Runs the backend and frontend in containers. The database stays on Supabase, so there is no database container.
 
-1. Copy `backend/.env.example` to `backend/.env` and fill it in.
+You need only Docker and Git: no Node on your computer.
+
+1. Copy `backend/.env.example` to `backend/.env` and fill it in (step 1 of the setup guide).
 2. Optional, for live updates: put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in a `.env` file at the repo root. They are read when the frontend image is built, so rebuild after changing them.
-3. From the repo root, run `docker compose up --build`.
-4. Open http://localhost:3000. The backend is at http://localhost:3001, with Swagger at http://localhost:3001/docs.
+3. Once per database, from the repo root, create the tables and the first admin:
+   ```bash
+   docker compose run --rm migrate                          # npm run db:migrate, then npm run db:seed (uses DIRECT_URL)
+   docker compose run --rm migrate npm run db:seed:sample   # optional: sample data and the test accounts
+   ```
+   `migrate` is an opt-in service (Compose profile `tools`): `docker compose up` never starts it. Run it again after pulling a new migration.
+4. From the repo root, run `docker compose up --build`.
+5. Open http://localhost:3000. The backend is at http://localhost:3001, with Swagger at http://localhost:3001/docs.
 
 Notes:
-- Migrations are not run on start. Apply them from `backend/` with `npm run db:migrate`.
+- Migrations are not run when the app starts. Use step 3, or `npm run db:migrate` from `backend/`.
+- Inside a container, `localhost` is the container itself. If your database runs on your own computer instead of Supabase, use `host.docker.internal` in place of `localhost` in `DATABASE_URL` and `DIRECT_URL`.
+- The containers read `backend/.env` as it is, so `NODE_ENV=development` from the example applies there too. In our code that only turns on CORS for `FRONTEND_URL`.
 - The refresh cookie is `Secure`. Chrome and Firefox accept it on `http://localhost`, but Safari does not, so use Chrome or Firefox.
 
 ## Deploy

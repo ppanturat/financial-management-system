@@ -1,5 +1,6 @@
 # Runs the app locally with Docker (spec section 10). The live site stays on Vercel (D14).
-# The database is Supabase: there is no Postgres container. Migrations are not run on start.
+# The database is Supabase: there is no Postgres container. Migrations are not run on start:
+# run them once with the opt-in migrate service (README, "Run with Docker").
 services:
   backend:
     build: ./backend
@@ -20,3 +21,15 @@ services:
       - "3000:3000"
     depends_on:
       - backend
+
+  # Opt-in, never started by `docker compose up` (profile "tools").
+  #   docker compose run --rm migrate                              # apply migrations, then seed the first admin
+  #   docker compose run --rm migrate npm run db:seed:sample       # optional sample data
+  # Uses the backend image's build stage, which has the Prisma CLI and tsx, and DIRECT_URL from backend/.env.
+  migrate:
+    build:
+      context: ./backend
+      target: build
+    env_file: backend/.env
+    command: sh -c "npm run db:migrate && npm run db:seed"
+    profiles: ["tools"]

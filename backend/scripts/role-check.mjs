@@ -8,12 +8,22 @@
 //
 // Needs the sample data (npm run db:seed:sample). It CREATES a few documents named
 // "Role Check Co." and approved documents are locked, so run it on a test or demo database.
-// Uses only Node 20+ (built-in fetch). No packages.
+// Uses only Node built-ins (fetch, process.loadEnvFile). No packages.
+//
+// Reads backend/.env if it exists (values already set in the shell win), so it uses the same
+// SEED_SAMPLE_PASSWORD as npm run db:seed:sample. Password order: SAMPLE_PASSWORD, then
+// SEED_SAMPLE_PASSWORD, then Sample-Pass-123. Empty values are ignored.
 
-const BASE = (process.env.BASE_URL ?? 'http://localhost:3001').replace(/\/$/, '');
-const PASSWORD = process.env.SAMPLE_PASSWORD ?? 'Sample-Pass-123';
+try {
+  process.loadEnvFile(new URL('../.env', import.meta.url));
+} catch (err) {
+  if (err?.code !== 'ENOENT') throw err;
+}
+
+const BASE = (process.env.BASE_URL || 'http://localhost:3001').replace(/\/$/, '');
+const PASSWORD = process.env.SAMPLE_PASSWORD || process.env.SEED_SAMPLE_PASSWORD || 'Sample-Pass-123';
 const ACCOUNTS = {
-  admin: { email: process.env.ADMIN_EMAIL ?? 'somying@sample.example', password: process.env.ADMIN_PASSWORD ?? PASSWORD },
+  admin: { email: process.env.ADMIN_EMAIL || 'somying@sample.example', password: process.env.ADMIN_PASSWORD || PASSWORD },
   user: { email: 'somchai@sample.example', password: PASSWORD },
   other: { email: 'malee@sample.example', password: PASSWORD },
 };

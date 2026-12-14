@@ -52,8 +52,8 @@ jobs:
         if: matrix.app == 'backend'
         run: npm run test:e2e
 
-      # Docker.
+      # Docker: build each app's image from the committed lock file (catches a lock that npm ci rejects on Linux).
       - name: Docker build check
-        if: matrix.app == 'backend' && hashFiles('backend/Dockerfile') != ''
+        if: hashFiles(format('{0}/Dockerfile', matrix.app)) != ''
         working-directory: .
-        run: docker build -t fms-backend ./backend
+        run: docker build -t fms-${{ matrix.app }} ./${{ matrix.app }}

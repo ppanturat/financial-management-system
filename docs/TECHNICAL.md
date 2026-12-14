@@ -301,7 +301,8 @@ The full contract is [api.md](api.md). The live, clickable version is the [Swagg
 2. `npm run lint`
 3. `npm run build`
 4. `npm test`
-5. Backend only: `npm run test:e2e` and a Docker build of the backend image.
+5. Backend only: `npm run test:e2e`.
+6. A Docker build of that app's image (`backend/Dockerfile` or `frontend/Dockerfile`), from the committed lock file.
 
 CI uses dummy secrets only. A pull request should not be merged until CI is green.
 
@@ -310,7 +311,7 @@ CI uses dummy secrets only. A pull request should not be merged until CI is gree
 - Environment variables are set in each Vercel project. Changing one needs a redeploy.
 - Migrations are **not** run on deploy. After merging a migration, someone runs `npm run db:migrate` from `backend/`.
 - On Vercel, the Swagger page loads its scripts and styles from a CDN, because the function bundle does not include them.
-- A `Dockerfile` for each app and `docker-compose.yml` run both apps in containers, against the same Supabase database. Setup steps: [README](../README.md#run-with-docker).
+- A `Dockerfile` for each app and `docker-compose.yml` run both apps in containers, against the same Supabase database. An opt-in `migrate` service (`docker compose run --rm migrate`) applies the migrations and seeds the first admin, so Docker alone is enough. Setup steps: [README](../README.md#run-with-docker).
 
 ## 13. Key decisions
 
