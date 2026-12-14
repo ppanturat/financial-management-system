@@ -6,7 +6,7 @@ import { mocked } from "storybook/test";
 import { AppShell } from "@/components/app-shell";
 import { AuthProvider, RequireAuth } from "@/components/auth-provider";
 import { UnreadProvider } from "@/components/unread-provider";
-import { createMockFetch, current, type MockApiParameters } from "./mocks/api";
+import { abortMockRequests, createMockFetch, current, type MockApiParameters } from "./mocks/api";
 import "../app/globals.css";
 
 // Same fonts as app/layout.tsx (DESIGN.md: Poppins for Latin, Prompt for Thai).
@@ -34,7 +34,16 @@ type AppParameters = MockApiParameters & { app?: "shell" | "auth"; layout?: stri
 /** Args as a key: functions (fn() actions) are left out by JSON.stringify. */
 const keyOf = (args: Record<string, unknown>) => JSON.stringify(args);
 
+/** The story and args on screen, to see when they change. */
+let shown = "";
+
 const preview: Preview = {
+  // Before each story: end the last story's unanswered requests, then wait one tick so lib/api.ts
+  // has dropped its shared session refresh before the new story asks for one (mocks/api.ts).
+  async beforeEach() {
+    abortMockRequests();
+    await new Promise((r) => setTimeout(r, 0));
+  },
   parameters: {
     nextjs: { appDirectory: true, navigation: { pathname: "/dashboard" } },
     layout: "padded",
@@ -42,8 +51,14 @@ const preview: Preview = {
     controls: { matchers: { color: /(background|color)$/i }, expanded: true },
   },
   decorators: [
-    (Story, { parameters, args }) => {
+    (Story, { id, parameters, args }) => {
       const { app, layout } = parameters as AppParameters;
+      // New args remount everything: end the old requests first (mocks/api.ts). A new story did
+      // that already in beforeEach.
+      if (shown !== id + keyOf(args)) {
+        shown = id + keyOf(args);
+        abortMockRequests();
+      }
       current.parameters = parameters as AppParameters;
       current.args = args;
       // The `pathname` control: which page the app thinks it is on (the active menu item).

@@ -12,6 +12,9 @@ What happened and why, so anyone can catch up. Newest first. Refer to decisions 
 **Done**
 - I drafted the technical documentation (docs/TECHNICAL.md) and architecture diagrams (docs/ARCHITECTURE.md) for C, [PR #69](https://github.com/ppanturat/financial-management-system/pull/69). I also fixed the Swagger text for `POST /auth/login`: an inactive user gets 403 "Account disabled", not 401, as the code already did (text only, no behaviour change; the Swagger e2e test now checks the 403).
 
+**Problems and fixes**
+- I fixed Storybook getting stuck on "Loading..." after a few fast clicks: a "Loading" story's mock session refresh never answered, and `lib/api.ts` shares one refresh between callers, so every later story waited on it. The mock API now ends the old story's unanswered requests before the next story starts (Storybook mocks only, no app change), [PR #71](https://github.com/ppanturat/financial-management-system/pull/71).
+
 **Next**
 - For B: Please check TECHNICAL.md and ARCHITECTURE.md, especially the parts you built (notifications, realtime, invoice and receipt caps), and correct anything wrong. (done, see B below)
 - For C: Please review TECHNICAL.md and ARCHITECTURE.md, correct anything wrong and add what's missing. Then run LIVE-CHECKS.md on the live site.
